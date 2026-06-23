@@ -69,6 +69,8 @@ from .models import (
     ProductionPreflightCheck,
     ProductionSimulationPolicy,
     ProductionSimulationRun,
+    StagingDeploymentDryRun,
+    StagingEnvironmentProfile,
     Reconciliation,
     ReportingPeriod,
     OperationalSignoffChecklist,
@@ -809,9 +811,102 @@ class ProductionPreflightReportForm(forms.Form):
             ("smtp", "SMTP readiness"),
             ("static-media", "Static/protected media readiness"),
             ("backup-restore", "Backup/restore readiness"),
+            ("staging", "Staging dry-run summary"),
             ("decisions", "Production hardening decision timeline"),
         ],
         initial="runs",
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _style_fields(self)
+
+
+class StagingEnvironmentProfileForm(forms.ModelForm):
+    class Meta:
+        model = StagingEnvironmentProfile
+        fields = [
+            "name",
+            "environment_type",
+            "status",
+            "domain_placeholder",
+            "allowed_hosts_preview",
+            "csrf_trusted_origins_preview",
+            "database_url_redacted",
+            "email_backend_summary",
+            "smtp_config_status",
+            "protected_media_root_preview",
+            "backup_root_preview",
+            "static_root_preview",
+            "media_root_preview",
+            "reverse_proxy_type",
+            "https_expected",
+            "use_real_ssl",
+            "use_smtp_sandbox",
+            "use_disposable_database",
+            "notes",
+        ]
+        widgets = {
+            "notes": forms.Textarea(attrs={"rows": 4}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _style_fields(self)
+
+    def clean(self):
+        cleaned = super().clean()
+        for field in ["database_url_redacted", "allowed_hosts_preview", "csrf_trusted_origins_preview"]:
+            value = cleaned.get(field) or ""
+            if "password" in value.lower() and "***" not in value:
+                self.add_error(field, "Store a redacted/summarised value only.")
+        return cleaned
+
+
+class StagingDeploymentDryRunForm(forms.ModelForm):
+    class Meta:
+        model = StagingDeploymentDryRun
+        fields = ["staging_profile", "title", "notes"]
+        widgets = {
+            "notes": forms.Textarea(attrs={"rows": 4}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["staging_profile"].queryset = StagingEnvironmentProfile.objects.exclude(
+            status=StagingEnvironmentProfile.Status.ARCHIVED
+        )
+        _style_fields(self)
+
+
+class StagingDeploymentActionForm(forms.Form):
+    reason = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 4}))
+    notes = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 4}))
+
+    def __init__(self, *args, require_reason=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.require_reason = require_reason
+        _style_fields(self)
+
+    def clean(self):
+        cleaned = super().clean()
+        if self.require_reason and not (cleaned.get("reason") or cleaned.get("notes") or "").strip():
+            self.add_error("reason", "A reason is required.")
+        return cleaned
+
+
+class StagingDeploymentReportForm(forms.Form):
+    report_type = forms.ChoiceField(
+        choices=[
+            ("dry-runs", "Staging dry-run register"),
+            ("profiles", "Staging profile register"),
+            ("steps", "Staging step report"),
+            ("failed-steps", "Failed staging steps"),
+            ("git-source", "Git source handoff report"),
+            ("artifacts", "Staging artifact register"),
+            ("decisions", "Staging decision timeline"),
+        ],
+        initial="dry-runs",
     )
 
     def __init__(self, *args, **kwargs):

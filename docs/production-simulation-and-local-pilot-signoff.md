@@ -72,3 +72,15 @@ Milestone 26 adds a deployment-preflight simulation check for new runs. It reads
 - Members cannot access internal simulation records.
 - Auditor remains read-only.
 - Notification failures must not rollback simulation or sign-off actions.
+## Milestone 27 Staging Integration
+
+Production Simulation now includes the latest staging deployment dry-run status as a readiness check and can include staging dry-run summaries in the simulation evidence archive. This does not deploy the app and does not make old simulation records invalid.
+
+Before any real staging rehearsal, run:
+
+```powershell
+python manage.py staging_deployment_dry_run --profile "Local Staging Dry Run" --generate-archive
+python manage.py production_simulation_status
+```
+
+Go/no-go decisions remain internal readiness records, not deployment approvals.

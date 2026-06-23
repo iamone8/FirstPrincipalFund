@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">Staging Deployment</h4>
+    <p class="text-muted mb-0">Local staging dry-run and GitHub source handoff evidence. No deployment is performed here.</p>
+  </div>
+  <div>
+    <a href="{% url 'staging_reports' %}" class="btn btn-outline-primary btn-sm">Reports</a>
+    <a href="{% url 'staging_runbook' %}" class="btn btn-outline-secondary btn-sm">Runbook</a>
+    {% if can_manage %}<a href="{% url 'staging_dry_run_new' %}" class="btn btn-primary btn-sm">New Dry Run</a>{% endif %}
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'staging_dry_run_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Latest Dry Run</h6><h3>{% if latest_dry_run %}{{ latest_dry_run.get_status_display }}{% else %}Not run{% endif %}</h3><p class="text-muted mb-0">{% if latest_dry_run %}{{ latest_dry_run.dry_run_reference }}{% else %}Create a dry run{% endif %}</p></div></a></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'staging_dry_run_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Critical Steps</h6><h3>{{ summary.failed_critical_steps }}</h3><p class="text-muted mb-0">Failed: {{ summary.failed_steps }}</p></div></a></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'staging_runbook' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">GitHub Handoff</h6><h3>{{ summary.git_source_status.status|title }}</h3><p class="text-muted mb-0">{{ summary.git_source_status.branch|default:"No branch" }}</p></div></a></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'staging_reports' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Evidence Artifact</h6><h3>{% if summary.latest_artifact %}{{ summary.latest_artifact.get_status_display }}{% else %}None{% endif %}</h3><p class="text-muted mb-0">{% if summary.latest_artifact %}{{ summary.latest_artifact.artifact_reference }}{% else %}Generate archive{% endif %}</p></div></a></div>
+</div>
+
+<div class="row">
+  <div class="col-lg-8 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between mb-2">
+          <h6 class="card-title mb-0">Recent Staging Steps</h6>
+          <a href="{% url 'staging_dry_run_list' %}" class="btn btn-outline-primary btn-sm">Dry Runs</a>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover">
+            <thead><tr><th>Reference</th><th>Category</th><th>Status</th><th>Severity</th><th>Title</th></tr></thead>
+            <tbody>
+              {% for step in latest_steps %}
+                <tr><td><a href="{% url 'staging_step_detail' step.pk %}">{{ step.step_reference }}</a></td><td>{{ step.get_category_display }}</td><td>{{ step.get_status_display }}</td><td>{{ step.get_severity_display }}</td><td>{{ step.title }}</td></tr>
+              {% empty %}
+                <tr><td colspan="5" class="text-muted">No staging steps exist yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <h6 class="card-title">Readiness Notes</h6>
+        <p class="mb-2">Profiles: {{ summary.profile_count }}</p>
+        <p class="mb-2">Dry runs: {{ summary.dry_run_count }}</p>
+        <p class="mb-2">Preflight: {% if summary.latest_preflight %}{{ summary.latest_preflight.get_status_display }}{% else %}Not run{% endif %}</p>
+        <p class="mb-2">Simulation: {% if summary.latest_simulation %}{{ summary.latest_simulation.get_status_display }}{% else %}Not run{% endif %}</p>
+        <p class="mb-0">{{ summary.recommended_next_action }}</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

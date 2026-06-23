@@ -20,3 +20,6 @@ Recommended order after Milestone 26:
 6. Real staging/VPS deployment simulation using the hardened settings, monitored backups, restore drills, and operational sign-off, without opening access to external members until backup restore is proven.
 
 The old `/phase1/` page is no longer an active workflow. It returns HTTP 410 and is replaced by Integrity Center, Remediation Center, Operational Sign-Off, Operations Runbooks, and Acceptance Center.
+## After Milestone 27
+
+Milestone 27 prepares GitHub source handoff and local staging deployment dry-run evidence. Later options include a real staging VPS deployment milestone, staging security validation, staged user acceptance testing, and production launch readiness. Those later milestones should still avoid automated financial actions, payment APIs, live bank integrations, tax advice, investment advice, and AI decision-making unless explicitly approved.

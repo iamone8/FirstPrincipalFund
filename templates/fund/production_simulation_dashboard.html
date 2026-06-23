@@ -55,6 +55,7 @@
         <p class="mb-2">Latest backup: {% if latest_backup %}{{ latest_backup.get_status_display }}{% else %}Not available{% endif %}</p>
         <p class="mb-2">Latest restore test: {% if latest_restore %}{{ latest_restore.get_status_display }}{% else %}Not available{% endif %}</p>
         <p class="mb-2">Production preflight: {% if latest_production_preflight %}<a href="{% url 'production_preflight_detail' latest_production_preflight.pk %}">{{ latest_production_preflight.get_status_display }}</a>{% else %}Not run{% endif %}</p>
+        <p class="mb-2">Staging dry run: {% if latest_staging_dry_run %}<a href="{% url 'staging_dry_run_detail' latest_staging_dry_run.pk %}">{{ latest_staging_dry_run.get_status_display }}</a>{% else %}Not run{% endif %}</p>
         <p class="mb-0">Ledger transaction count: {{ ledger_transaction_count }}</p>
       </div>
     </div>

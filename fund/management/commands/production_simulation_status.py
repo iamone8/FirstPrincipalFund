@@ -24,3 +24,4 @@ class Command(BaseCommand):
         self.stdout.write(f"Warning checks: {summary['warning_check_count']}")
         self.stdout.write(f"Sign-off packs: {summary['signoff_pack_count']} (unsigned {summary['unsigned_pack_count']})")
         self.stdout.write(f"Go/no-go: {summary['latest_go_no_go'].get_status_display() if summary['latest_go_no_go'] else 'none'}")
+        self.stdout.write(f"Latest staging dry run: {summary['latest_staging_dry_run'].get_status_display() if summary.get('latest_staging_dry_run') else 'none'}")

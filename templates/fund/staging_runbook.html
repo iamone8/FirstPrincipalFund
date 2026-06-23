@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card"><div class="card-body">
+  <h6 class="card-title">Staging Deployment Runbook</h6>
+  <p>This center rehearses staging deployment readiness only. It does not provision a server, change DNS, issue SSL certificates, or expose external users.</p>
+  <ol>
+    <li>Run <code>python manage.py git_source_handoff_check</code> and resolve forbidden tracked files.</li>
+    <li>Review <code>.env.staging.example</code> and keep real secrets out of Git.</li>
+    <li>Create a staging profile and dry run.</li>
+    <li>Run the dry-run checks and resolve critical failures.</li>
+    <li>Generate a protected evidence archive.</li>
+  </ol>
+  <h6 class="mt-4">Current Git Source Status</h6>
+  <pre class="bg-light p-3">{{ git_status }}</pre>
+</div></div>
+{% endblock %}

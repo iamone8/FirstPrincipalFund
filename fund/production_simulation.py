@@ -44,6 +44,9 @@ from .models import (
     RestoreTestRecord,
     RoutePermissionCheckRun,
     SimulationEvidenceArchive,
+    StagingDeploymentDryRun,
+    StagingDeploymentStep,
+    StagingReleaseArtifact,
 )
 from .operations import backup_path
 from .services import (
@@ -346,6 +349,7 @@ DEFAULT_SIMULATION_CHECKS = [
     ("SIM-REPORTING-EXPORT", ProductionSimulationCheck.Category.REPORTING_EXPORTS, "Reporting/export pack evidence", "", "/reporting/export-packs/", "A reporting export pack exists or a gap is documented.", ProductionSimulationCheck.Severity.WARNING),
     ("SIM-RUNBOOKS", ProductionSimulationCheck.Category.OPERATIONS_RUNBOOKS, "Operations runbooks", "", "/operations/runbooks/", "Operations runbooks are reachable.", ProductionSimulationCheck.Severity.HIGH),
     ("SIM-DEPLOYMENT-PREFLIGHT", ProductionSimulationCheck.Category.DEPLOYMENT_PREFLIGHT, "Production hardening preflight", "python manage.py production_preflight", "/deployment-hardening/", "Latest production hardening preflight has no critical failures.", ProductionSimulationCheck.Severity.CRITICAL),
+    ("SIM-STAGING-DRY-RUN", ProductionSimulationCheck.Category.DEPLOYMENT_PREFLIGHT, "Staging deployment dry run", "python manage.py staging_deployment_dry_run", "/staging-deployment/", "Latest staging dry run has no critical failures and evidence can be generated.", ProductionSimulationCheck.Severity.CRITICAL),
 ]
 
 
@@ -659,6 +663,24 @@ def run_production_simulation_checks(run, actor=None):
         f"Latest production preflight: {preflight.check_reference if preflight else 'none'}; status={preflight.status if preflight else 'missing'}; critical failed items={critical_items}.",
         actor=actor,
         evidence_reference=preflight.check_reference if preflight else "",
+    )
+    staging_run = StagingDeploymentDryRun.objects.first()
+    staging_critical = StagingDeploymentStep.objects.filter(
+        dry_run=staging_run,
+        status=StagingDeploymentStep.Status.FAILED,
+        severity=StagingDeploymentStep.Severity.CRITICAL,
+    ).count() if staging_run else 0
+    if staging_run and staging_run.status in {StagingDeploymentDryRun.Status.PASSED, StagingDeploymentDryRun.Status.PASSED_WITH_WARNINGS} and staging_critical == 0:
+        staging_status = ProductionSimulationCheck.Status.PASSED if staging_run.status == StagingDeploymentDryRun.Status.PASSED else ProductionSimulationCheck.Status.WARNING
+    else:
+        staging_status = ProductionSimulationCheck.Status.FAILED
+    _set_check(
+        run,
+        "SIM-STAGING-DRY-RUN",
+        staging_status,
+        f"Latest staging dry run: {staging_run.dry_run_reference if staging_run else 'none'}; status={staging_run.status if staging_run else 'missing'}; critical failed steps={staging_critical}.",
+        actor=actor,
+        evidence_reference=staging_run.dry_run_reference if staging_run else "",
     )
 
     return complete_production_simulation_run(run, actor=actor)
@@ -1053,12 +1075,22 @@ def _archive_files_for_run(run, include_sensitive_files=False):
             ["preflight", "reference", "category", "title", "status", "severity", "actual", "remediation"],
             [[item.preflight_check.check_reference, item.item_reference, item.category, item.title, item.status, item.severity, item.actual_result, item.remediation_hint] for item in ProductionPreflightItem.objects.select_related("preflight_check")[:3000]],
         ),
+        "staging_dry_run_summary.csv": _csv_rows(
+            ["reference", "profile", "status", "branch", "commit", "summary", "warnings", "failures"],
+            [[item.dry_run_reference, item.staging_profile.name, item.status, item.source_branch, item.source_commit, item.overall_summary, item.warning_summary, item.failure_summary] for item in StagingDeploymentDryRun.objects.select_related("staging_profile")[:1000]],
+        ),
+        "staging_artifacts.csv": _csv_rows(
+            ["reference", "dry_run", "status", "filename", "checksum", "generated_at", "downloaded_at"],
+            [[artifact.artifact_reference, artifact.dry_run.dry_run_reference if artifact.dry_run else "", artifact.status, artifact.filename, artifact.checksum_sha256, artifact.generated_at, artifact.downloaded_at] for artifact in StagingReleaseArtifact.objects.select_related("dry_run")[:1000]],
+        ),
         "command_outputs.txt": (
             "Recommended verification commands:\n"
             "python manage.py check\n"
             "python manage.py migrate\n"
             "python manage.py ui_polish_status\n"
             "python manage.py route_permission_check --fail-on-error\n"
+            "python manage.py git_source_handoff_check\n"
+            "python manage.py staging_deployment_status\n"
             "python manage.py production_preflight\n"
             "python manage.py production_settings_check\n"
             "python manage.py email_preflight\n"
@@ -1259,6 +1291,7 @@ def get_production_simulation_dashboard_summary():
     latest_run = ProductionSimulationRun.objects.first()
     latest_archive = SimulationEvidenceArchive.objects.first()
     latest_decision = GoNoGoDecision.objects.first()
+    latest_staging_run = StagingDeploymentDryRun.objects.first()
     return {
         "run_count": ProductionSimulationRun.objects.count(),
         "latest_run": latest_run,
@@ -1268,6 +1301,7 @@ def get_production_simulation_dashboard_summary():
         "unsigned_pack_count": PilotSignoffPack.objects.exclude(status=PilotSignoffPack.Status.SIGNED_OFF).count(),
         "latest_archive": latest_archive,
         "latest_go_no_go": latest_decision,
+        "latest_staging_dry_run": latest_staging_run,
         "go_no_go_gate": run_go_no_go_gate(latest_run) if latest_run else None,
     }
 
@@ -1335,6 +1369,7 @@ def production_simulation_status_context():
         "latest_backup": BackupRecord.objects.first(),
         "latest_restore": RestoreTestRecord.objects.first(),
         "latest_production_preflight": ProductionPreflightCheck.objects.first(),
+        "latest_staging_dry_run": StagingDeploymentDryRun.objects.first(),
         "ledger_transaction_count": LedgerTransaction.objects.count(),
         "latest_run": latest_run,
         "gate": run_go_no_go_gate(latest_run) if latest_run else None,

@@ -438,6 +438,74 @@ def check_admin_url_hardening():
     return _result("PREFLIGHT-ADMIN-URL", "admin_hardening_status", ProductionPreflightItem.Category.ADMIN, "Admin URL hardening", ProductionPreflightItem.Status.WARNING if default else ProductionPreflightItem.Status.PASSED, ProductionPreflightItem.Severity.WARNING, "ADMIN_URL_PATH can be configured and is non-default for production.", f"ADMIN_URL_PATH={admin_path}/", "Use a non-default admin path in staging/prod; still require auth/2FA.")
 
 
+def check_git_source_handoff_status():
+    run_full_check = os.getenv("RUN_GIT_SOURCE_HANDOFF_IN_PREFLIGHT", "False").lower() in {"1", "true", "yes", "on"}
+    if not run_full_check:
+        try:
+            from .models import StagingDeploymentDryRun
+
+            latest = StagingDeploymentDryRun.objects.order_by("-created_at").first()
+            if latest:
+                status = {
+                    StagingDeploymentDryRun.CheckStatus.PASSED: ProductionPreflightItem.Status.PASSED,
+                    StagingDeploymentDryRun.CheckStatus.WARNING: ProductionPreflightItem.Status.WARNING,
+                    StagingDeploymentDryRun.CheckStatus.FAILED: ProductionPreflightItem.Status.FAILED,
+                }.get(latest.git_source_status, ProductionPreflightItem.Status.WARNING)
+                actual = (
+                    f"Latest staging dry run={latest.dry_run_reference}; "
+                    f"git_source_status={latest.get_git_source_status_display()}; full scan not run inside production preflight."
+                )
+            else:
+                status = ProductionPreflightItem.Status.WARNING
+                actual = "No staging dry run has recorded Git source handoff status yet."
+        except Exception as exc:
+            status = ProductionPreflightItem.Status.WARNING
+            actual = f"Git source handoff status summary unavailable: {exc.__class__.__name__}."
+        return _result(
+            "PREFLIGHT-GIT-SOURCE-HANDOFF",
+            "documentation_status",
+            ProductionPreflightItem.Category.DOCUMENTATION,
+            "GitHub source handoff readiness",
+            status,
+            ProductionPreflightItem.Severity.HIGH,
+            "Production preflight references staging source-handoff evidence without running a slow full Git scan by default.",
+            actual,
+            "Run python manage.py git_source_handoff_check before staging handoff. Set RUN_GIT_SOURCE_HANDOFF_IN_PREFLIGHT=True only when a full scan is explicitly needed.",
+        )
+    try:
+        from .staging_deployment import validate_git_source_handoff
+
+        result = validate_git_source_handoff()
+        status = {
+            "passed": ProductionPreflightItem.Status.PASSED,
+            "warning": ProductionPreflightItem.Status.WARNING,
+            "failed": ProductionPreflightItem.Status.FAILED,
+        }.get(result["status"], ProductionPreflightItem.Status.WARNING)
+        return _result(
+            "PREFLIGHT-GIT-SOURCE-HANDOFF",
+            "documentation_status",
+            ProductionPreflightItem.Category.DOCUMENTATION,
+            "GitHub source handoff readiness",
+            status,
+            ProductionPreflightItem.Severity.HIGH,
+            "Source handoff validates GitHub remote, ignore files, forbidden tracked files, and large static files without internet access.",
+            f"Status={result['status']}; branch={result.get('branch') or 'unknown'}; forbidden={len(result.get('forbidden_files', []))}; large_files={len(result.get('large_files', []))}.",
+            "Run python manage.py git_source_handoff_check before staging deployment.",
+        )
+    except Exception as exc:
+        return _result(
+            "PREFLIGHT-GIT-SOURCE-HANDOFF",
+            "documentation_status",
+            ProductionPreflightItem.Category.DOCUMENTATION,
+            "GitHub source handoff readiness",
+            ProductionPreflightItem.Status.WARNING,
+            ProductionPreflightItem.Severity.HIGH,
+            "Source handoff can be checked locally.",
+            f"Git source handoff check unavailable: {exc.__class__.__name__}.",
+            "Run python manage.py git_source_handoff_check.",
+        )
+
+
 def check_security_settings():
     ok = (
         getattr(settings, "SECURE_CONTENT_TYPE_NOSNIFF", False)
@@ -491,6 +559,7 @@ def validate_production_environment():
         check_reverse_proxy_documentation(),
         check_security_settings(),
         check_admin_url_hardening(),
+        check_git_source_handoff_status(),
     ]
     failed = [item for item in checks if item["status"] == ProductionPreflightItem.Status.FAILED]
     warnings = [item for item in checks if item["status"] == ProductionPreflightItem.Status.WARNING]
@@ -683,6 +752,8 @@ def fail_production_preflight_check(preflight_check, actor, reason):
 
 def get_production_hardening_dashboard_summary():
     latest = ProductionPreflightCheck.objects.first()
+    from .models import StagingDeploymentDryRun
+
     return {
         "latest_preflight": latest,
         "preflight_count": ProductionPreflightCheck.objects.count(),
@@ -691,6 +762,7 @@ def get_production_hardening_dashboard_summary():
         "warning_items": ProductionPreflightItem.objects.filter(status=ProductionPreflightItem.Status.WARNING).count(),
         "production_settings": validate_production_environment(),
         "health": check_production_health(),
+        "latest_staging_dry_run": StagingDeploymentDryRun.objects.first(),
     }
 
 
@@ -732,6 +804,12 @@ def export_production_preflight_report(report_type="runs", actor=None, filters=N
         writer.writerow(["date", "type", "actor", "preflight", "item", "previous", "new", "reason", "notes"])
         for decision in ProductionHardeningDecision.objects.select_related("actor", "preflight_check", "preflight_item")[:5000]:
             writer.writerow([decision.decision_date, decision.decision_type, decision.actor.email if decision.actor else "", decision.preflight_check.check_reference if decision.preflight_check else "", decision.preflight_item.item_reference if decision.preflight_item else "", decision.previous_status, decision.new_status, decision.reason, decision.notes])
+    elif report_type == "staging":
+        from .models import StagingDeploymentDryRun
+
+        writer.writerow(["reference", "profile", "status", "branch", "commit", "summary", "warnings", "failures"])
+        for dry_run in StagingDeploymentDryRun.objects.select_related("staging_profile")[:1000]:
+            writer.writerow([dry_run.dry_run_reference, dry_run.staging_profile.name, dry_run.status, dry_run.source_branch, dry_run.source_commit, dry_run.overall_summary, dry_run.warning_summary, dry_run.failure_summary])
     else:
         writer.writerow(["reference", "environment", "status", "started_by", "started_at", "completed_at", "summary", "warnings", "failures"])
         for check in ProductionPreflightCheck.objects.select_related("started_by")[:1000]:

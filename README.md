@@ -1,6 +1,6 @@
 # First Principal Fund
 
-Milestone 1 through Milestone 26 foundation for a private founder-led savings club portal. The app now includes the Django/NobleUI shell, immutable ledger, member account, unit transaction, audit log primitives, monthly contribution scheduling workflows, bank CSV import/reconciliation foundation, monthly valuation/month-close foundation, member monthly statement/PDF workflow, withdrawal request logging/approval foundation, controlled withdrawal execution/unit redemption/payment evidence workflow, governance/document evidence foundation, invite-only member onboarding foundation, security hardening with real TOTP 2FA, backup/export/disaster-recovery readiness, final Phase 1 live-pilot readiness tooling, manual investment tracking foundation, investment risk controls, portfolio performance reporting, notification/email workflow foundation, manual/off-system loan module foundation, loan arrears/guarantor exposure/restructure/write-off control foundation, member distribution/profit allocation recording foundation, tax-supporting accountant/auditor/member export pack foundation, a read-only Data Quality and Integrity Center, an Integrity Remediation and Operational Sign-Off Center, the Phase 2 operational polish/acceptance testing layer, Milestone 25(a) UI/UX refinement, Milestone 25(b) local production simulation/sign-off pack, and Milestone 26 production deployment hardening readiness.
+Milestone 1 through Milestone 27 foundation for a private founder-led savings club portal. The app now includes the Django/NobleUI shell, immutable ledger, member account, unit transaction, audit log primitives, monthly contribution scheduling workflows, bank CSV import/reconciliation foundation, monthly valuation/month-close foundation, member monthly statement/PDF workflow, withdrawal request logging/approval foundation, controlled withdrawal execution/unit redemption/payment evidence workflow, governance/document evidence foundation, invite-only member onboarding foundation, security hardening with real TOTP 2FA, backup/export/disaster-recovery readiness, final Phase 1 live-pilot readiness tooling, manual investment tracking foundation, investment risk controls, portfolio performance reporting, notification/email workflow foundation, manual/off-system loan module foundation, loan arrears/guarantor exposure/restructure/write-off control foundation, member distribution/profit allocation recording foundation, tax-supporting accountant/auditor/member export pack foundation, a read-only Data Quality and Integrity Center, an Integrity Remediation and Operational Sign-Off Center, the Phase 2 operational polish/acceptance testing layer, Milestone 25(a) UI/UX refinement, Milestone 25(b) local production simulation/sign-off pack, Milestone 26 production deployment hardening readiness, and Milestone 27 local staging deployment dry run/GitHub source handoff readiness.
 
 ## Milestone Scope
 
@@ -101,11 +101,12 @@ Implemented:
 - Milestone 25(a) UI refinement with local login background video, readable login card overlay, FPFund sidebar branding, permission-aware navigation, functional permission-aware global search, clickable representative metric cards, floating Home button, real closed-valuation NAV chart data, per-user Light/Dark/System theme preference, and UI polish status checks
 - Milestone 25(b) local Production Simulation Center with simulation runs, read-only readiness checks, role-based pilot sign-off packs, protected evidence archives with README/manifest, internal go/no-go decisions, CSV reports, route/search/sidebar/dashboard integration, and demo/status commands
 - Milestone 26 production deployment hardening with fail-fast production settings, production env validation, preflight records/items/decisions, `/health/`, SMTP/protected-media/settings preflight commands, production Docker Compose readiness, safe backup/restore script examples, Deployment Hardening Center, route matrix/acceptance integration, and production simulation evidence integration
+- Milestone 27 staging deployment dry-run and GitHub source handoff workflow with forbidden tracked file detection, large static asset warnings, staging environment profiles, staging dry-run steps, protected staging evidence archives, CSV reports, management commands, route matrix/acceptance integration, Deployment Hardening integration, and Production Simulation integration
 - Dockerfile, Docker Compose, and basic tests
 
 Intentionally not implemented yet:
 
-- Public registration, real SMTP provider integration, SMS/WhatsApp/push notifications, advanced marketing automation, automatic contribution schedule creation from onboarding, Excel statement packs, automated repairs, destructive cleanup, automated withdrawal payments, bank transfers, payout disbursement APIs, automated distribution payments, automated loan payouts, automated bank collections, automatic contribution deductions for loans, credit bureau integrations, external affordability checks, external debt collection, legal enforcement automation, automated penalty charging without policy approval, automated brokerage integrations, live market feeds, trading APIs, robo-advisory, legal dividend advice/classification, automated withholding tax, Open Banking, Direct Debit, live bank integrations, actual VPS/cloud deployment, production server provisioning, DNS changes, SSL automation, tax reporting, tax advice, investment advice, AI decision-making, advanced analytics, automatic destructive restore, backup encryption key management, and backup/recovery codes.
+- Public registration, real SMTP provider integration, SMS/WhatsApp/push notifications, advanced marketing automation, automatic contribution schedule creation from onboarding, Excel statement packs, automated repairs, destructive cleanup, automated withdrawal payments, bank transfers, payout disbursement APIs, automated distribution payments, automated loan payouts, automated bank collections, automatic contribution deductions for loans, credit bureau integrations, external affordability checks, external debt collection, legal enforcement automation, automated penalty charging without policy approval, automated brokerage integrations, live market feeds, trading APIs, robo-advisory, legal dividend advice/classification, automated withholding tax, Open Banking, Direct Debit, live bank integrations, actual VPS/cloud deployment, staging/prod server provisioning, DNS changes, SSL automation, tax reporting, tax advice, investment advice, AI decision-making, advanced analytics, automatic destructive restore, backup encryption key management, and backup/recovery codes.
 
 ## Demo Accounts
 
@@ -1751,6 +1752,42 @@ Use `first_principal_fund.settings_prod` only with real environment variables. I
 
 See `docs/production-deployment-hardening.md`.
 
+## Milestone 27: Staging Deployment Dry Run And GitHub Source Handoff
+
+Milestone 27 rehearses staging deployment readiness locally. It does not deploy a VPS, provision infrastructure, change DNS, issue SSL certificates, expose external users, or mutate financial source records.
+
+Key routes:
+
+```text
+/staging-deployment/
+/staging-deployment/profiles/
+/staging-deployment/dry-runs/
+/staging-deployment/reports/
+/staging-deployment/runbook/
+```
+
+Docker/PostgreSQL commands:
+
+```powershell
+docker compose exec web python manage.py migrate
+docker compose exec web python manage.py seed_milestone27_demo
+docker compose exec web python manage.py git_source_handoff_check
+docker compose exec web python manage.py staging_env_template_check
+docker compose exec web python manage.py staging_deployment_dry_run --profile "Local Staging Dry Run" --generate-archive
+docker compose exec web python manage.py generate_staging_artifact --latest
+docker compose exec web python manage.py staging_deployment_status
+docker compose exec web python manage.py test fund.tests_milestone27
+docker compose exec web python manage.py test
+```
+
+Forbidden tracked files include `.env`, `.env.production`, `.env.staging`, `.sqlite_deps/`, `.verify_deps/`, `.local_deps/`, `db.sqlite3`, `*.sqlite3`, `media/`, `protected/`, `backups/`, `exports/`, `*.zip`, `__pycache__/`, `.venv/`, and `node_modules/`. Placeholder env examples are allowed.
+
+The evidence archive is generated as a protected staging artifact and excludes secrets, database dumps, protected media contents, backups, exports, and member-sensitive data by default.
+
+The development Docker image includes `git` for source-handoff checks. Production preflight uses the latest staging handoff summary by default; run `git_source_handoff_check` for the full scan, or set `RUN_GIT_SOURCE_HANDOFF_IN_PREFLIGHT=True` when intentionally running it inside `production_preflight`.
+
+See `docs/staging-deployment-dry-run.md`.
+
 ## Recommended Phase 2 Options
 
 Recommended Phase 2 options:
@@ -1759,5 +1796,5 @@ Recommended Phase 2 options:
 - Refinements to tax-supporting export quality, accountant review workflows, and richer data-quality warnings, without tax advice or filing.
 - Refinements to member distribution terminology/policy workflows, including governance-defined legal labels where appropriate, without tax or legal advice.
 - Optional loan policy refinements such as approved penalty schedules or richer arrears ageing dashboards, without automated collections or external enforcement.
-- Later real staging/VPS deployment using the hardened settings, reverse proxy, monitored backups, and restore drills.
+- Later real staging/VPS deployment using the hardened settings, GitHub source handoff evidence, reverse proxy, monitored backups, and restore drills.
 - Optional real SMTP provider setup, bounced-email monitoring, and richer digest scheduling.

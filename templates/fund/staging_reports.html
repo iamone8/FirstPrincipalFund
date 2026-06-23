@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card"><div class="card-body">
+  <h6 class="card-title">Staging Reports</h6>
+  <form method="get" class="form-inline">
+    {{ form.report_type }}
+    <button type="submit" name="download" value="1" class="btn btn-primary ml-2">Download CSV</button>
+  </form>
+</div></div>
+{% endblock %}

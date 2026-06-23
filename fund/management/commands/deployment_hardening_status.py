@@ -25,4 +25,5 @@ class Command(BaseCommand):
         self.stdout.write(f"Warning items: {summary['warning_items']}")
         self.stdout.write(f"Production settings summary: {summary['production_settings']['status']}")
         self.stdout.write(f"Healthcheck: {summary['health']['status']}")
+        self.stdout.write(f"Latest staging dry run: {summary['latest_staging_dry_run'].get_status_display() if summary.get('latest_staging_dry_run') else 'none'}")
         self.stdout.write("Recommended next action: run production_preflight and resolve critical failed items before staging deployment.")

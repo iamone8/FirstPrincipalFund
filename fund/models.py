@@ -103,6 +103,9 @@ NOTIFICATION_EVENT_TYPE_CHOICES = [
     ("production_preflight_failed", "Production Preflight Failed"),
     ("production_preflight_warning", "Production Preflight Warning"),
     ("production_preflight_passed", "Production Preflight Passed"),
+    ("staging_dry_run_failed", "Staging Dry Run Failed"),
+    ("staging_dry_run_passed", "Staging Dry Run Passed"),
+    ("staging_artifact_generated", "Staging Artifact Generated"),
     ("backup_failed", "Backup Failed"),
     ("backup_stale", "Backup Stale"),
     ("operations_warning", "Operations Warning"),
@@ -6917,6 +6920,302 @@ class ProductionHardeningDecision(models.Model):
 
     def __str__(self):
         subject = self.preflight_check or self.preflight_item or self.created_at
+        return f"{self.get_decision_type_display()} - {subject}"
+
+
+class StagingEnvironmentProfile(models.Model):
+    class EnvironmentType(models.TextChoices):
+        LOCAL_STAGING = "local_staging", "Local Staging"
+        STAGING_VPS_PLANNED = "staging_vps_planned", "Staging VPS Planned"
+        STAGING_VPS_MANUAL = "staging_vps_manual", "Staging VPS Manual"
+        PRODUCTION_LIKE_DRY_RUN = "production_like_dry_run", "Production-Like Dry Run"
+        CUSTOM = "custom", "Custom"
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        READY_FOR_VALIDATION = "ready_for_validation", "Ready For Validation"
+        VALIDATED = "validated", "Validated"
+        FAILED = "failed", "Failed"
+        ARCHIVED = "archived", "Archived"
+
+    class CheckStatus(models.TextChoices):
+        NOT_CHECKED = "not_checked", "Not Checked"
+        PASSED = "passed", "Passed"
+        WARNING = "warning", "Warning"
+        FAILED = "failed", "Failed"
+
+    class ReverseProxyType(models.TextChoices):
+        CADDY = "caddy", "Caddy"
+        NGINX = "nginx", "Nginx"
+        NONE = "none", "None"
+        OTHER = "other", "Other"
+
+    profile_reference = models.CharField(max_length=100, unique=True)
+    name = models.CharField(max_length=180, unique=True)
+    environment_type = models.CharField(max_length=40, choices=EnvironmentType.choices, default=EnvironmentType.LOCAL_STAGING)
+    status = models.CharField(max_length=30, choices=Status.choices, default=Status.DRAFT)
+    domain_placeholder = models.CharField(max_length=255, blank=True)
+    allowed_hosts_preview = models.CharField(max_length=500, blank=True)
+    csrf_trusted_origins_preview = models.CharField(max_length=500, blank=True)
+    database_url_redacted = models.CharField(max_length=500, blank=True)
+    email_backend_summary = models.CharField(max_length=255, blank=True)
+    smtp_config_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    protected_media_root_preview = models.CharField(max_length=500, blank=True)
+    backup_root_preview = models.CharField(max_length=500, blank=True)
+    static_root_preview = models.CharField(max_length=500, blank=True)
+    media_root_preview = models.CharField(max_length=500, blank=True)
+    reverse_proxy_type = models.CharField(max_length=20, choices=ReverseProxyType.choices, default=ReverseProxyType.CADDY)
+    https_expected = models.BooleanField(default=True)
+    use_real_ssl = models.BooleanField(default=False)
+    use_smtp_sandbox = models.BooleanField(default=True)
+    use_disposable_database = models.BooleanField(default=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="created_staging_profiles", null=True, blank=True)
+    notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["name"]
+        indexes = [
+            models.Index(fields=["status", "environment_type"]),
+            models.Index(fields=["profile_reference"]),
+        ]
+
+    def __str__(self):
+        return f"{self.profile_reference} - {self.name}"
+
+
+class StagingDeploymentDryRun(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        QUEUED = "queued", "Queued"
+        RUNNING = "running", "Running"
+        PASSED = "passed", "Passed"
+        PASSED_WITH_WARNINGS = "passed_with_warnings", "Passed With Warnings"
+        FAILED = "failed", "Failed"
+        CANCELLED = "cancelled", "Cancelled"
+        ARCHIVED = "archived", "Archived"
+
+    class CheckStatus(models.TextChoices):
+        NOT_CHECKED = "not_checked", "Not Checked"
+        PASSED = "passed", "Passed"
+        WARNING = "warning", "Warning"
+        FAILED = "failed", "Failed"
+
+    dry_run_reference = models.CharField(max_length=100, unique=True)
+    staging_profile = models.ForeignKey(StagingEnvironmentProfile, on_delete=models.PROTECT, related_name="dry_runs")
+    title = models.CharField(max_length=240)
+    status = models.CharField(max_length=30, choices=Status.choices, default=Status.DRAFT)
+    source_branch = models.CharField(max_length=160, blank=True)
+    source_commit = models.CharField(max_length=80, blank=True)
+    source_remote_redacted = models.CharField(max_length=500, blank=True)
+    started_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="started_staging_dry_runs", null=True, blank=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    git_source_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    environment_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    production_settings_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    docker_build_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    collectstatic_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    migration_plan_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    healthcheck_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    smtp_sandbox_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    protected_media_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    backup_restore_drill_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    reverse_proxy_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    production_preflight_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    simulation_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    overall_summary = models.TextField(blank=True)
+    warning_summary = models.TextField(blank=True)
+    failure_summary = models.TextField(blank=True)
+    evidence_archive = models.ForeignKey("StagingReleaseArtifact", on_delete=models.SET_NULL, related_name="evidenced_dry_runs", null=True, blank=True)
+    notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["status", "created_at"]),
+            models.Index(fields=["dry_run_reference"]),
+        ]
+
+    def __str__(self):
+        return f"{self.dry_run_reference} - {self.title}"
+
+
+class StagingDeploymentStep(models.Model):
+    class Category(models.TextChoices):
+        GIT_SOURCE = "git_source", "Git Source"
+        ENVIRONMENT = "environment", "Environment"
+        PRODUCTION_SETTINGS = "production_settings", "Production Settings"
+        DOCKER = "docker", "Docker"
+        STATIC_FILES = "static_files", "Static Files"
+        DATABASE = "database", "Database"
+        MIGRATIONS = "migrations", "Migrations"
+        HEALTHCHECK = "healthcheck", "Healthcheck"
+        EMAIL = "email", "Email"
+        PROTECTED_MEDIA = "protected_media", "Protected Media"
+        BACKUP_RESTORE = "backup_restore", "Backup Restore"
+        REVERSE_PROXY = "reverse_proxy", "Reverse Proxy"
+        PRODUCTION_PREFLIGHT = "production_preflight", "Production Preflight"
+        PRODUCTION_SIMULATION = "production_simulation", "Production Simulation"
+        DOCUMENTATION = "documentation", "Documentation"
+        OTHER = "other", "Other"
+
+    class Status(models.TextChoices):
+        NOT_STARTED = "not_started", "Not Started"
+        PASSED = "passed", "Passed"
+        WARNING = "warning", "Warning"
+        FAILED = "failed", "Failed"
+        SKIPPED = "skipped", "Skipped"
+        NOT_APPLICABLE = "not_applicable", "Not Applicable"
+
+    class Severity(models.TextChoices):
+        INFO = "info", "Info"
+        WARNING = "warning", "Warning"
+        HIGH = "high", "High"
+        CRITICAL = "critical", "Critical"
+
+    dry_run = models.ForeignKey(StagingDeploymentDryRun, on_delete=models.CASCADE, related_name="steps")
+    step_reference = models.CharField(max_length=100)
+    sequence = models.PositiveIntegerField(default=0)
+    category = models.CharField(max_length=40, choices=Category.choices, default=Category.OTHER)
+    title = models.CharField(max_length=240)
+    description = models.TextField(blank=True)
+    command_preview = models.CharField(max_length=300, blank=True)
+    expected_result = models.TextField(blank=True)
+    actual_result = models.TextField(blank=True)
+    status = models.CharField(max_length=30, choices=Status.choices, default=Status.NOT_STARTED)
+    severity = models.CharField(max_length=20, choices=Severity.choices, default=Severity.INFO)
+    checked_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="checked_staging_steps", null=True, blank=True)
+    checked_at = models.DateTimeField(null=True, blank=True)
+    remediation_hint = models.TextField(blank=True)
+    evidence_reference = models.CharField(max_length=160, null=True, blank=True)
+    notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["dry_run", "sequence", "title"]
+        constraints = [
+            models.UniqueConstraint(fields=["dry_run", "step_reference"], name="unique_staging_dry_run_step_reference"),
+        ]
+        indexes = [
+            models.Index(fields=["category", "status", "severity"]),
+            models.Index(fields=["step_reference"]),
+        ]
+
+    def __str__(self):
+        return f"{self.step_reference} - {self.title}"
+
+
+class StagingReleaseArtifact(models.Model):
+    class ArtifactType(models.TextChoices):
+        SOURCE_MANIFEST = "source_manifest", "Source Manifest"
+        DEPLOYMENT_BUNDLE_MANIFEST = "deployment_bundle_manifest", "Deployment Bundle Manifest"
+        ENV_TEMPLATE_REPORT = "env_template_report", "Env Template Report"
+        DOCKER_BUILD_REPORT = "docker_build_report", "Docker Build Report"
+        COLLECTSTATIC_REPORT = "collectstatic_report", "Collectstatic Report"
+        MIGRATION_PLAN_REPORT = "migration_plan_report", "Migration Plan Report"
+        BACKUP_RESTORE_DRILL_REPORT = "backup_restore_drill_report", "Backup Restore Drill Report"
+        REVERSE_PROXY_REPORT = "reverse_proxy_report", "Reverse Proxy Report"
+        STAGING_EVIDENCE_ARCHIVE = "staging_evidence_archive", "Staging Evidence Archive"
+        CUSTOM = "custom", "Custom"
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        GENERATING = "generating", "Generating"
+        COMPLETED = "completed", "Completed"
+        FAILED = "failed", "Failed"
+        DOWNLOADED = "downloaded", "Downloaded"
+        ARCHIVED = "archived", "Archived"
+
+    artifact_reference = models.CharField(max_length=100, unique=True)
+    dry_run = models.ForeignKey(StagingDeploymentDryRun, on_delete=models.SET_NULL, related_name="artifacts", null=True, blank=True)
+    title = models.CharField(max_length=240)
+    artifact_type = models.CharField(max_length=60, choices=ArtifactType.choices, default=ArtifactType.CUSTOM)
+    status = models.CharField(max_length=30, choices=Status.choices, default=Status.DRAFT)
+    file = models.FileField(upload_to="protected/staging_artifacts/", null=True, blank=True)
+    filename = models.CharField(max_length=255, blank=True)
+    file_size_bytes = models.PositiveBigIntegerField(null=True, blank=True)
+    checksum_sha256 = models.CharField(max_length=128, null=True, blank=True)
+    generated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="generated_staging_artifacts", null=True, blank=True)
+    generated_at = models.DateTimeField(null=True, blank=True)
+    downloaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="downloaded_staging_artifacts", null=True, blank=True)
+    downloaded_at = models.DateTimeField(null=True, blank=True)
+    manifest = models.JSONField(default=dict, blank=True)
+    error_message = models.TextField(null=True, blank=True)
+    notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["status", "artifact_type"]),
+            models.Index(fields=["artifact_reference"]),
+        ]
+
+    def __str__(self):
+        return f"{self.artifact_reference} - {self.title}"
+
+
+class StagingDeploymentDecision(models.Model):
+    class DecisionType(models.TextChoices):
+        PROFILE_CREATED = "profile_created", "Profile Created"
+        PROFILE_UPDATED = "profile_updated", "Profile Updated"
+        DRY_RUN_CREATED = "dry_run_created", "Dry Run Created"
+        DRY_RUN_STARTED = "dry_run_started", "Dry Run Started"
+        DRY_RUN_PASSED = "dry_run_passed", "Dry Run Passed"
+        DRY_RUN_FAILED = "dry_run_failed", "Dry Run Failed"
+        DRY_RUN_CANCELLED = "dry_run_cancelled", "Dry Run Cancelled"
+        STEP_PASSED = "step_passed", "Step Passed"
+        STEP_WARNING = "step_warning", "Step Warning"
+        STEP_FAILED = "step_failed", "Step Failed"
+        ARTIFACT_GENERATED = "artifact_generated", "Artifact Generated"
+        ARTIFACT_DOWNLOADED = "artifact_downloaded", "Artifact Downloaded"
+        NOTE_ADDED = "note_added", "Note Added"
+
+    staging_profile = models.ForeignKey(StagingEnvironmentProfile, on_delete=models.SET_NULL, related_name="decisions", null=True, blank=True)
+    dry_run = models.ForeignKey(StagingDeploymentDryRun, on_delete=models.SET_NULL, related_name="decisions", null=True, blank=True)
+    step = models.ForeignKey(StagingDeploymentStep, on_delete=models.SET_NULL, related_name="decisions", null=True, blank=True)
+    artifact = models.ForeignKey(StagingReleaseArtifact, on_delete=models.SET_NULL, related_name="decisions", null=True, blank=True)
+    decision_type = models.CharField(max_length=60, choices=DecisionType.choices)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="staging_deployment_decisions", null=True, blank=True)
+    previous_status = models.CharField(max_length=40, null=True, blank=True)
+    new_status = models.CharField(max_length=40, null=True, blank=True)
+    decision_date = models.DateTimeField(default=timezone.now)
+    reason = models.TextField(blank=True)
+    notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-decision_date", "-created_at"]
+        indexes = [
+            models.Index(fields=["decision_type", "decision_date"]),
+            models.Index(fields=["staging_profile", "decision_type"]),
+            models.Index(fields=["dry_run", "decision_type"]),
+            models.Index(fields=["artifact", "decision_type"]),
+        ]
+
+    @classmethod
+    def from_db(cls, db, field_names, values):
+        instance = super().from_db(db, field_names, values)
+        instance._loaded_values = dict(zip(field_names, values))
+        return instance
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding and hasattr(self, "_loaded_values"):
+            raise ValidationError("Staging deployment decisions are immutable once created.")
+        super().save(*args, **kwargs)
+        self._loaded_values = {field.attname: getattr(self, field.attname) for field in self._meta.concrete_fields}
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Staging deployment decisions cannot be deleted.")
+
+    def __str__(self):
+        subject = self.dry_run or self.staging_profile or self.artifact or self.created_at
         return f"{self.get_decision_type_display()} - {subject}"
 
 

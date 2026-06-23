@@ -11,6 +11,7 @@ from .operations import can_view_operations
 from .production_simulation import can_view_production_simulation
 from .remediation import can_view_remediation
 from .reporting import can_view_reporting
+from .staging_deployment import can_view_staging_deployment
 from .models import (
     AcceptanceTestCase,
     AcceptanceTestPack,
@@ -45,6 +46,10 @@ from .models import (
     RemediationTask,
     ReportingPeriod,
     SimulationEvidenceArchive,
+    StagingDeploymentDryRun,
+    StagingDeploymentStep,
+    StagingEnvironmentProfile,
+    StagingReleaseArtifact,
     WithdrawalRequest,
 )
 from .services import (
@@ -361,6 +366,12 @@ def search_records(user, query, limit_per_group=5):
     if can_view_deployment_hardening(user):
         _append(results, ProductionPreflightCheck.objects.all(), query, ["check_reference", "overall_summary", "warning_summary", "failure_summary"], "Deployment Hardening", lambda obj: obj.check_reference, lambda obj: obj.get_status_display(), "production_preflight_detail", limit=limit_per_group)
         _append(results, ProductionPreflightItem.objects.select_related("preflight_check"), query, ["item_reference", "title", "actual_result", "remediation_hint"], "Deployment Hardening", lambda obj: obj.title, lambda obj: obj.item_reference, "production_preflight_detail", args_func=lambda obj: [obj.preflight_check_id], limit=limit_per_group)
+
+    if can_view_staging_deployment(user):
+        _append(results, StagingEnvironmentProfile.objects.all(), query, ["profile_reference", "name", "domain_placeholder", "notes"], "Staging Deployment", lambda obj: obj.name, lambda obj: obj.profile_reference, "staging_profile_detail", limit=limit_per_group)
+        _append(results, StagingDeploymentDryRun.objects.all(), query, ["dry_run_reference", "title", "source_branch", "source_commit", "overall_summary", "failure_summary"], "Staging Deployment", lambda obj: obj.title, lambda obj: obj.get_status_display(), "staging_dry_run_detail", limit=limit_per_group)
+        _append(results, StagingDeploymentStep.objects.select_related("dry_run"), query, ["step_reference", "title", "description", "actual_result", "remediation_hint"], "Staging Deployment", lambda obj: obj.title, lambda obj: obj.step_reference, "staging_step_detail", limit=limit_per_group)
+        _append(results, StagingReleaseArtifact.objects.all(), query, ["artifact_reference", "title", "filename", "checksum_sha256"], "Staging Deployment", lambda obj: obj.title, lambda obj: obj.artifact_reference, "staging_artifact_detail", limit=limit_per_group)
 
     if can_view_operations(user):
         _append(results, Fund.objects.all(), query, ["name"], "Operations", lambda obj: obj.name, lambda obj: "Operational fund record", "operations_dashboard", args_func=lambda obj: [], limit=1)

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4 class="mb-1">{{ artifact.artifact_reference }}</h4><p class="text-muted mb-0">{{ artifact.title }}</p></div>
+  {% if artifact.file %}<a href="{% url 'staging_artifact_download' artifact.pk %}" class="btn btn-primary btn-sm">Download</a>{% endif %}
+</div>
+<div class="card"><div class="card-body">
+  <p><strong>Status:</strong> {{ artifact.get_status_display }}</p>
+  <p><strong>Type:</strong> {{ artifact.get_artifact_type_display }}</p>
+  <p><strong>Filename:</strong> {{ artifact.filename|default:"-" }}</p>
+  <p><strong>Size:</strong> {{ artifact.file_size_bytes|default:"-" }}</p>
+  <p><strong>Checksum:</strong> {{ artifact.checksum_sha256|default:"-" }}</p>
+  <p><strong>Generated:</strong> {{ artifact.generated_at|default:"-" }}</p>
+  {% if artifact.error_message %}<p class="text-danger">{{ artifact.error_message }}</p>{% endif %}
+  <pre class="bg-light p-3">{{ artifact.manifest }}</pre>
+</div></div>
+{% endblock %}

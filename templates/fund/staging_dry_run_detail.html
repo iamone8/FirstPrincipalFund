@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4 class="mb-1">{{ dry_run.dry_run_reference }}</h4><p class="text-muted mb-0">{{ dry_run.title }}</p></div>
+  <div>
+    <a href="{% url 'staging_dry_run_steps' dry_run.pk %}" class="btn btn-outline-primary btn-sm">Steps</a>
+    {% if dry_run.evidence_archive_id %}<a href="{% url 'staging_artifact_detail' dry_run.evidence_archive_id %}" class="btn btn-outline-secondary btn-sm">Evidence</a>{% endif %}
+    {% if can_manage %}<a href="{% url 'staging_dry_run_run' dry_run.pk %}" class="btn btn-primary btn-sm">Run</a><a href="{% url 'staging_artifact_generate' dry_run.pk %}" class="btn btn-outline-primary btn-sm">Generate Archive</a><a href="{% url 'staging_dry_run_cancel' dry_run.pk %}" class="btn btn-outline-danger btn-sm">Cancel</a>{% endif %}
+  </div>
+</div>
+<div class="row">
+  <div class="col-md-4 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Status</h6><h3>{{ dry_run.get_status_display }}</h3><p class="text-muted mb-0">{{ dry_run.overall_summary|default:"No summary yet." }}</p></div></div></div>
+  <div class="col-md-4 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Source</h6><p>Branch: {{ dry_run.source_branch|default:"-" }}</p><p>Commit: {{ dry_run.source_commit|default:"-" }}</p><p class="mb-0">Remote: {{ dry_run.source_remote_redacted|default:"-" }}</p></div></div></div>
+  <div class="col-md-4 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Summaries</h6><p>Warnings: {{ dry_run.warning_summary|default:"None" }}</p><p class="mb-0">Failures: {{ dry_run.failure_summary|default:"None" }}</p></div></div></div>
+</div>
+<div class="card"><div class="card-body">
+  <h6 class="card-title">Steps</h6>
+  <div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th>Reference</th><th>Category</th><th>Status</th><th>Severity</th><th>Title</th></tr></thead>
+    <tbody>
+      {% for step in steps %}
+        <tr><td><a href="{% url 'staging_step_detail' step.pk %}">{{ step.step_reference }}</a></td><td>{{ step.get_category_display }}</td><td>{{ step.get_status_display }}</td><td>{{ step.get_severity_display }}</td><td>{{ step.title }}</td></tr>
+      {% empty %}
+        <tr><td colspan="5" class="text-muted">No steps exist yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</div></div>
+{% endblock %}

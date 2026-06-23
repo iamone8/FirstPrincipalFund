@@ -11,6 +11,8 @@ Milestone 26 prepares First Principal Fund for a later staging/VPS deployment. I
 
 Production settings require environment variables for `SECRET_KEY`, `DATABASE_URL`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, SMTP settings, `STATIC_ROOT`, `MEDIA_ROOT`, `PROTECTED_MEDIA_ROOT`, and `BACKUP_ROOT`. Real secrets must not be committed.
 
+Production preflight references the latest staging source-handoff result by default. Run the full source-control scan explicitly with `python manage.py git_source_handoff_check`; set `RUN_GIT_SOURCE_HANDOFF_IN_PREFLIGHT=True` only when the full Git scan should run inside `production_preflight`.
+
 ## Commands
 
 ```powershell
@@ -75,3 +77,16 @@ Production preflight checks validate `MEDIA_ROOT`, `PROTECTED_MEDIA_ROOT`, backu
 - CSP is a practical local-static policy and should be browser-tested again in staging.
 - Real VPS/staging deployment, DNS, SSL automation, monitored backup infrastructure, external SMTP provider setup, and restore drills remain future work.
 - Backups must be restore-tested before external users are allowed.
+## Milestone 27 Staging Integration
+
+Deployment Hardening now surfaces the latest staging deployment dry-run status and includes a GitHub source handoff preflight item for new preflight runs. This is additive readiness evidence only; old preflight records are not retroactively changed.
+
+Use:
+
+```powershell
+python manage.py git_source_handoff_check
+python manage.py staging_deployment_dry_run --profile "Local Staging Dry Run"
+python manage.py staging_deployment_status
+```
+
+Do not commit `.env`, runtime databases, media/protected files, backups, exports, dependency caches, or generated ZIP archives. Real staging/VPS deployment remains a later milestone.

@@ -7,6 +7,7 @@ from .operations import can_view_operations
 from .production_simulation import can_view_production_simulation
 from .remediation import can_view_remediation
 from .reporting import can_view_reporting
+from .staging_deployment import can_view_staging_deployment
 from .services import (
     can_view_all_contributions,
     can_view_all_financials,
@@ -120,6 +121,11 @@ def can_access_route(user, route_name):
         "deployment_hardening_settings": can_view_deployment_hardening,
         "deployment_hardening_reports": can_view_deployment_hardening,
         "deployment_hardening_runbook": can_view_deployment_hardening,
+        "staging_deployment_dashboard": can_view_staging_deployment,
+        "staging_profile_list": can_view_staging_deployment,
+        "staging_dry_run_list": can_view_staging_deployment,
+        "staging_reports": can_view_staging_deployment,
+        "staging_runbook": can_view_staging_deployment,
         "operations_dashboard": can_view_operations,
         "operations_runbooks": can_view_operations,
         "notification_dashboard": can_view_notifications,
@@ -237,6 +243,7 @@ def build_sidebar_sections(user, current_path=""):
                 ("Simulation Sign-Off", "pilot_signoff_pack_list", "flag"),
                 ("Deployment Hardening", "deployment_hardening_dashboard", "shield"),
                 ("Production Preflight", "production_preflight_list", "activity"),
+                ("Staging Deployment", "staging_deployment_dashboard", "upload-cloud"),
                 ("Security", "security_dashboard", "shield"),
                 ("Operations", "operations_dashboard", "hard-drive"),
                 ("Runbooks", "operations_runbooks", "list"),
@@ -315,6 +322,8 @@ def metric_target_url(user, title):
         route_name = "production_simulation_dashboard"
     elif any(term in normalized for term in ["production preflight", "deployment hardening", "smtp readiness", "protected media", "healthcheck"]):
         route_name = "deployment_hardening_dashboard"
+    elif any(term in normalized for term in ["staging", "github source", "source handoff"]):
+        route_name = "staging_deployment_dashboard"
     elif "notification" in normalized:
         route_name = "notification_dashboard" if can_access_route(user, "notification_dashboard") else "my_notifications"
 

@@ -520,6 +520,30 @@ SEEDED_ACCEPTANCE_PACKS = [
             ("Auditor read-only hardening access", "permissions", "Auditor", "Auditor can view but not mutate deployment hardening records.", "/deployment-hardening/", "", AcceptanceTestCase.Severity.HIGH, False),
         ],
     ),
+    (
+        "Milestone 27 Staging Deployment Dry Run Acceptance Pack",
+        AcceptanceTestPack.PackType.CUSTOM,
+        "GitHub source handoff, staging dry-run, evidence archive, and route-access readiness checks.",
+        [
+            ("GitHub source handoff check", "staging", "Founder Admin", "git_source_handoff_check reports readiness without internet access.", "", "python manage.py git_source_handoff_check", AcceptanceTestCase.Severity.CRITICAL, True),
+            ("Forbidden tracked files detection", "staging", "Founder Admin", "Forbidden tracked files are detected if present.", "", "python manage.py git_source_handoff_check --format json", AcceptanceTestCase.Severity.CRITICAL, True),
+            (".sqlite_deps exclusion", "staging", "Founder Admin", ".sqlite_deps is forbidden if tracked and excluded by ignore files.", "", "python manage.py git_source_handoff_check", AcceptanceTestCase.Severity.HIGH, True),
+            (".env exclusion", "staging", "Founder Admin", ".env is forbidden if tracked and examples are allowed.", "", "python manage.py git_source_handoff_check", AcceptanceTestCase.Severity.CRITICAL, True),
+            (".gitignore validation", "staging", "Founder Admin", ".gitignore exists and excludes runtime files.", "", "python manage.py git_source_handoff_check", AcceptanceTestCase.Severity.HIGH, True),
+            (".dockerignore validation", "staging", "Founder Admin", ".dockerignore exists and excludes runtime files.", "", "python manage.py git_source_handoff_check", AcceptanceTestCase.Severity.HIGH, True),
+            (".env.staging.example validation", "staging", "Founder Admin", "Staging env template uses placeholders only.", "", "python manage.py staging_env_template_check", AcceptanceTestCase.Severity.CRITICAL, True),
+            ("Production settings import with dummy env", "staging", "Founder Admin", "Production settings import under safe dummy staging env.", "", "python manage.py staging_deployment_dry_run --profile \"Local Staging Dry Run\"", AcceptanceTestCase.Severity.CRITICAL, True),
+            ("docker-compose.prod.yml staging readiness", "staging", "Founder Admin", "Production compose readiness is checked without deployment.", "", "python manage.py staging_deployment_dry_run --profile \"Local Staging Dry Run\"", AcceptanceTestCase.Severity.HIGH, True),
+            ("collectstatic staging readiness", "staging", "Founder Admin", "collectstatic dry-run and local static assets are checked.", "", "python manage.py staging_deployment_dry_run --profile \"Local Staging Dry Run\"", AcceptanceTestCase.Severity.HIGH, True),
+            ("Protected media staging readiness", "staging", "Founder Admin", "Protected media download routes remain controlled.", "", "python manage.py staging_deployment_dry_run --profile \"Local Staging Dry Run\"", AcceptanceTestCase.Severity.CRITICAL, True),
+            ("Backup restore dry-run plan", "staging", "Founder Admin", "Backup/restore scripts are checked without destructive restore.", "", "python manage.py staging_deployment_dry_run --profile \"Local Staging Dry Run\"", AcceptanceTestCase.Severity.HIGH, True),
+            ("Reverse proxy example validation", "staging", "Founder Admin", "Reverse proxy examples and proxy headers are documented.", "", "python manage.py staging_deployment_dry_run --profile \"Local Staging Dry Run\"", AcceptanceTestCase.Severity.WARNING, True),
+            ("Staging deployment dashboard access", "staging", "Founder Admin", "Founder Admin can view Staging Deployment Center.", "/staging-deployment/", "", AcceptanceTestCase.Severity.CRITICAL, False),
+            ("Member blocked from staging deployment pages", "permissions", "Founder Member", "Founder Member cannot view Staging Deployment Center.", "/staging-deployment/", "", AcceptanceTestCase.Severity.CRITICAL, False),
+            ("Auditor read-only staging access", "permissions", "Auditor", "Auditor can view staging records but not mutate them.", "/staging-deployment/", "", AcceptanceTestCase.Severity.HIGH, False),
+            ("Staging evidence archive generated", "staging", "Founder Admin", "Staging evidence archive can be generated as a protected artifact.", "", "python manage.py staging_deployment_dry_run --profile \"Local Staging Dry Run\" --generate-archive", AcceptanceTestCase.Severity.HIGH, True),
+        ],
+    ),
 ]
 
 
@@ -610,6 +634,11 @@ ROUTE_PERMISSION_MATRIX = [
     ("deployment_hardening_settings", "/deployment-hardening/settings/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
     ("deployment_hardening_reports", "/deployment-hardening/reports/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
     ("deployment_hardening_runbook", "/deployment-hardening/runbook/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
+    ("staging_deployment", "/staging-deployment/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
+    ("staging_deployment_profiles", "/staging-deployment/profiles/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
+    ("staging_deployment_dry_runs", "/staging-deployment/dry-runs/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
+    ("staging_deployment_reports", "/staging-deployment/reports/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
+    ("staging_deployment_runbook", "/staging-deployment/runbook/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
     ("phase1_deprecated", "/phase1/", {"Anonymous": [410], "Founder Admin": [410], "Treasurer": [410], "Secretary": [410], "Auditor": [410], "Founder Member": [410], "Applicant": [410]}),
 ]
 

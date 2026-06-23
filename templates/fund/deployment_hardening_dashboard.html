@@ -16,7 +16,7 @@
   <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'production_preflight_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Latest Preflight</h6><h3>{% if latest_preflight %}{{ latest_preflight.get_status_display }}{% else %}Not run{% endif %}</h3><p class="text-muted mb-0">{% if latest_preflight %}{{ latest_preflight.check_reference }}{% else %}Create a preflight{% endif %}</p></div></a></div>
   <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'production_preflight_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Critical Failures</h6><h3>{{ summary.failed_critical_items }}</h3><p class="text-muted mb-0">Failed: {{ summary.failed_items }}</p></div></a></div>
   <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'deployment_hardening_settings' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Settings Status</h6><h3>{{ summary.production_settings.status|title }}</h3><p class="text-muted mb-0">Warnings: {{ summary.production_settings.warning_count }}</p></div></a></div>
-  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'health_deep' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Healthcheck</h6><h3>{{ summary.health.status|title }}</h3><p class="text-muted mb-0">Database: {{ summary.health.database }}</p></div></a></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'staging_deployment_dashboard' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Staging Dry Run</h6><h3>{% if summary.latest_staging_dry_run %}{{ summary.latest_staging_dry_run.get_status_display }}{% else %}Not run{% endif %}</h3><p class="text-muted mb-0">GitHub handoff readiness</p></div></a></div>
 </div>
 
 <div class="row">
@@ -49,6 +49,7 @@
         <p class="mb-2">SMTP readiness: {{ summary.production_settings.status|title }}</p>
         <p class="mb-2">Protected media: {% if latest_preflight %}{{ latest_preflight.get_protected_media_status_display }}{% else %}Not checked{% endif %}</p>
         <p class="mb-2">Backup readiness: {% if latest_preflight %}{{ latest_preflight.get_backup_status_display }}{% else %}Not checked{% endif %}</p>
+        <p class="mb-2">Staging dry run: {% if summary.latest_staging_dry_run %}<a href="{% url 'staging_dry_run_detail' summary.latest_staging_dry_run.pk %}">{{ summary.latest_staging_dry_run.get_status_display }}</a>{% else %}Not run{% endif %}</p>
         <p class="mb-0">This center records local readiness evidence only.</p>
       </div>
     </div>

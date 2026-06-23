@@ -77,6 +77,7 @@ class Milestone26DeploymentHardeningTests(TestCase):
             "DATABASE_URL": "postgresql://fpf_user:db-password@db:5432/first_principal_fund",
             "ALLOWED_HOSTS": "app.example.com",
             "CSRF_TRUSTED_ORIGINS": "https://app.example.com",
+            "EMAIL_BACKEND": "django.core.mail.backends.smtp.EmailBackend",
             "EMAIL_HOST": "smtp.example.com",
             "EMAIL_PORT": "587",
             "EMAIL_HOST_USER": "smtp-user",

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4 class="mb-1">{{ step.title }}</h4><p class="text-muted mb-0">{{ step.step_reference }}</p></div>
+  <a href="{% url 'staging_dry_run_detail' step.dry_run.pk %}" class="btn btn-outline-secondary btn-sm">Back to Dry Run</a>
+</div>
+<div class="card"><div class="card-body">
+  <p><strong>Category:</strong> {{ step.get_category_display }}</p>
+  <p><strong>Status:</strong> {{ step.get_status_display }}</p>
+  <p><strong>Severity:</strong> {{ step.get_severity_display }}</p>
+  <p><strong>Command preview:</strong> <code>{{ step.command_preview|default:"Manual review" }}</code></p>
+  <p><strong>Expected:</strong> {{ step.expected_result }}</p>
+  <p><strong>Actual:</strong></p>
+  <pre class="bg-light p-3">{{ step.actual_result|default:"Not checked yet." }}</pre>
+  <p><strong>Remediation:</strong></p>
+  <pre class="bg-light p-3">{{ step.remediation_hint|default:"None" }}</pre>
+</div></div>
+{% endblock %}

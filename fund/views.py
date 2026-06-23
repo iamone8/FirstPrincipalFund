@@ -129,6 +129,10 @@ from .forms import (
     ProductionPreflightReportForm,
     ProductionSimulationReportForm,
     ProductionSimulationRunForm,
+    StagingDeploymentActionForm,
+    StagingDeploymentDryRunForm,
+    StagingDeploymentReportForm,
+    StagingEnvironmentProfileForm,
     WithdrawalActionForm,
     WithdrawalExecutionActionForm,
     WithdrawalExecutionCreateForm,
@@ -248,6 +252,11 @@ from .models import (
     ProductionSimulationCheck,
     ProductionSimulationRun,
     SimulationEvidenceArchive,
+    StagingDeploymentDecision,
+    StagingDeploymentDryRun,
+    StagingDeploymentStep,
+    StagingEnvironmentProfile,
+    StagingReleaseArtifact,
     WithdrawalDecision,
     WithdrawalExecution,
     WithdrawalExecutionDecision,
@@ -435,6 +444,25 @@ from .deployment_hardening import (
     require_deployment_hardening_manage,
     require_deployment_hardening_view,
     run_production_preflight_check,
+)
+from .staging_deployment import (
+    can_manage_staging_deployment,
+    can_view_staging_deployment,
+    cancel_staging_deployment_dry_run,
+    create_staging_deployment_dry_run,
+    create_staging_environment_profile,
+    export_staging_deployment_report,
+    fail_staging_deployment_dry_run,
+    generate_staging_evidence_archive,
+    get_staging_deployment_dashboard_summary,
+    protected_staging_artifact_download,
+    require_staging_deployment_manage,
+    require_staging_deployment_view,
+    run_staging_deployment_dry_run,
+    seed_staging_deployment_steps,
+    staging_deployment_status_context,
+    update_staging_environment_profile,
+    validate_git_source_handoff,
 )
 from .services import (
     calculate_current_nav,
@@ -1454,6 +1482,38 @@ def dashboard(request):
                         health["status"],
                         "Database and config status",
                         "activity",
+                    ),
+                ]
+            )
+        if can_view_staging_deployment(request.user):
+            staging_summary = get_staging_deployment_dashboard_summary()
+            latest_stage_run = staging_summary["latest_dry_run"]
+            latest_stage_artifact = staging_summary["latest_artifact"]
+            cards.extend(
+                [
+                    (
+                        "Staging Dry Run",
+                        latest_stage_run.get_status_display() if latest_stage_run else "Not run",
+                        latest_stage_run.dry_run_reference if latest_stage_run else "Run staging_deployment_dry_run",
+                        "upload-cloud",
+                    ),
+                    (
+                        "Staging Critical Steps",
+                        str(staging_summary["failed_critical_steps"]),
+                        "Critical staging blockers",
+                        "alert-octagon",
+                    ),
+                    (
+                        "GitHub Source Handoff",
+                        staging_summary["git_source_status"]["status"].title(),
+                        staging_summary["git_source_status"].get("branch") or "Branch not detected",
+                        "git-branch",
+                    ),
+                    (
+                        "Staging Artifact",
+                        latest_stage_artifact.get_status_display() if latest_stage_artifact else "Not generated",
+                        latest_stage_artifact.artifact_reference if latest_stage_artifact else "Generate staging evidence archive",
+                        "archive",
                     ),
                 ]
             )
@@ -4214,6 +4274,221 @@ def deployment_hardening_runbook(request):
     return render(request, "fund/deployment_hardening_runbook.html", {"page_title": "Deployment Hardening Runbook"})
 
 
+def staging_profile_queryset():
+    return StagingEnvironmentProfile.objects.select_related("created_by")
+
+
+def staging_dry_run_queryset():
+    return StagingDeploymentDryRun.objects.select_related("staging_profile", "started_by", "evidence_archive").prefetch_related("steps")
+
+
+@login_required
+def staging_deployment_dashboard(request):
+    require_staging_deployment_view(request.user)
+    context = staging_deployment_status_context()
+    return render(
+        request,
+        "fund/staging_deployment_dashboard.html",
+        {"page_title": "Staging Deployment", **context, "can_manage": can_manage_staging_deployment(request.user)},
+    )
+
+
+@login_required
+def staging_profile_list(request):
+    require_staging_deployment_view(request.user)
+    return render(
+        request,
+        "fund/staging_profile_list.html",
+        {"page_title": "Staging Profiles", "profiles": staging_profile_queryset()[:200], "can_manage": can_manage_staging_deployment(request.user)},
+    )
+
+
+@login_required
+def staging_profile_new(request):
+    require_staging_deployment_manage(request.user)
+    form = StagingEnvironmentProfileForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            profile = create_staging_environment_profile(request.user, form.cleaned_data)
+            messages.success(request, "Staging environment profile created.")
+            return redirect("staging_profile_detail", pk=profile.pk)
+        except (ValidationError, PermissionDenied) as exc:
+            messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    return render(request, "fund/staging_profile_form.html", {"page_title": "New Staging Profile", "form": form})
+
+
+@login_required
+def staging_profile_detail(request, pk):
+    require_staging_deployment_view(request.user)
+    profile = get_object_or_404(staging_profile_queryset(), pk=pk)
+    form = StagingEnvironmentProfileForm(request.POST or None, instance=profile)
+    can_manage = can_manage_staging_deployment(request.user)
+    if request.method == "POST":
+        require_staging_deployment_manage(request.user)
+        if form.is_valid():
+            try:
+                update_staging_environment_profile(profile, request.user, form.cleaned_data)
+                messages.success(request, "Staging profile updated.")
+                return redirect("staging_profile_detail", pk=profile.pk)
+            except (ValidationError, PermissionDenied) as exc:
+                messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    return render(
+        request,
+        "fund/staging_profile_detail.html",
+        {
+            "page_title": profile.name,
+            "profile": profile,
+            "form": form,
+            "dry_runs": profile.dry_runs.select_related("evidence_archive")[:50],
+            "decisions": profile.decisions.select_related("actor", "dry_run", "artifact")[:50],
+            "can_manage": can_manage,
+        },
+    )
+
+
+@login_required
+def staging_dry_run_list(request):
+    require_staging_deployment_view(request.user)
+    return render(
+        request,
+        "fund/staging_dry_run_list.html",
+        {"page_title": "Staging Dry Runs", "dry_runs": staging_dry_run_queryset()[:200], "can_manage": can_manage_staging_deployment(request.user)},
+    )
+
+
+@login_required
+def staging_dry_run_new(request):
+    require_staging_deployment_manage(request.user)
+    form = StagingDeploymentDryRunForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            dry_run = create_staging_deployment_dry_run(request.user, form.cleaned_data["staging_profile"], form.cleaned_data)
+            messages.success(request, "Staging dry run created.")
+            return redirect("staging_dry_run_detail", pk=dry_run.pk)
+        except (ValidationError, PermissionDenied) as exc:
+            messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    return render(request, "fund/staging_dry_run_form.html", {"page_title": "New Staging Dry Run", "form": form})
+
+
+@login_required
+def staging_dry_run_detail(request, pk):
+    require_staging_deployment_view(request.user)
+    dry_run = get_object_or_404(staging_dry_run_queryset(), pk=pk)
+    return render(
+        request,
+        "fund/staging_dry_run_detail.html",
+        {
+            "page_title": dry_run.dry_run_reference,
+            "dry_run": dry_run,
+            "steps": dry_run.steps.all()[:200],
+            "artifacts": dry_run.artifacts.all()[:50],
+            "decisions": dry_run.decisions.select_related("actor", "step", "artifact")[:100],
+            "can_manage": can_manage_staging_deployment(request.user),
+        },
+    )
+
+
+def _staging_dry_run_action(request, pk, action):
+    require_staging_deployment_manage(request.user)
+    dry_run = get_object_or_404(StagingDeploymentDryRun, pk=pk)
+    form = StagingDeploymentActionForm(request.POST or None, require_reason=action in {"cancel", "fail"})
+    labels = {
+        "run": ("Run Staging Dry Run", "Run checks"),
+        "cancel": ("Cancel Staging Dry Run", "Cancel"),
+        "fail": ("Fail Staging Dry Run", "Fail"),
+    }
+    if request.method == "POST" and form.is_valid():
+        try:
+            if action == "run":
+                run_staging_deployment_dry_run(dry_run, actor=request.user)
+            elif action == "cancel":
+                cancel_staging_deployment_dry_run(dry_run, request.user, reason=form.cleaned_data.get("reason") or form.cleaned_data.get("notes") or "")
+            elif action == "fail":
+                fail_staging_deployment_dry_run(dry_run, request.user, reason=form.cleaned_data.get("reason") or form.cleaned_data.get("notes") or "")
+            messages.success(request, "Staging dry run updated.")
+            return redirect("staging_dry_run_detail", pk=dry_run.pk)
+        except (ValidationError, PermissionDenied) as exc:
+            messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    title, button = labels[action]
+    return render(request, "fund/staging_deployment_action.html", {"page_title": title, "object": dry_run, "form": form, "button_label": button})
+
+
+@login_required
+def staging_dry_run_run(request, pk):
+    return _staging_dry_run_action(request, pk, "run")
+
+
+@login_required
+def staging_dry_run_cancel(request, pk):
+    return _staging_dry_run_action(request, pk, "cancel")
+
+
+@login_required
+def staging_dry_run_steps(request, pk):
+    require_staging_deployment_view(request.user)
+    dry_run = get_object_or_404(staging_dry_run_queryset(), pk=pk)
+    return render(
+        request,
+        "fund/staging_step_list.html",
+        {"page_title": f"{dry_run.dry_run_reference} Steps", "dry_run": dry_run, "steps": dry_run.steps.all(), "can_manage": can_manage_staging_deployment(request.user)},
+    )
+
+
+@login_required
+def staging_step_detail(request, pk):
+    require_staging_deployment_view(request.user)
+    step = get_object_or_404(StagingDeploymentStep.objects.select_related("dry_run", "checked_by"), pk=pk)
+    return render(request, "fund/staging_step_detail.html", {"page_title": step.title, "step": step, "decisions": step.decisions.select_related("actor")[:50]})
+
+
+@login_required
+def staging_artifact_generate(request, pk):
+    require_staging_deployment_manage(request.user)
+    dry_run = get_object_or_404(StagingDeploymentDryRun, pk=pk)
+    form = StagingDeploymentActionForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            artifact = generate_staging_evidence_archive(dry_run, actor=request.user)
+            messages.success(request, "Staging evidence archive generated.")
+            return redirect("staging_artifact_detail", pk=artifact.pk)
+        except (ValidationError, PermissionDenied) as exc:
+            messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    return render(request, "fund/staging_deployment_action.html", {"page_title": "Generate Staging Evidence Archive", "object": dry_run, "form": form, "button_label": "Generate"})
+
+
+@login_required
+def staging_artifact_detail(request, pk):
+    require_staging_deployment_view(request.user)
+    artifact = get_object_or_404(StagingReleaseArtifact.objects.select_related("dry_run", "generated_by", "downloaded_by"), pk=pk)
+    return render(request, "fund/staging_artifact_detail.html", {"page_title": artifact.artifact_reference, "artifact": artifact, "decisions": artifact.decisions.select_related("actor")[:50]})
+
+
+@login_required
+def staging_artifact_download(request, pk):
+    require_staging_deployment_view(request.user)
+    artifact = get_object_or_404(StagingReleaseArtifact, pk=pk)
+    file_obj = protected_staging_artifact_download(artifact, request.user, request=request)
+    path = file_obj.path
+    filename = artifact.filename or path.split("/")[-1]
+    return FileResponse(open(path, "rb"), as_attachment=True, filename=filename)
+
+
+@login_required
+def staging_reports(request):
+    require_staging_deployment_view(request.user)
+    form = StagingDeploymentReportForm(request.GET or None)
+    if form.is_valid() and request.GET.get("download"):
+        return export_staging_deployment_report(request.user, filters=form.cleaned_data)
+    return render(request, "fund/staging_reports.html", {"page_title": "Staging Reports", "form": form})
+
+
+@login_required
+def staging_runbook(request):
+    require_staging_deployment_view(request.user)
+    git_status = validate_git_source_handoff()
+    return render(request, "fund/staging_runbook.html", {"page_title": "Staging Runbook", "git_status": git_status})
+
+
 @login_required
 def operations_runbooks(request):
     require_operations_view(request.user)
@@ -4228,6 +4503,7 @@ def operations_runbooks(request):
         ("Emergency rollback/restore reference", "Use backup verification and restore-test records. Do not overwrite active data during tests.", [("Operations", "operations_dashboard"), ("Restore Tests", "restore_test_list")]),
         ("Production simulation checklist", "Run acceptance packs, route matrix, clean pilot status, integrity checks, remediation sign-off, reporting exports, and evidence archive generation.", [("Production Simulation", "production_simulation_dashboard"), ("Acceptance Reports", "acceptance_reports"), ("Reporting", "reporting_dashboard")]),
         ("Production deployment hardening checklist", "Validate production settings, SMTP readiness, protected media, backup scripts, healthcheck, and Docker production compose without deploying.", [("Deployment Hardening", "deployment_hardening_dashboard"), ("Production Preflight", "production_preflight_list"), ("Hardening Runbook", "deployment_hardening_runbook")]),
+        ("Staging deployment dry-run checklist", "Validate GitHub source handoff, staging env templates, production settings import, collectstatic, migration plan, protected media, and evidence archive generation without deploying.", [("Staging Deployment", "staging_deployment_dashboard"), ("Staging Runbook", "staging_runbook"), ("Staging Reports", "staging_reports")]),
     ]
     return render(request, "fund/operations_runbooks.html", {"page_title": "Operational Runbooks", "runbooks": runbooks})
 

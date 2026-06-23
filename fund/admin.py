@@ -102,6 +102,11 @@ from .models import (
     RoutePermissionCheckRun,
     ScenarioTest,
     SimulationEvidenceArchive,
+    StagingDeploymentDecision,
+    StagingDeploymentDryRun,
+    StagingDeploymentStep,
+    StagingEnvironmentProfile,
+    StagingReleaseArtifact,
     UnitTransaction,
     WithdrawalDecision,
     WithdrawalExecution,
@@ -299,6 +304,46 @@ class ProductionHardeningDecisionAdmin(admin.ModelAdmin):
     list_display = ("decision_type", "preflight_check", "preflight_item", "actor", "decision_date")
     list_filter = ("decision_type",)
     search_fields = ("reason", "notes", "preflight_check__check_reference", "preflight_item__item_reference")
+    readonly_fields = ("created_at", "decision_date")
+
+
+@admin.register(StagingEnvironmentProfile)
+class StagingEnvironmentProfileAdmin(admin.ModelAdmin):
+    list_display = ("profile_reference", "name", "environment_type", "status", "smtp_config_status", "reverse_proxy_type", "created_by", "created_at")
+    list_filter = ("environment_type", "status", "smtp_config_status", "reverse_proxy_type")
+    search_fields = ("profile_reference", "name", "domain_placeholder", "notes")
+    readonly_fields = ("created_at", "updated_at")
+
+
+@admin.register(StagingDeploymentDryRun)
+class StagingDeploymentDryRunAdmin(admin.ModelAdmin):
+    list_display = ("dry_run_reference", "staging_profile", "title", "status", "source_branch", "source_commit", "started_by", "completed_at")
+    list_filter = ("status", "git_source_status", "environment_status", "production_settings_status", "docker_build_status")
+    search_fields = ("dry_run_reference", "title", "source_branch", "source_commit", "overall_summary", "failure_summary", "notes")
+    readonly_fields = ("created_at", "updated_at", "started_at", "completed_at")
+
+
+@admin.register(StagingDeploymentStep)
+class StagingDeploymentStepAdmin(admin.ModelAdmin):
+    list_display = ("step_reference", "dry_run", "sequence", "category", "title", "status", "severity", "checked_at")
+    list_filter = ("category", "status", "severity")
+    search_fields = ("step_reference", "title", "description", "actual_result", "remediation_hint", "notes")
+    readonly_fields = ("created_at", "updated_at", "checked_at")
+
+
+@admin.register(StagingReleaseArtifact)
+class StagingReleaseArtifactAdmin(admin.ModelAdmin):
+    list_display = ("artifact_reference", "dry_run", "artifact_type", "status", "filename", "generated_by", "generated_at", "downloaded_at")
+    list_filter = ("artifact_type", "status")
+    search_fields = ("artifact_reference", "title", "filename", "checksum_sha256", "notes", "error_message")
+    readonly_fields = ("created_at", "updated_at", "generated_at", "downloaded_at", "checksum_sha256")
+
+
+@admin.register(StagingDeploymentDecision)
+class StagingDeploymentDecisionAdmin(admin.ModelAdmin):
+    list_display = ("decision_type", "staging_profile", "dry_run", "step", "artifact", "actor", "decision_date")
+    list_filter = ("decision_type",)
+    search_fields = ("reason", "notes", "staging_profile__profile_reference", "dry_run__dry_run_reference", "step__step_reference", "artifact__artifact_reference")
     readonly_fields = ("created_at", "decision_date")
 
 
