@@ -9,6 +9,7 @@ from .deployment_hardening import can_view_deployment_hardening
 from .integrity import can_view_integrity
 from .operations import can_view_operations
 from .production_simulation import can_view_production_simulation
+from .readiness_closure import can_view_readiness_closure
 from .remediation import can_view_remediation
 from .reporting import can_view_reporting
 from .staging_deployment import can_view_staging_deployment
@@ -43,6 +44,9 @@ from .models import (
     ProductionPreflightItem,
     ProductionSimulationCheck,
     ProductionSimulationRun,
+    ReadinessBlockerClosureItem,
+    ReadinessBlockerClosurePlan,
+    ReadinessGoNoGoApproval,
     RemediationPlan,
     RemediationTask,
     ReportingPeriod,
@@ -381,6 +385,11 @@ def search_records(user, query, limit_per_group=5):
         _append(results, StagingReadinessBlocker.objects.all(), query, ["blocker_reference", "title", "description", "remediation_plan", "remediation_result", "evidence_reference"], "Staging Readiness", lambda obj: obj.title, lambda obj: obj.blocker_reference, "staging_readiness_blocker_detail", limit=limit_per_group)
         _append(results, SourceHandoffSnapshot.objects.all(), query, ["snapshot_reference", "branch_name", "commit_hash", "source_handoff_summary"], "Staging Readiness", lambda obj: obj.snapshot_reference, lambda obj: obj.get_status_display(), "staging_readiness_source_handoff", args_func=lambda obj: [], limit=limit_per_group)
         _append(results, StagingReadinessPack.objects.all(), query, ["pack_reference", "title", "blocker_summary", "evidence_archive_filename"], "Staging Readiness", lambda obj: obj.title, lambda obj: obj.pack_reference, "staging_readiness_pack_detail", limit=limit_per_group)
+
+    if can_view_readiness_closure(user):
+        _append(results, ReadinessBlockerClosurePlan.objects.all(), query, ["plan_reference", "title", "notes", "evidence_archive_filename"], "Readiness Closure", lambda obj: obj.title, lambda obj: obj.plan_reference, "readiness_closure_plan_detail", limit=limit_per_group)
+        _append(results, ReadinessBlockerClosureItem.objects.select_related("closure_plan", "blocker"), query, ["item_reference", "blocker_reference_snapshot", "proposed_action", "action_result", "accepted_risk_reason"], "Readiness Closure", lambda obj: obj.blocker_reference_snapshot, lambda obj: obj.item_reference, "readiness_closure_item_detail", limit=limit_per_group)
+        _append(results, ReadinessGoNoGoApproval.objects.all(), query, ["approval_reference", "title", "conditions", "blockers_summary", "accepted_risks_summary"], "Readiness Go/No-Go", lambda obj: obj.title, lambda obj: obj.approval_reference, "readiness_go_no_go_detail", limit=limit_per_group)
 
     if can_view_operations(user):
         _append(results, Fund.objects.all(), query, ["name"], "Operations", lambda obj: obj.name, lambda obj: "Operational fund record", "operations_dashboard", args_func=lambda obj: [], limit=1)

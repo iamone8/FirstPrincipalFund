@@ -1,6 +1,6 @@
 # First Principal Fund
 
-Milestone 1 through Milestone 28 foundation for a private founder-led savings club portal. The app now includes the Django/NobleUI shell, immutable ledger, member account, unit transaction, audit log primitives, monthly contribution scheduling workflows, bank CSV import/reconciliation foundation, monthly valuation/month-close foundation, member monthly statement/PDF workflow, withdrawal request logging/approval foundation, controlled withdrawal execution/unit redemption/payment evidence workflow, governance/document evidence foundation, invite-only member onboarding foundation, security hardening with real TOTP 2FA, backup/export/disaster-recovery readiness, final Phase 1 live-pilot readiness tooling, manual investment tracking foundation, investment risk controls, portfolio performance reporting, notification/email workflow foundation, manual/off-system loan module foundation, loan arrears/guarantor exposure/restructure/write-off control foundation, member distribution/profit allocation recording foundation, tax-supporting accountant/auditor/member export pack foundation, a read-only Data Quality and Integrity Center, an Integrity Remediation and Operational Sign-Off Center, the Phase 2 operational polish/acceptance testing layer, Milestone 25(a) UI/UX refinement, Milestone 25(b) local production simulation/sign-off pack, Milestone 26 production deployment hardening readiness, Milestone 27 local staging deployment dry run/GitHub source handoff readiness, and Milestone 28 staging readiness blocker resolution/clean source handoff pack.
+Milestone 1 through Milestone 29 foundation for a private founder-led savings club portal. The app now includes the Django/NobleUI shell, immutable ledger, member account, unit transaction, audit log primitives, monthly contribution scheduling workflows, bank CSV import/reconciliation foundation, monthly valuation/month-close foundation, member monthly statement/PDF workflow, withdrawal request logging/approval foundation, controlled withdrawal execution/unit redemption/payment evidence workflow, governance/document evidence foundation, invite-only member onboarding foundation, security hardening with real TOTP 2FA, backup/export/disaster-recovery readiness, final Phase 1 live-pilot readiness tooling, manual investment tracking foundation, investment risk controls, portfolio performance reporting, notification/email workflow foundation, manual/off-system loan module foundation, loan arrears/guarantor exposure/restructure/write-off control foundation, member distribution/profit allocation recording foundation, tax-supporting accountant/auditor/member export pack foundation, a read-only Data Quality and Integrity Center, an Integrity Remediation and Operational Sign-Off Center, the Phase 2 operational polish/acceptance testing layer, Milestone 25(a) UI/UX refinement, Milestone 25(b) local production simulation/sign-off pack, Milestone 26 production deployment hardening readiness, Milestone 27 local staging deployment dry run/GitHub source handoff readiness, Milestone 28 staging readiness blocker resolution/clean source handoff pack, and Milestone 29 critical readiness blocker closure with internal staging go/no-go approval.
 
 ## Milestone Scope
 
@@ -103,6 +103,7 @@ Implemented:
 - Milestone 26 production deployment hardening with fail-fast production settings, production env validation, preflight records/items/decisions, `/health/`, SMTP/protected-media/settings preflight commands, production Docker Compose readiness, safe backup/restore script examples, Deployment Hardening Center, route matrix/acceptance integration, and production simulation evidence integration
 - Milestone 27 staging deployment dry-run and GitHub source handoff workflow with forbidden tracked file detection, large static asset warnings, staging environment profiles, staging dry-run steps, protected staging evidence archives, CSV reports, management commands, route matrix/acceptance integration, Deployment Hardening integration, and Production Simulation integration
 - Milestone 28 staging readiness blocker resolution with persistent readiness blockers, source handoff snapshots, explicit large login-video decision recording, protected readiness evidence archives, readiness gate command, CSV reports, route matrix/acceptance integration, and Staging Readiness Center
+- Milestone 29 critical readiness blocker closure with blocker classification, closure plans/items, accepted-risk expiry, deferral handling, protected closure evidence archives, readiness gate reruns, internal staging go/no-go approval, CSV reports, commands, route matrix/acceptance integration, and Readiness Closure Center
 - Dockerfile, Docker Compose, and basic tests
 
 Intentionally not implemented yet:
@@ -1788,6 +1789,70 @@ The evidence archive is generated as a protected staging artifact and excludes s
 The development Docker image includes `git` for source-handoff checks. Production preflight uses the latest staging handoff summary by default; run `git_source_handoff_check` for the full scan, or set `RUN_GIT_SOURCE_HANDOFF_IN_PREFLIGHT=True` when intentionally running it inside `production_preflight`.
 
 See `docs/staging-deployment-dry-run.md`.
+
+## Milestone 28: Staging Readiness Blocker Resolution
+
+Milestone 28 records local staging readiness blockers, source handoff snapshots, large login-video handling decisions, protected readiness packs, and readiness gate output. It does not deploy infrastructure, rewrite Git history, compress or move large files, expose external users, or mutate financial source records.
+
+Key routes:
+
+```text
+/staging-readiness/
+/staging-readiness/blockers/
+/staging-readiness/source-handoff/
+/staging-readiness/packs/
+/staging-readiness/reports/
+/staging-readiness/runbook/
+```
+
+Docker/PostgreSQL commands:
+
+```powershell
+docker compose exec web python manage.py migrate
+docker compose exec web python manage.py seed_milestone28_demo
+docker compose exec web python manage.py source_handoff_snapshot
+docker compose exec web python manage.py staging_readiness_scan
+docker compose exec web python manage.py large_static_asset_decision --decision keep_in_git
+docker compose exec web python manage.py generate_staging_readiness_pack --generate-archive
+docker compose exec web python manage.py staging_readiness_gate
+docker compose exec web python manage.py staging_readiness_status
+docker compose exec web python manage.py test fund.tests_milestone28
+```
+
+See `docs/staging-readiness-blocker-resolution.md`.
+
+## Milestone 29: Critical Readiness Blocker Closure
+
+Milestone 29 adds the Readiness Closure Center for evidence-based blocker closure and internal staging go/no-go approval. It does not deploy a VPS, provision cloud infrastructure, change DNS, issue SSL certificates, invite external users, expose secrets, or mutate financial source records.
+
+Key routes:
+
+```text
+/readiness-closure/
+/readiness-closure/plans/
+/readiness-closure/go-no-go/
+/readiness-closure/reports/
+/readiness-closure/runbook/
+```
+
+Docker/PostgreSQL commands:
+
+```powershell
+docker compose exec web python manage.py migrate
+docker compose exec web python manage.py seed_milestone29_demo --generate-archive
+docker compose exec web python manage.py readiness_blocker_detail --format json
+docker compose exec web python manage.py create_readiness_closure_plan --seed-items --format json
+docker compose exec web python manage.py execute_readiness_closure_plan --plan PLAN-... --auto-accept-local-only --format json
+docker compose exec web python manage.py rerun_readiness_gate --generate-pack --format json
+docker compose exec web python manage.py create_readiness_go_no_go --scope staging_readiness_only --conditional --format json
+docker compose exec web python manage.py readiness_closure_status
+docker compose exec web python manage.py route_permission_check --fail-on-error
+docker compose exec web python manage.py test fund.tests_milestone29
+```
+
+Accepted readiness risks require reason and expiry. They are internal operational records only and are not proof of legal, tax, accounting, security, or investment readiness. Do not invite external users until real staging deployment and security validation are complete.
+
+See `docs/critical-readiness-blocker-closure.md`.
 
 ## Recommended Phase 2 Options
 

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-1">Readiness Closure</h4>
+    <p class="text-muted mb-0">Critical blocker closure and internal staging go/no-go approval. No deployment is performed here.</p>
+  </div>
+  <div>
+    <a href="{% url 'readiness_closure_reports' %}" class="btn btn-outline-primary btn-sm">Reports</a>
+    <a href="{% url 'readiness_closure_runbook' %}" class="btn btn-outline-secondary btn-sm">Runbook</a>
+    {% if can_manage %}
+      <a href="{% url 'readiness_closure_plan_new' %}" class="btn btn-primary btn-sm">New Plan</a>
+      <a href="{% url 'readiness_go_no_go_new' %}" class="btn btn-outline-primary btn-sm">New Go/No-Go</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'readiness_closure_plan_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Latest Plan</h6><h3>{% if latest_plan %}{{ latest_plan.get_status_display }}{% else %}None{% endif %}</h3><p class="text-muted mb-0">{% if latest_plan %}{{ latest_plan.plan_reference }}{% else %}Create closure plan{% endif %}</p></div></a></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'readiness_closure_plan_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Open Critical</h6><h3>{{ summary.open_critical }}</h3><p class="text-muted mb-0">High: {{ summary.open_high }}</p></div></a></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'readiness_go_no_go_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Go/No-Go</h6><h3>{% if latest_go_no_go %}{{ latest_go_no_go.get_status_display }}{% else %}None{% endif %}</h3><p class="text-muted mb-0">{% if latest_go_no_go %}{{ latest_go_no_go.approval_reference }}{% else %}Internal approval only{% endif %}</p></div></a></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'staging_readiness_dashboard' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Readiness Gate</h6><h3>{{ gate.status|title }}</h3><p class="text-muted mb-0">Accepted risks: {{ gate.accepted_risk_count }}</p></div></a></div>
+</div>
+
+<div class="row">
+  <div class="col-lg-8 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <div class="d-flex justify-content-between mb-2">
+        <h6 class="card-title mb-0">Closure Items</h6>
+        {% if latest_plan and can_manage %}<form method="post" action="{% url 'readiness_closure_plan_seed_items' latest_plan.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-outline-primary btn-sm" type="submit">Seed Items</button></form>{% endif %}
+      </div>
+      <div class="table-responsive"><table class="table table-hover">
+        <thead><tr><th>Item</th><th>Blocker</th><th>Mode</th><th>Status</th><th>Result</th></tr></thead>
+        <tbody>{% for item in summary.latest_items %}<tr><td><a href="{% url 'readiness_closure_item_detail' item.pk %}">{{ item.item_reference }}</a></td><td>{{ item.blocker_reference_snapshot }}</td><td>{{ item.get_handling_mode_display }}</td><td>{{ item.get_status_display }}</td><td>{{ item.action_result|truncatechars:80 }}</td></tr>{% empty %}<tr><td colspan="5" class="text-muted">No closure items yet.</td></tr>{% endfor %}</tbody>
+      </table></div>
+    </div></div>
+  </div>
+  <div class="col-lg-4 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h6 class="card-title">Next Action</h6>
+      <p>{{ summary.recommended_next_action }}</p>
+      {% if can_manage %}<form method="post" action="{% url 'readiness_closure_rerun_gate' %}">{% csrf_token %}<button class="btn btn-primary btn-sm" type="submit">Rerun Gate + Pack</button></form>{% endif %}
+    </div></div>
+  </div>
+</div>
+{% endblock %}

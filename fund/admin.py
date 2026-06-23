@@ -83,6 +83,10 @@ from .models import (
     ProductionSimulationDecision,
     ProductionSimulationPolicy,
     ProductionSimulationRun,
+    ReadinessBlockerClosureItem,
+    ReadinessBlockerClosurePlan,
+    ReadinessClosureDecision,
+    ReadinessGoNoGoApproval,
     AssetPerformanceRecord,
     MemberPerformanceSummary,
     PerformanceDataWarning,
@@ -380,6 +384,38 @@ class StagingReadinessDecisionAdmin(admin.ModelAdmin):
     list_display = ("decision_type", "blocker", "source_snapshot", "readiness_pack", "actor", "decision_date")
     list_filter = ("decision_type",)
     search_fields = ("reason", "notes", "blocker__blocker_reference", "source_snapshot__snapshot_reference", "readiness_pack__pack_reference")
+    readonly_fields = ("created_at", "decision_date")
+
+
+@admin.register(ReadinessBlockerClosurePlan)
+class ReadinessBlockerClosurePlanAdmin(admin.ModelAdmin):
+    list_display = ("plan_reference", "title", "status", "target_gate", "remaining_critical_count", "accepted_risk_count", "approved_at")
+    list_filter = ("status", "target_gate")
+    search_fields = ("plan_reference", "title", "notes", "evidence_archive_filename")
+    readonly_fields = ("created_at", "updated_at", "reviewed_at", "approved_at", "rejected_at", "evidence_archive_checksum_sha256")
+
+
+@admin.register(ReadinessBlockerClosureItem)
+class ReadinessBlockerClosureItemAdmin(admin.ModelAdmin):
+    list_display = ("item_reference", "closure_plan", "blocker_reference_snapshot", "handling_mode", "status", "completed_at")
+    list_filter = ("handling_mode", "status", "starting_severity")
+    search_fields = ("item_reference", "blocker_reference_snapshot", "proposed_action", "action_result", "accepted_risk_reason")
+    readonly_fields = ("created_at", "updated_at", "completed_at")
+
+
+@admin.register(ReadinessGoNoGoApproval)
+class ReadinessGoNoGoApprovalAdmin(admin.ModelAdmin):
+    list_display = ("approval_reference", "title", "status", "approval_scope", "gate_status_at_submission", "open_critical_count", "accepted_risk_count", "approved_at")
+    list_filter = ("status", "approval_scope", "gate_status_at_submission")
+    search_fields = ("approval_reference", "title", "conditions", "blockers_summary", "accepted_risks_summary")
+    readonly_fields = ("created_at", "updated_at", "submitted_at", "approved_at", "rejected_at")
+
+
+@admin.register(ReadinessClosureDecision)
+class ReadinessClosureDecisionAdmin(admin.ModelAdmin):
+    list_display = ("decision_type", "closure_plan", "closure_item", "blocker", "go_no_go_approval", "actor", "decision_date")
+    list_filter = ("decision_type",)
+    search_fields = ("reason", "notes", "closure_plan__plan_reference", "closure_item__item_reference", "blocker__blocker_reference", "go_no_go_approval__approval_reference")
     readonly_fields = ("created_at", "decision_date")
 
 

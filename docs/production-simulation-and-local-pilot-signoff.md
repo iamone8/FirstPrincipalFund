@@ -95,3 +95,16 @@ python manage.py generate_staging_readiness_pack --generate-archive
 ```
 
 The readiness layer records blockers and accepted risks only. It does not deploy or mutate financial source records.
+
+## Milestone 29 Readiness Closure Integration
+
+Production simulation blockers feed the Readiness Closure Center. Use it to resolve evidence-archive and local go/no-go blockers, accept or defer future-real-staging-only blockers with conditions, and generate the protected closure evidence archive.
+
+```powershell
+python manage.py readiness_blocker_detail --format text
+python manage.py create_readiness_closure_plan --seed-items
+python manage.py execute_readiness_closure_plan --plan PLAN-... --auto-accept-local-only
+python manage.py create_readiness_go_no_go --scope staging_readiness_only --conditional
+```
+
+The go/no-go approval is internal readiness approval only. It does not deploy the app, send payments, invite external users, or prove security, tax, legal, accounting, or investment readiness.

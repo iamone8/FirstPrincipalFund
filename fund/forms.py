@@ -69,6 +69,9 @@ from .models import (
     ProductionPreflightCheck,
     ProductionSimulationPolicy,
     ProductionSimulationRun,
+    ReadinessBlockerClosureItem,
+    ReadinessBlockerClosurePlan,
+    ReadinessGoNoGoApproval,
     SourceHandoffSnapshot,
     StagingDeploymentDryRun,
     StagingEnvironmentProfile,
@@ -1005,6 +1008,122 @@ class StagingReadinessReportForm(forms.Form):
             ("decisions", "Readiness decision timeline"),
         ],
         initial="blockers",
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _style_fields(self)
+
+
+class ReadinessBlockerClosurePlanForm(forms.ModelForm):
+    class Meta:
+        model = ReadinessBlockerClosurePlan
+        fields = ["title", "target_gate", "notes"]
+        widgets = {
+            "notes": forms.Textarea(attrs={"rows": 4}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _style_fields(self)
+
+
+class ReadinessClosureItemActionForm(forms.Form):
+    proposed_action = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 3}))
+    action_result = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 3}))
+    evidence_reference = forms.CharField(required=False, max_length=255)
+    accepted_risk_reason = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 4}))
+    accepted_risk_expires_at = forms.DateTimeField(required=False, widget=forms.DateTimeInput(attrs={"type": "datetime-local"}))
+    deferred_to_milestone = forms.CharField(required=False, max_length=80)
+    not_applicable_reason = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 4}))
+    notes = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 3}))
+
+    def __init__(self, *args, action="resolve", **kwargs):
+        super().__init__(*args, **kwargs)
+        self.action = action
+        _style_fields(self)
+
+    def clean(self):
+        cleaned = super().clean()
+        if self.action == "accept-risk":
+            if not (cleaned.get("accepted_risk_reason") or "").strip():
+                self.add_error("accepted_risk_reason", "Accepted risk requires a reason.")
+            if not cleaned.get("accepted_risk_expires_at"):
+                self.add_error("accepted_risk_expires_at", "Accepted risk requires an expiry.")
+        if self.action == "defer":
+            if not (cleaned.get("deferred_to_milestone") or "").strip():
+                self.add_error("deferred_to_milestone", "Deferral requires a target milestone.")
+            if not (cleaned.get("accepted_risk_reason") or "").strip():
+                self.add_error("accepted_risk_reason", "Deferral requires a reason.")
+        if self.action == "not-applicable" and not (cleaned.get("not_applicable_reason") or "").strip():
+            self.add_error("not_applicable_reason", "Not-applicable handling requires a reason.")
+        return cleaned
+
+
+class ReadinessClosurePlanActionForm(forms.Form):
+    reason = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 4}))
+    notes = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 3}))
+
+    def __init__(self, *args, require_reason=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.require_reason = require_reason
+        _style_fields(self)
+
+    def clean(self):
+        cleaned = super().clean()
+        if self.require_reason and not (cleaned.get("reason") or "").strip():
+            self.add_error("reason", "A reason is required.")
+        return cleaned
+
+
+class ReadinessGoNoGoApprovalForm(forms.ModelForm):
+    class Meta:
+        model = ReadinessGoNoGoApproval
+        fields = ["title", "approval_scope", "closure_plan", "readiness_pack", "conditions", "blockers_summary", "accepted_risks_summary", "expires_at", "notes"]
+        widgets = {
+            "conditions": forms.Textarea(attrs={"rows": 4}),
+            "blockers_summary": forms.Textarea(attrs={"rows": 4}),
+            "accepted_risks_summary": forms.Textarea(attrs={"rows": 4}),
+            "expires_at": forms.DateTimeInput(attrs={"type": "datetime-local"}),
+            "notes": forms.Textarea(attrs={"rows": 3}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _style_fields(self)
+
+
+class ReadinessGoNoGoActionForm(forms.Form):
+    reason = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 4}))
+    conditions = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 4}))
+    notes = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 3}))
+
+    def __init__(self, *args, action="submit", **kwargs):
+        super().__init__(*args, **kwargs)
+        self.action = action
+        _style_fields(self)
+
+    def clean(self):
+        cleaned = super().clean()
+        if self.action == "approve-conditional" and not (cleaned.get("conditions") or "").strip():
+            self.add_error("conditions", "Conditional approval requires conditions.")
+        if self.action == "reject" and not (cleaned.get("reason") or "").strip():
+            self.add_error("reason", "Rejection requires a reason.")
+        return cleaned
+
+
+class ReadinessClosureReportForm(forms.Form):
+    report_type = forms.ChoiceField(
+        choices=[
+            ("plans", "Closure plan register"),
+            ("items", "Closure item report"),
+            ("accepted-risks", "Accepted readiness risk report"),
+            ("deferred", "Deferred readiness blocker report"),
+            ("resolved", "Resolved blocker report"),
+            ("go-no-go", "Readiness go/no-go approval report"),
+            ("decisions", "Readiness closure decision timeline"),
+        ],
+        initial="plans",
     )
 
     def __init__(self, *args, **kwargs):

@@ -5,6 +5,7 @@ from .deployment_hardening import can_view_deployment_hardening
 from .integrity import can_view_integrity
 from .operations import can_view_operations
 from .production_simulation import can_view_production_simulation
+from .readiness_closure import can_view_readiness_closure
 from .remediation import can_view_remediation
 from .reporting import can_view_reporting
 from .staging_deployment import can_view_staging_deployment
@@ -133,6 +134,11 @@ def can_access_route(user, route_name):
         "staging_readiness_pack_list": can_view_staging_readiness,
         "staging_readiness_reports": can_view_staging_readiness,
         "staging_readiness_runbook": can_view_staging_readiness,
+        "readiness_closure_dashboard": can_view_readiness_closure,
+        "readiness_closure_plan_list": can_view_readiness_closure,
+        "readiness_go_no_go_list": can_view_readiness_closure,
+        "readiness_closure_reports": can_view_readiness_closure,
+        "readiness_closure_runbook": can_view_readiness_closure,
         "operations_dashboard": can_view_operations,
         "operations_runbooks": can_view_operations,
         "notification_dashboard": can_view_notifications,
@@ -252,6 +258,7 @@ def build_sidebar_sections(user, current_path=""):
                 ("Production Preflight", "production_preflight_list", "activity"),
                 ("Staging Deployment", "staging_deployment_dashboard", "upload-cloud"),
                 ("Staging Readiness", "staging_readiness_dashboard", "check-circle"),
+                ("Readiness Closure", "readiness_closure_dashboard", "shield"),
                 ("Security", "security_dashboard", "shield"),
                 ("Operations", "operations_dashboard", "hard-drive"),
                 ("Runbooks", "operations_runbooks", "list"),
@@ -322,6 +329,8 @@ def metric_target_url(user, title):
         route_name = "reporting_dashboard" if can_access_route(user, "reporting_dashboard") else "my_annual_summary_list"
     elif "integrity" in normalized:
         route_name = "integrity_dashboard"
+    elif any(term in normalized for term in ["readiness closure", "closure plan", "accepted readiness", "readiness go/no-go"]):
+        route_name = "readiness_closure_dashboard"
     elif "remediation" in normalized or "readiness gate" in normalized:
         route_name = "remediation_dashboard"
     elif "acceptance" in normalized or "route matrix" in normalized or "clean pilot" in normalized:

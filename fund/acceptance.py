@@ -559,6 +559,21 @@ SEEDED_ACCEPTANCE_PACKS = [
             ("Auditor read-only staging readiness access", "permissions", "Auditor", "Auditor can view but not mutate staging readiness records.", "/staging-readiness/", "", AcceptanceTestCase.Severity.HIGH, False),
         ],
     ),
+    (
+        "Milestone 29 Readiness Closure Acceptance Pack",
+        AcceptanceTestPack.PackType.CUSTOM,
+        "Critical readiness blocker closure, accepted risk expiry, protected evidence archive, and internal staging go/no-go checks.",
+        [
+            ("Readiness closure dashboard visible", "readiness_closure", "Founder Admin", "Founder Admin can view Readiness Closure Center.", "/readiness-closure/", "", AcceptanceTestCase.Severity.CRITICAL, False),
+            ("Readiness blocker detail report", "readiness_closure", "Founder Admin", "Blocker detail report classifies current open blockers.", "", "python manage.py readiness_blocker_detail --format text", AcceptanceTestCase.Severity.CRITICAL, True),
+            ("Closure plan creation", "readiness_closure", "Founder Admin", "Closure plan can be created from current blockers.", "", "python manage.py create_readiness_closure_plan --seed-items --format text", AcceptanceTestCase.Severity.CRITICAL, True),
+            ("Closure plan execution", "readiness_closure", "Founder Admin", "Conservative execution records evidence and accepted risks only when explicitly allowed.", "", "python manage.py execute_readiness_closure_plan --plan PLAN --auto-accept-local-only --format text", AcceptanceTestCase.Severity.CRITICAL, True),
+            ("Readiness gate rerun", "readiness_closure", "Founder Admin", "Readiness gate can be rerun and readiness pack regenerated.", "", "python manage.py rerun_readiness_gate --generate-pack --format text", AcceptanceTestCase.Severity.CRITICAL, True),
+            ("Readiness go/no-go approval", "readiness_closure", "Founder Admin", "Internal readiness go/no-go can be created without deploying.", "", "python manage.py create_readiness_go_no_go --scope staging_readiness_only --conditional --format text", AcceptanceTestCase.Severity.CRITICAL, True),
+            ("Member blocked from readiness closure pages", "permissions", "Founder Member", "Founder Member cannot view Readiness Closure Center.", "/readiness-closure/", "", AcceptanceTestCase.Severity.CRITICAL, False),
+            ("Auditor read-only readiness closure access", "permissions", "Auditor", "Auditor can view readiness closure records but cannot mutate them.", "/readiness-closure/", "", AcceptanceTestCase.Severity.HIGH, False),
+        ],
+    ),
 ]
 
 
@@ -660,6 +675,11 @@ ROUTE_PERMISSION_MATRIX = [
     ("staging_readiness_packs", "/staging-readiness/packs/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
     ("staging_readiness_reports", "/staging-readiness/reports/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
     ("staging_readiness_runbook", "/staging-readiness/runbook/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
+    ("readiness_closure", "/readiness-closure/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
+    ("readiness_closure_plans", "/readiness-closure/plans/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
+    ("readiness_closure_go_no_go", "/readiness-closure/go-no-go/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
+    ("readiness_closure_reports", "/readiness-closure/reports/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
+    ("readiness_closure_runbook", "/readiness-closure/runbook/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
     ("phase1_deprecated", "/phase1/", {"Anonymous": [410], "Founder Admin": [410], "Treasurer": [410], "Secretary": [410], "Auditor": [410], "Founder Member": [410], "Applicant": [410]}),
 ]
 

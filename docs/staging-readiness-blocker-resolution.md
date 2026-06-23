@@ -68,9 +68,26 @@ The archive excludes `.env`, `.env.production`, `.env.staging`, databases, prote
 - `/staging-readiness/packs/`
 - `/staging-readiness/reports/`
 - `/staging-readiness/runbook/`
+- `/readiness-closure/`
 
 Founder Admin can manage. Treasurer, Secretary, and Auditor can view. Auditor remains read-only. Members and applicants cannot access.
 
+## Milestone 29 Closure Layer
+
+Milestone 29 adds the Readiness Closure Center on top of these blocker records. Use it to classify critical/high blockers, create closure plans, record resolved blockers, accept local-only risks with reason and expiry, defer real-staging-only blockers, regenerate readiness packs, and record the internal staging go/no-go decision.
+
+Run:
+
+```powershell
+python manage.py readiness_blocker_detail --format text
+python manage.py create_readiness_closure_plan --seed-items
+python manage.py execute_readiness_closure_plan --plan PLAN-... --auto-accept-local-only
+python manage.py rerun_readiness_gate --generate-pack
+python manage.py create_readiness_go_no_go --scope staging_readiness_only --conditional
+```
+
+Accepted risks are readiness evidence only. They do not prove security, compliance, accounting correctness, legal readiness, tax correctness, or investment suitability. Real staging/VPS deployment remains a later milestone.
+
 ## Limitations
 
-This milestone does not perform real staging deployment, source cleanup, Git history rewriting, asset compression, Git LFS setup, external storage upload, destructive cleanup, or automatic repairs. Fixes must happen through the relevant controlled workflow.
+This milestone does not perform real staging deployment, source cleanup, Git history rewriting, asset compression, Git LFS setup, external storage upload, destructive cleanup, or automatic repairs. Fixes must happen through the relevant controlled workflow. Milestone 29 closure records do not deploy anything or mutate financial source records.

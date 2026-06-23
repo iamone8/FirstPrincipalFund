@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4 class="mb-1">{{ approval.approval_reference }}</h4><p class="text-muted mb-0">{{ approval.title }}</p></div>
+  <div>
+    <a href="{% url 'readiness_go_no_go_list' %}" class="btn btn-outline-secondary btn-sm">Go/No-Go</a>
+    {% if can_manage %}
+      <a href="{% url 'readiness_go_no_go_submit' approval.pk %}" class="btn btn-outline-primary btn-sm">Submit</a>
+      <a href="{% url 'readiness_go_no_go_approve' approval.pk %}" class="btn btn-success btn-sm">Approve</a>
+      <a href="{% url 'readiness_go_no_go_approve_conditional' approval.pk %}" class="btn btn-outline-success btn-sm">Conditional</a>
+      <a href="{% url 'readiness_go_no_go_reject' approval.pk %}" class="btn btn-outline-danger btn-sm">Reject</a>
+    {% endif %}
+  </div>
+</div>
+<div class="row">
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Status</h6><h3>{{ approval.get_status_display }}</h3><p class="text-muted mb-0">{{ approval.get_approval_scope_display }}</p></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Gate</h6><h3>{{ approval.get_gate_status_at_submission_display }}</h3><p class="text-muted mb-0">Critical: {{ approval.open_critical_count }}</p></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Accepted Risks</h6><h3>{{ approval.accepted_risk_count }}</h3><p class="text-muted mb-0">High: {{ approval.open_high_count }}</p></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Expiry</h6><h3>{% if approval.expires_at %}Set{% else %}None{% endif %}</h3><p class="text-muted mb-0">{{ approval.expires_at|default:"-" }}</p></div></div></div>
+</div>
+<div class="card mb-3"><div class="card-body"><h6 class="card-title">Conditions</h6><p>{{ approval.conditions|default:"No conditions recorded." }}</p><h6 class="card-title mt-3">Accepted Risks</h6><p class="mb-0">{{ approval.accepted_risks_summary|default:"None recorded." }}</p></div></div>
+<div class="card"><div class="card-body"><h6 class="card-title">Timeline</h6><div class="table-responsive"><table class="table table-hover">
+  <thead><tr><th>Date</th><th>Type</th><th>Actor</th><th>New</th><th>Reason</th></tr></thead>
+  <tbody>{% for decision in decisions %}<tr><td>{{ decision.decision_date }}</td><td>{{ decision.get_decision_type_display }}</td><td>{{ decision.actor.email|default:"System" }}</td><td>{{ decision.new_status|default:"-" }}</td><td>{{ decision.reason|truncatechars:120 }}</td></tr>{% empty %}<tr><td colspan="5" class="text-muted">No decisions recorded.</td></tr>{% endfor %}</tbody>
+</table></div></div></div>
+{% endblock %}

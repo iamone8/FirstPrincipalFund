@@ -101,3 +101,16 @@ python manage.py staging_readiness_status
 ```
 
 Critical hardening failures become staging readiness blockers until resolved or explicitly accepted through the readiness workflow.
+
+## Milestone 29 Readiness Closure Integration
+
+Production preflight blockers feed the Readiness Closure Center. Run:
+
+```powershell
+python manage.py readiness_blocker_detail --format text
+python manage.py create_readiness_closure_plan --seed-items
+python manage.py execute_readiness_closure_plan --plan PLAN-... --auto-accept-local-only
+python manage.py rerun_readiness_gate --generate-pack
+```
+
+Missing real staging secrets, SMTP sandbox credentials, reverse-proxy proof, and other local-only/future-staging-only failures may be accepted temporarily only with reason, expiry, and clear conditions. Real code/configuration defects should stay open until fixed. Accepted risks are operational records only and are not security, legal, tax, accounting, or investment assurance.

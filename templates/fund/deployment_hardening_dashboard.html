@@ -51,6 +51,7 @@
         <p class="mb-2">Backup readiness: {% if latest_preflight %}{{ latest_preflight.get_backup_status_display }}{% else %}Not checked{% endif %}</p>
         <p class="mb-2">Staging dry run: {% if summary.latest_staging_dry_run %}<a href="{% url 'staging_dry_run_detail' summary.latest_staging_dry_run.pk %}">{{ summary.latest_staging_dry_run.get_status_display }}</a>{% else %}Not run{% endif %}</p>
         <p class="mb-2">Staging readiness: {% if staging_readiness_summary %}<a href="{% url 'staging_readiness_dashboard' %}">{{ staging_readiness_summary.readiness_gate.status|title }}</a>{% else %}Not checked{% endif %}</p>
+        {% if readiness_closure_summary %}<p class="mb-2">Readiness closure: <a href="{% url 'readiness_closure_dashboard' %}">{% if readiness_closure_summary.latest_plan %}{{ readiness_closure_summary.latest_plan.get_status_display }}{% else %}Not started{% endif %}</a></p>{% endif %}
         <p class="mb-0">This center records local readiness evidence only.</p>
       </div>
     </div>

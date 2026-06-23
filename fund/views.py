@@ -131,6 +131,12 @@ from .forms import (
     LargeStaticAssetDecisionForm,
     SourceHandoffSnapshotForm,
     ProductionSimulationRunForm,
+    ReadinessBlockerClosurePlanForm,
+    ReadinessClosureItemActionForm,
+    ReadinessClosurePlanActionForm,
+    ReadinessClosureReportForm,
+    ReadinessGoNoGoActionForm,
+    ReadinessGoNoGoApprovalForm,
     StagingDeploymentActionForm,
     StagingDeploymentDryRunForm,
     StagingDeploymentReportForm,
@@ -235,6 +241,10 @@ from .models import (
     ProductionHardeningDecision,
     ProductionPreflightCheck,
     ProductionPreflightItem,
+    ReadinessBlockerClosureItem,
+    ReadinessBlockerClosurePlan,
+    ReadinessClosureDecision,
+    ReadinessGoNoGoApproval,
     AssetPerformanceRecord,
     MemberPerformanceSummary,
     PerformanceDataWarning,
@@ -494,6 +504,32 @@ from .staging_readiness import (
     run_staging_readiness_gate,
     scan_staging_readiness_blockers,
     staging_readiness_status_context,
+)
+from .readiness_closure import (
+    approve_blocker_closure_plan,
+    approve_readiness_go_no_go,
+    approve_readiness_go_no_go_with_conditions,
+    can_manage_readiness_closure,
+    can_view_readiness_closure,
+    classify_readiness_blocker,
+    create_blocker_closure_plan,
+    create_readiness_go_no_go_approval,
+    execute_blocker_resolution,
+    export_readiness_closure_report,
+    generate_blocker_closure_evidence_archive,
+    get_readiness_closure_dashboard_summary,
+    protected_blocker_closure_archive_download,
+    readiness_closure_status_context,
+    regenerate_readiness_pack_after_closure,
+    reject_blocker_closure_plan,
+    reject_readiness_go_no_go,
+    require_readiness_closure_manage,
+    require_readiness_closure_view,
+    rerun_readiness_gate_after_closure,
+    review_blocker_closure_plan,
+    seed_blocker_closure_items,
+    submit_readiness_go_no_go_approval,
+    update_blocker_closure_item,
 )
 from .services import (
     calculate_current_nav,
@@ -1571,6 +1607,26 @@ def dashboard(request):
                         latest_readiness_pack.get_status_display() if latest_readiness_pack else "Not generated",
                         latest_readiness_pack.pack_reference if latest_readiness_pack else "Generate staging readiness pack",
                         "archive",
+                    ),
+                ]
+            )
+        if can_view_readiness_closure(request.user):
+            closure_summary = get_readiness_closure_dashboard_summary()
+            latest_closure_plan = closure_summary["latest_plan"]
+            latest_closure_go = closure_summary["latest_go_no_go"]
+            cards.extend(
+                [
+                    (
+                        "Readiness Closure",
+                        latest_closure_plan.get_status_display() if latest_closure_plan else "Not started",
+                        latest_closure_plan.plan_reference if latest_closure_plan else "Create blocker closure plan",
+                        "shield-check",
+                    ),
+                    (
+                        "Readiness Go/No-Go",
+                        latest_closure_go.get_status_display() if latest_closure_go else "Not recorded",
+                        closure_summary["gate"]["status"].replace("_", " ").title(),
+                        "flag",
                     ),
                 ]
             )
@@ -3806,6 +3862,8 @@ def production_simulation_dashboard(request):
     context = production_simulation_status_context()
     if can_view_staging_readiness(request.user):
         context["staging_readiness_summary"] = get_staging_readiness_dashboard_summary()
+    if can_view_readiness_closure(request.user):
+        context["readiness_closure_summary"] = get_readiness_closure_dashboard_summary()
     return render(
         request,
         "fund/production_simulation_dashboard.html",
@@ -4212,6 +4270,8 @@ def deployment_hardening_dashboard(request):
     context = deployment_hardening_status_context()
     if can_view_staging_readiness(request.user):
         context["staging_readiness_summary"] = get_staging_readiness_dashboard_summary()
+    if can_view_readiness_closure(request.user):
+        context["readiness_closure_summary"] = get_readiness_closure_dashboard_summary()
     return render(
         request,
         "fund/deployment_hardening_dashboard.html",
@@ -4349,6 +4409,8 @@ def staging_deployment_dashboard(request):
     context = staging_deployment_status_context()
     if can_view_staging_readiness(request.user):
         context["staging_readiness_summary"] = get_staging_readiness_dashboard_summary()
+    if can_view_readiness_closure(request.user):
+        context["readiness_closure_summary"] = get_readiness_closure_dashboard_summary()
     return render(
         request,
         "fund/staging_deployment_dashboard.html",
@@ -4581,6 +4643,8 @@ def staging_readiness_pack_queryset():
 def staging_readiness_dashboard(request):
     require_staging_readiness_view(request.user)
     context = staging_readiness_status_context()
+    if can_view_readiness_closure(request.user):
+        context["readiness_closure_summary"] = get_readiness_closure_dashboard_summary()
     return render(
         request,
         "fund/staging_readiness_dashboard.html",
@@ -4853,6 +4917,338 @@ def staging_readiness_scan(request):
     return redirect("staging_readiness_dashboard")
 
 
+def readiness_closure_plan_queryset():
+    return ReadinessBlockerClosurePlan.objects.select_related("latest_readiness_pack", "created_by", "reviewed_by", "approved_by", "rejected_by").prefetch_related("items")
+
+
+def readiness_closure_item_queryset():
+    return ReadinessBlockerClosureItem.objects.select_related("closure_plan", "blocker", "completed_by")
+
+
+def readiness_go_no_go_queryset():
+    return ReadinessGoNoGoApproval.objects.select_related(
+        "closure_plan",
+        "readiness_pack",
+        "latest_source_snapshot",
+        "latest_production_preflight",
+        "latest_production_simulation_run",
+        "latest_staging_dry_run",
+        "submitted_by",
+        "approved_by",
+        "rejected_by",
+        "created_by",
+    )
+
+
+@login_required
+def readiness_closure_dashboard(request):
+    require_readiness_closure_view(request.user)
+    context = readiness_closure_status_context()
+    return render(request, "fund/readiness_closure_dashboard.html", {"page_title": "Readiness Closure", **context, "can_manage": can_manage_readiness_closure(request.user)})
+
+
+@login_required
+def readiness_closure_plan_list(request):
+    require_readiness_closure_view(request.user)
+    return render(request, "fund/readiness_closure_plan_list.html", {"page_title": "Closure Plans", "plans": readiness_closure_plan_queryset()[:200], "can_manage": can_manage_readiness_closure(request.user)})
+
+
+@login_required
+def readiness_closure_plan_new(request):
+    require_readiness_closure_manage(request.user)
+    form = ReadinessBlockerClosurePlanForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            plan = create_blocker_closure_plan(request.user, title=form.cleaned_data["title"])
+            plan.target_gate = form.cleaned_data["target_gate"]
+            plan.notes = form.cleaned_data.get("notes", "")
+            plan.save(update_fields=["target_gate", "notes", "updated_at"])
+            messages.success(request, "Readiness closure plan created.")
+            return redirect("readiness_closure_plan_detail", pk=plan.pk)
+        except (ValidationError, PermissionDenied) as exc:
+            messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    return render(request, "fund/readiness_closure_plan_form.html", {"page_title": "New Closure Plan", "form": form})
+
+
+@login_required
+def readiness_closure_plan_detail(request, pk):
+    require_readiness_closure_view(request.user)
+    plan = get_object_or_404(readiness_closure_plan_queryset(), pk=pk)
+    return render(
+        request,
+        "fund/readiness_closure_plan_detail.html",
+        {
+            "page_title": plan.plan_reference,
+            "plan": plan,
+            "items": plan.items.select_related("blocker", "completed_by")[:300],
+            "decisions": plan.decisions.select_related("actor", "closure_item", "blocker", "go_no_go_approval")[:120],
+            "can_manage": can_manage_readiness_closure(request.user),
+        },
+    )
+
+
+@login_required
+def readiness_closure_plan_seed_items(request, pk):
+    require_readiness_closure_manage(request.user)
+    plan = get_object_or_404(ReadinessBlockerClosurePlan, pk=pk)
+    if request.method == "POST":
+        try:
+            seed_blocker_closure_items(plan, actor=request.user)
+            messages.success(request, "Closure items seeded from current critical/high blockers.")
+        except (ValidationError, PermissionDenied) as exc:
+            messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    return redirect("readiness_closure_plan_detail", pk=plan.pk)
+
+
+def _readiness_closure_plan_action(request, pk, action):
+    require_readiness_closure_manage(request.user)
+    plan = get_object_or_404(ReadinessBlockerClosurePlan, pk=pk)
+    form = ReadinessClosurePlanActionForm(request.POST or None, require_reason=action == "reject")
+    labels = {
+        "review": ("Mark Closure Plan Ready For Review", "Mark ready"),
+        "approve": ("Approve Closure Plan", "Approve"),
+        "reject": ("Reject Closure Plan", "Reject"),
+        "generate_archive": ("Generate Closure Evidence Archive", "Generate archive"),
+    }
+    if request.method == "POST" and form.is_valid():
+        try:
+            if action == "review":
+                review_blocker_closure_plan(plan, request.user)
+            elif action == "approve":
+                approve_blocker_closure_plan(plan, request.user, reason=form.cleaned_data.get("reason", ""))
+            elif action == "reject":
+                reject_blocker_closure_plan(plan, request.user, reason=form.cleaned_data["reason"])
+            elif action == "generate_archive":
+                generate_blocker_closure_evidence_archive(plan, actor=request.user)
+            messages.success(request, "Closure plan updated.")
+            return redirect("readiness_closure_plan_detail", pk=plan.pk)
+        except (ValidationError, PermissionDenied) as exc:
+            messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    title, button = labels[action]
+    return render(request, "fund/readiness_closure_action.html", {"page_title": title, "object": plan, "form": form, "button_label": button})
+
+
+@login_required
+def readiness_closure_plan_review(request, pk):
+    return _readiness_closure_plan_action(request, pk, "review")
+
+
+@login_required
+def readiness_closure_plan_approve(request, pk):
+    return _readiness_closure_plan_action(request, pk, "approve")
+
+
+@login_required
+def readiness_closure_plan_reject(request, pk):
+    return _readiness_closure_plan_action(request, pk, "reject")
+
+
+@login_required
+def readiness_closure_plan_archive_generate(request, pk):
+    return _readiness_closure_plan_action(request, pk, "generate_archive")
+
+
+@login_required
+def readiness_closure_plan_archive_download(request, pk):
+    require_readiness_closure_view(request.user)
+    plan = get_object_or_404(ReadinessBlockerClosurePlan, pk=pk)
+    file_field = protected_blocker_closure_archive_download(plan, request.user, request=request)
+    return protected_file_response(file_field, plan.evidence_archive_filename or file_field.name.rsplit("/", 1)[-1])
+
+
+@login_required
+def readiness_closure_item_detail(request, pk):
+    require_readiness_closure_view(request.user)
+    item = get_object_or_404(readiness_closure_item_queryset(), pk=pk)
+    return render(
+        request,
+        "fund/readiness_closure_item_detail.html",
+        {
+            "page_title": item.item_reference,
+            "item": item,
+            "classification": classify_readiness_blocker(item.blocker),
+            "decisions": item.decisions.select_related("actor", "blocker")[:100],
+            "can_manage": can_manage_readiness_closure(request.user),
+        },
+    )
+
+
+def _readiness_closure_item_action(request, pk, action):
+    require_readiness_closure_manage(request.user)
+    item = get_object_or_404(readiness_closure_item_queryset(), pk=pk)
+    form = ReadinessClosureItemActionForm(
+        request.POST or None,
+        action=action,
+        initial={
+            "proposed_action": item.proposed_action,
+            "action_result": item.action_result,
+            "evidence_reference": item.evidence_reference,
+            "accepted_risk_reason": item.accepted_risk_reason,
+            "accepted_risk_expires_at": item.accepted_risk_expires_at,
+            "deferred_to_milestone": item.deferred_to_milestone,
+            "not_applicable_reason": item.not_applicable_reason,
+            "notes": item.notes,
+        },
+    )
+    labels = {
+        "resolve": ("Resolve Blocker", "Resolve"),
+        "accept-risk": ("Accept Readiness Risk", "Accept risk"),
+        "defer": ("Defer Blocker", "Defer"),
+        "not-applicable": ("Mark Not Applicable", "Mark not applicable"),
+    }
+    modes = {
+        "resolve": ReadinessBlockerClosureItem.HandlingMode.RESOLVE,
+        "accept-risk": ReadinessBlockerClosureItem.HandlingMode.ACCEPT_RISK,
+        "defer": ReadinessBlockerClosureItem.HandlingMode.DEFER,
+        "not-applicable": ReadinessBlockerClosureItem.HandlingMode.MARK_NOT_APPLICABLE,
+    }
+    if request.method == "POST" and form.is_valid():
+        try:
+            data = form.cleaned_data
+            data["handling_mode"] = modes[action]
+            item = update_blocker_closure_item(item, request.user, data)
+            execute_blocker_resolution(item, request.user)
+            messages.success(request, "Closure item completed.")
+            return redirect("readiness_closure_item_detail", pk=item.pk)
+        except (ValidationError, PermissionDenied) as exc:
+            messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    title, button = labels[action]
+    return render(request, "fund/readiness_closure_action.html", {"page_title": title, "object": item, "form": form, "button_label": button})
+
+
+@login_required
+def readiness_closure_item_resolve(request, pk):
+    return _readiness_closure_item_action(request, pk, "resolve")
+
+
+@login_required
+def readiness_closure_item_accept_risk(request, pk):
+    return _readiness_closure_item_action(request, pk, "accept-risk")
+
+
+@login_required
+def readiness_closure_item_defer(request, pk):
+    return _readiness_closure_item_action(request, pk, "defer")
+
+
+@login_required
+def readiness_closure_item_not_applicable(request, pk):
+    return _readiness_closure_item_action(request, pk, "not-applicable")
+
+
+@login_required
+def readiness_go_no_go_list(request):
+    require_readiness_closure_view(request.user)
+    approvals = readiness_go_no_go_queryset()[:200]
+    return render(request, "fund/readiness_go_no_go_list.html", {"page_title": "Readiness Go/No-Go", "approvals": approvals, "can_manage": can_manage_readiness_closure(request.user)})
+
+
+@login_required
+def readiness_go_no_go_new(request):
+    require_readiness_closure_manage(request.user)
+    form = ReadinessGoNoGoApprovalForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            approval = create_readiness_go_no_go_approval(request.user, data=form.cleaned_data)
+            messages.success(request, "Readiness go/no-go approval created.")
+            return redirect("readiness_go_no_go_detail", pk=approval.pk)
+        except (ValidationError, PermissionDenied) as exc:
+            messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    return render(request, "fund/readiness_go_no_go_form.html", {"page_title": "New Readiness Go/No-Go", "form": form})
+
+
+@login_required
+def readiness_go_no_go_detail(request, pk):
+    require_readiness_closure_view(request.user)
+    approval = get_object_or_404(readiness_go_no_go_queryset(), pk=pk)
+    return render(
+        request,
+        "fund/readiness_go_no_go_detail.html",
+        {
+            "page_title": approval.approval_reference,
+            "approval": approval,
+            "decisions": approval.decisions.select_related("actor", "closure_plan", "blocker")[:100],
+            "can_manage": can_manage_readiness_closure(request.user),
+        },
+    )
+
+
+def _readiness_go_no_go_action(request, pk, action):
+    require_readiness_closure_manage(request.user)
+    approval = get_object_or_404(ReadinessGoNoGoApproval, pk=pk)
+    form = ReadinessGoNoGoActionForm(request.POST or None, action=action, initial={"conditions": approval.conditions})
+    labels = {
+        "submit": ("Submit Readiness Go/No-Go", "Submit"),
+        "approve": ("Approve Readiness Go", "Approve"),
+        "approve-conditional": ("Approve Readiness With Conditions", "Approve with conditions"),
+        "reject": ("Reject Readiness Go/No-Go", "Reject"),
+    }
+    if request.method == "POST" and form.is_valid():
+        try:
+            if action == "submit":
+                submit_readiness_go_no_go_approval(approval, request.user)
+            elif action == "approve":
+                approve_readiness_go_no_go(approval, request.user, reason=form.cleaned_data.get("reason", ""))
+            elif action == "approve-conditional":
+                approve_readiness_go_no_go_with_conditions(approval, request.user, conditions=form.cleaned_data["conditions"])
+            elif action == "reject":
+                reject_readiness_go_no_go(approval, request.user, reason=form.cleaned_data["reason"])
+            messages.success(request, "Readiness go/no-go updated.")
+            return redirect("readiness_go_no_go_detail", pk=approval.pk)
+        except (ValidationError, PermissionDenied) as exc:
+            messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    title, button = labels[action]
+    return render(request, "fund/readiness_closure_action.html", {"page_title": title, "object": approval, "form": form, "button_label": button})
+
+
+@login_required
+def readiness_go_no_go_submit(request, pk):
+    return _readiness_go_no_go_action(request, pk, "submit")
+
+
+@login_required
+def readiness_go_no_go_approve(request, pk):
+    return _readiness_go_no_go_action(request, pk, "approve")
+
+
+@login_required
+def readiness_go_no_go_approve_conditional(request, pk):
+    return _readiness_go_no_go_action(request, pk, "approve-conditional")
+
+
+@login_required
+def readiness_go_no_go_reject(request, pk):
+    return _readiness_go_no_go_action(request, pk, "reject")
+
+
+@login_required
+def readiness_closure_reports(request):
+    require_readiness_closure_view(request.user)
+    form = ReadinessClosureReportForm(request.GET or None)
+    if form.is_valid() and request.GET.get("download"):
+        return export_readiness_closure_report(request.user, filters=form.cleaned_data)
+    return render(request, "fund/readiness_closure_reports.html", {"page_title": "Readiness Closure Reports", "form": form})
+
+
+@login_required
+def readiness_closure_runbook(request):
+    require_readiness_closure_view(request.user)
+    return render(request, "fund/readiness_closure_runbook.html", {"page_title": "Readiness Closure Runbook", "summary": get_readiness_closure_dashboard_summary(), "can_manage": can_manage_readiness_closure(request.user)})
+
+
+@login_required
+def readiness_closure_rerun_gate(request):
+    require_readiness_closure_manage(request.user)
+    if request.method == "POST":
+        try:
+            rerun_readiness_gate_after_closure(request.user)
+            regenerate_readiness_pack_after_closure(request.user)
+            messages.success(request, "Readiness gate rerun and pack regenerated.")
+        except (ValidationError, PermissionDenied) as exc:
+            messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    return redirect("readiness_closure_dashboard")
+
+
 @login_required
 def operations_runbooks(request):
     require_operations_view(request.user)
@@ -4868,6 +5264,7 @@ def operations_runbooks(request):
         ("Production simulation checklist", "Run acceptance packs, route matrix, clean pilot status, integrity checks, remediation sign-off, reporting exports, and evidence archive generation.", [("Production Simulation", "production_simulation_dashboard"), ("Acceptance Reports", "acceptance_reports"), ("Reporting", "reporting_dashboard")]),
         ("Production deployment hardening checklist", "Validate production settings, SMTP readiness, protected media, backup scripts, healthcheck, and Docker production compose without deploying.", [("Deployment Hardening", "deployment_hardening_dashboard"), ("Production Preflight", "production_preflight_list"), ("Hardening Runbook", "deployment_hardening_runbook")]),
         ("Staging deployment dry-run checklist", "Validate GitHub source handoff, staging env templates, production settings import, collectstatic, migration plan, protected media, and evidence archive generation without deploying.", [("Staging Deployment", "staging_deployment_dashboard"), ("Staging Readiness", "staging_readiness_dashboard"), ("Staging Reports", "staging_reports")]),
+        ("Critical readiness closure checklist", "Classify critical/high readiness blockers, close evidence-based items, accept only local-only risks with expiry, and record internal go/no-go without deploying.", [("Readiness Closure", "readiness_closure_dashboard"), ("Closure Plans", "readiness_closure_plan_list"), ("Readiness Go/No-Go", "readiness_go_no_go_list")]),
     ]
     return render(request, "fund/operations_runbooks.html", {"page_title": "Operational Runbooks", "runbooks": runbooks})
 

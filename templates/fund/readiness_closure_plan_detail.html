@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4 class="mb-1">{{ plan.plan_reference }}</h4><p class="text-muted mb-0">{{ plan.title }}</p></div>
+  <div>
+    <a href="{% url 'readiness_closure_plan_list' %}" class="btn btn-outline-secondary btn-sm">Plans</a>
+    {% if plan.evidence_archive %}<a href="{% url 'readiness_closure_plan_archive_download' plan.pk %}" class="btn btn-outline-primary btn-sm">Download Archive</a>{% endif %}
+    {% if can_manage %}
+      <form method="post" action="{% url 'readiness_closure_plan_seed_items' plan.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-primary btn-sm">Seed Items</button></form>
+      <a href="{% url 'readiness_closure_plan_review' plan.pk %}" class="btn btn-outline-primary btn-sm">Review</a>
+      <a href="{% url 'readiness_closure_plan_approve' plan.pk %}" class="btn btn-success btn-sm">Approve</a>
+      <a href="{% url 'readiness_closure_plan_reject' plan.pk %}" class="btn btn-outline-danger btn-sm">Reject</a>
+      <a href="{% url 'readiness_closure_plan_archive_generate' plan.pk %}" class="btn btn-outline-secondary btn-sm">Generate Archive</a>
+    {% endif %}
+  </div>
+</div>
+<div class="row">
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Status</h6><h3>{{ plan.get_status_display }}</h3><p class="text-muted mb-0">{{ plan.get_target_gate_display }}</p></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Remaining Critical</h6><h3>{{ plan.remaining_critical_count }}</h3><p class="text-muted mb-0">High: {{ plan.remaining_high_count }}</p></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Handled</h6><h3>{{ plan.resolved_count }}</h3><p class="text-muted mb-0">Accepted: {{ plan.accepted_risk_count }}</p></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Archive</h6><h3>{% if plan.evidence_archive %}Ready{% else %}None{% endif %}</h3><p class="text-muted mb-0">{{ plan.evidence_archive_size_bytes|default:0|filesizeformat }}</p></div></div></div>
+</div>
+<div class="card mb-3"><div class="card-body"><h6 class="card-title">Closure Items</h6><div class="table-responsive"><table class="table table-hover">
+  <thead><tr><th>Item</th><th>Blocker</th><th>Mode</th><th>Status</th><th>Evidence</th><th>Result</th></tr></thead>
+  <tbody>{% for item in items %}<tr><td><a href="{% url 'readiness_closure_item_detail' item.pk %}">{{ item.item_reference }}</a></td><td>{{ item.blocker_reference_snapshot }}</td><td>{{ item.get_handling_mode_display }}</td><td>{{ item.get_status_display }}</td><td>{{ item.evidence_reference|default:"-" }}</td><td>{{ item.action_result|truncatechars:100 }}</td></tr>{% empty %}<tr><td colspan="6" class="text-muted">No closure items seeded.</td></tr>{% endfor %}</tbody>
+</table></div></div></div>
+<div class="card"><div class="card-body"><h6 class="card-title">Timeline</h6><div class="table-responsive"><table class="table table-hover">
+  <thead><tr><th>Date</th><th>Type</th><th>Actor</th><th>New</th><th>Reason</th></tr></thead>
+  <tbody>{% for decision in decisions %}<tr><td>{{ decision.decision_date }}</td><td>{{ decision.get_decision_type_display }}</td><td>{{ decision.actor.email|default:"System" }}</td><td>{{ decision.new_status|default:"-" }}</td><td>{{ decision.reason|truncatechars:120 }}</td></tr>{% empty %}<tr><td colspan="5" class="text-muted">No decisions recorded.</td></tr>{% endfor %}</tbody>
+</table></div></div></div>
+{% endblock %}

@@ -7443,6 +7443,251 @@ class StagingReadinessDecision(models.Model):
         return f"{self.get_decision_type_display()} - {subject}"
 
 
+class ReadinessBlockerClosurePlan(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        IN_PROGRESS = "in_progress", "In Progress"
+        READY_FOR_REVIEW = "ready_for_review", "Ready For Review"
+        APPROVED = "approved", "Approved"
+        REJECTED = "rejected", "Rejected"
+        CANCELLED = "cancelled", "Cancelled"
+        ARCHIVED = "archived", "Archived"
+
+    class TargetGate(models.TextChoices):
+        STAGING_READINESS = "staging_readiness", "Staging Readiness"
+        STAGING_DEPLOYMENT = "staging_deployment", "Staging Deployment"
+        PRODUCTION_PREFLIGHT = "production_preflight", "Production Preflight"
+        PRODUCTION_SIMULATION = "production_simulation", "Production Simulation"
+        CUSTOM = "custom", "Custom"
+
+    plan_reference = models.CharField(max_length=100, unique=True)
+    title = models.CharField(max_length=240)
+    status = models.CharField(max_length=30, choices=Status.choices, default=Status.DRAFT)
+    target_gate = models.CharField(max_length=40, choices=TargetGate.choices, default=TargetGate.STAGING_READINESS)
+    open_critical_at_start = models.PositiveIntegerField(default=0)
+    open_high_at_start = models.PositiveIntegerField(default=0)
+    open_total_at_start = models.PositiveIntegerField(default=0)
+    resolved_count = models.PositiveIntegerField(default=0)
+    accepted_risk_count = models.PositiveIntegerField(default=0)
+    deferred_count = models.PositiveIntegerField(default=0)
+    not_applicable_count = models.PositiveIntegerField(default=0)
+    remaining_critical_count = models.PositiveIntegerField(default=0)
+    remaining_high_count = models.PositiveIntegerField(default=0)
+    remaining_total_count = models.PositiveIntegerField(default=0)
+    latest_readiness_pack = models.ForeignKey(StagingReadinessPack, on_delete=models.SET_NULL, related_name="closure_plans", null=True, blank=True)
+    evidence_archive = models.FileField(upload_to="protected/readiness_closure/", null=True, blank=True)
+    evidence_archive_filename = models.CharField(max_length=255, blank=True)
+    evidence_archive_size_bytes = models.PositiveBigIntegerField(null=True, blank=True)
+    evidence_archive_checksum_sha256 = models.CharField(max_length=128, null=True, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="created_readiness_closure_plans", null=True, blank=True)
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="reviewed_readiness_closure_plans", null=True, blank=True)
+    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="approved_readiness_closure_plans", null=True, blank=True)
+    rejected_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="rejected_readiness_closure_plans", null=True, blank=True)
+    rejection_reason = models.TextField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    approved_at = models.DateTimeField(null=True, blank=True)
+    rejected_at = models.DateTimeField(null=True, blank=True)
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["status", "created_at"]),
+            models.Index(fields=["target_gate", "status"]),
+            models.Index(fields=["plan_reference"]),
+        ]
+
+    def __str__(self):
+        return f"{self.plan_reference} - {self.title}"
+
+
+class ReadinessBlockerClosureItem(models.Model):
+    class HandlingMode(models.TextChoices):
+        RESOLVE = "resolve", "Resolve"
+        ACCEPT_RISK = "accept_risk", "Accept Risk"
+        DEFER = "defer", "Defer"
+        MARK_NOT_APPLICABLE = "mark_not_applicable", "Mark Not Applicable"
+        MONITOR_ONLY = "monitor_only", "Monitor Only"
+
+    class Status(models.TextChoices):
+        NOT_STARTED = "not_started", "Not Started"
+        IN_PROGRESS = "in_progress", "In Progress"
+        COMPLETED = "completed", "Completed"
+        FAILED = "failed", "Failed"
+        REJECTED = "rejected", "Rejected"
+        CANCELLED = "cancelled", "Cancelled"
+
+    closure_plan = models.ForeignKey(ReadinessBlockerClosurePlan, on_delete=models.CASCADE, related_name="items")
+    blocker = models.ForeignKey(StagingReadinessBlocker, on_delete=models.PROTECT, related_name="closure_items")
+    item_reference = models.CharField(max_length=100, unique=True)
+    blocker_reference_snapshot = models.CharField(max_length=100)
+    starting_status = models.CharField(max_length=30)
+    starting_severity = models.CharField(max_length=20)
+    handling_mode = models.CharField(max_length=30, choices=HandlingMode.choices, default=HandlingMode.RESOLVE)
+    status = models.CharField(max_length=30, choices=Status.choices, default=Status.NOT_STARTED)
+    proposed_action = models.TextField(blank=True)
+    action_result = models.TextField(blank=True)
+    evidence_reference = models.CharField(max_length=255, null=True, blank=True)
+    accepted_risk_reason = models.TextField(blank=True)
+    accepted_risk_expires_at = models.DateTimeField(null=True, blank=True)
+    deferred_to_milestone = models.CharField(max_length=80, null=True, blank=True)
+    not_applicable_reason = models.TextField(blank=True)
+    completed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="completed_readiness_closure_items", null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["closure_plan", "starting_severity", "blocker_reference_snapshot"]
+        indexes = [
+            models.Index(fields=["closure_plan", "status"]),
+            models.Index(fields=["blocker", "status"]),
+            models.Index(fields=["item_reference"]),
+            models.Index(fields=["handling_mode", "status"]),
+        ]
+        constraints = [
+            models.UniqueConstraint(fields=["closure_plan", "blocker"], name="unique_readiness_closure_plan_blocker"),
+        ]
+
+    def __str__(self):
+        return f"{self.item_reference} - {self.blocker_reference_snapshot}"
+
+
+class ReadinessGoNoGoApproval(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        SUBMITTED = "submitted", "Submitted"
+        APPROVED_GO = "approved_go", "Approved Go"
+        APPROVED_WITH_CONDITIONS = "approved_with_conditions", "Approved With Conditions"
+        REJECTED_NO_GO = "rejected_no_go", "Rejected No-Go"
+        CANCELLED = "cancelled", "Cancelled"
+        ARCHIVED = "archived", "Archived"
+
+    class ApprovalScope(models.TextChoices):
+        STAGING_READINESS_ONLY = "staging_readiness_only", "Staging Readiness Only"
+        REAL_STAGING_DEPLOYMENT_PREPARATION = "real_staging_deployment_preparation", "Real Staging Deployment Preparation"
+        STAGING_VPS_DEPLOYMENT_CANDIDATE = "staging_vps_deployment_candidate", "Staging VPS Deployment Candidate"
+        CUSTOM = "custom", "Custom"
+
+    class GateStatus(models.TextChoices):
+        NOT_RUN = "not_run", "Not Run"
+        PASSED = "passed", "Passed"
+        PASSED_WITH_WARNINGS = "passed_with_warnings", "Passed With Warnings"
+        FAILED = "failed", "Failed"
+
+    approval_reference = models.CharField(max_length=100, unique=True)
+    title = models.CharField(max_length=240)
+    status = models.CharField(max_length=40, choices=Status.choices, default=Status.DRAFT)
+    approval_scope = models.CharField(max_length=60, choices=ApprovalScope.choices, default=ApprovalScope.STAGING_READINESS_ONLY)
+    closure_plan = models.ForeignKey(ReadinessBlockerClosurePlan, on_delete=models.SET_NULL, related_name="go_no_go_approvals", null=True, blank=True)
+    readiness_pack = models.ForeignKey(StagingReadinessPack, on_delete=models.SET_NULL, related_name="closure_go_no_go_approvals", null=True, blank=True)
+    latest_source_snapshot = models.ForeignKey(SourceHandoffSnapshot, on_delete=models.SET_NULL, related_name="closure_go_no_go_approvals", null=True, blank=True)
+    latest_production_preflight = models.ForeignKey(ProductionPreflightCheck, on_delete=models.SET_NULL, related_name="closure_go_no_go_approvals", null=True, blank=True)
+    latest_production_simulation_run = models.ForeignKey(ProductionSimulationRun, on_delete=models.SET_NULL, related_name="closure_go_no_go_approvals", null=True, blank=True)
+    latest_staging_dry_run = models.ForeignKey(StagingDeploymentDryRun, on_delete=models.SET_NULL, related_name="closure_go_no_go_approvals", null=True, blank=True)
+    gate_status_at_submission = models.CharField(max_length=30, choices=GateStatus.choices, default=GateStatus.NOT_RUN)
+    open_critical_count = models.PositiveIntegerField(default=0)
+    open_high_count = models.PositiveIntegerField(default=0)
+    accepted_risk_count = models.PositiveIntegerField(default=0)
+    conditions = models.TextField(blank=True)
+    blockers_summary = models.TextField(blank=True)
+    accepted_risks_summary = models.TextField(blank=True)
+    submitted_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="submitted_readiness_go_no_go_approvals", null=True, blank=True)
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="approved_readiness_go_no_go_approvals", null=True, blank=True)
+    approved_at = models.DateTimeField(null=True, blank=True)
+    rejected_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="rejected_readiness_go_no_go_approvals", null=True, blank=True)
+    rejected_at = models.DateTimeField(null=True, blank=True)
+    rejection_reason = models.TextField(null=True, blank=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="created_readiness_go_no_go_approvals", null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["status", "created_at"]),
+            models.Index(fields=["approval_scope", "status"]),
+            models.Index(fields=["approval_reference"]),
+        ]
+
+    def __str__(self):
+        return f"{self.approval_reference} - {self.title}"
+
+
+class ReadinessClosureDecision(models.Model):
+    class DecisionType(models.TextChoices):
+        CLOSURE_PLAN_CREATED = "closure_plan_created", "Closure Plan Created"
+        CLOSURE_PLAN_STARTED = "closure_plan_started", "Closure Plan Started"
+        CLOSURE_ITEM_CREATED = "closure_item_created", "Closure Item Created"
+        CLOSURE_ITEM_COMPLETED = "closure_item_completed", "Closure Item Completed"
+        BLOCKER_RESOLVED = "blocker_resolved", "Blocker Resolved"
+        BLOCKER_ACCEPTED_RISK = "blocker_accepted_risk", "Blocker Accepted Risk"
+        BLOCKER_DEFERRED = "blocker_deferred", "Blocker Deferred"
+        BLOCKER_MARKED_NOT_APPLICABLE = "blocker_marked_not_applicable", "Blocker Marked Not Applicable"
+        CLOSURE_PLAN_READY_FOR_REVIEW = "closure_plan_ready_for_review", "Closure Plan Ready For Review"
+        CLOSURE_PLAN_APPROVED = "closure_plan_approved", "Closure Plan Approved"
+        CLOSURE_PLAN_REJECTED = "closure_plan_rejected", "Closure Plan Rejected"
+        READINESS_GATE_RERUN = "readiness_gate_rerun", "Readiness Gate Rerun"
+        READINESS_PACK_REGENERATED = "readiness_pack_regenerated", "Readiness Pack Regenerated"
+        GO_NO_GO_CREATED = "go_no_go_created", "Go/No-Go Created"
+        GO_NO_GO_SUBMITTED = "go_no_go_submitted", "Go/No-Go Submitted"
+        GO_NO_GO_APPROVED = "go_no_go_approved", "Go/No-Go Approved"
+        GO_NO_GO_APPROVED_WITH_CONDITIONS = "go_no_go_approved_with_conditions", "Go/No-Go Approved With Conditions"
+        GO_NO_GO_REJECTED = "go_no_go_rejected", "Go/No-Go Rejected"
+        EVIDENCE_ARCHIVE_GENERATED = "evidence_archive_generated", "Evidence Archive Generated"
+        EVIDENCE_ARCHIVE_DOWNLOADED = "evidence_archive_downloaded", "Evidence Archive Downloaded"
+        NOTE_ADDED = "note_added", "Note Added"
+
+    closure_plan = models.ForeignKey(ReadinessBlockerClosurePlan, on_delete=models.SET_NULL, related_name="decisions", null=True, blank=True)
+    closure_item = models.ForeignKey(ReadinessBlockerClosureItem, on_delete=models.SET_NULL, related_name="decisions", null=True, blank=True)
+    blocker = models.ForeignKey(StagingReadinessBlocker, on_delete=models.SET_NULL, related_name="closure_decisions", null=True, blank=True)
+    readiness_pack = models.ForeignKey(StagingReadinessPack, on_delete=models.SET_NULL, related_name="closure_decisions", null=True, blank=True)
+    go_no_go_approval = models.ForeignKey(ReadinessGoNoGoApproval, on_delete=models.SET_NULL, related_name="decisions", null=True, blank=True)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="readiness_closure_decisions", null=True, blank=True)
+    decision_type = models.CharField(max_length=60, choices=DecisionType.choices)
+    previous_status = models.CharField(max_length=40, null=True, blank=True)
+    new_status = models.CharField(max_length=40, null=True, blank=True)
+    decision_date = models.DateTimeField(default=timezone.now)
+    reason = models.TextField(blank=True)
+    notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-decision_date", "-created_at"]
+        indexes = [
+            models.Index(fields=["decision_type", "decision_date"]),
+            models.Index(fields=["closure_plan", "decision_type"]),
+            models.Index(fields=["closure_item", "decision_type"]),
+            models.Index(fields=["blocker", "decision_type"]),
+            models.Index(fields=["go_no_go_approval", "decision_type"]),
+        ]
+
+    @classmethod
+    def from_db(cls, db, field_names, values):
+        instance = super().from_db(db, field_names, values)
+        instance._loaded_values = dict(zip(field_names, values))
+        return instance
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding and hasattr(self, "_loaded_values"):
+            raise ValidationError("Readiness closure decisions are immutable once created.")
+        super().save(*args, **kwargs)
+        self._loaded_values = {field.attname: getattr(self, field.attname) for field in self._meta.concrete_fields}
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Readiness closure decisions cannot be deleted.")
+
+    def __str__(self):
+        subject = self.closure_plan or self.closure_item or self.blocker or self.go_no_go_approval or self.created_at
+        return f"{self.get_decision_type_display()} - {subject}"
+
+
 class Phase1ReadinessCheck(models.Model):
     class Category(models.TextChoices):
         SETUP = "setup", "Setup"

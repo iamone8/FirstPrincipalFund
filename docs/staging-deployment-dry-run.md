@@ -112,10 +112,12 @@ Founder Admin can manage. Treasurer, Secretary, and Auditor can view. Auditor re
 
 Use `docs/staging-readiness-blocker-resolution.md` for the Milestone 28 blocker-resolution, source snapshot, protected readiness pack, and readiness gate workflow.
 
+Use `docs/critical-readiness-blocker-closure.md` for the Milestone 29 closure plan, accepted-risk expiry, readiness gate rerun, protected closure archive, and internal staging go/no-go approval workflow.
+
 ## Reports
 
 CSV reports cover profiles, dry runs, steps, failed steps, Git source handoff, artifacts, and decision timelines.
 
 ## Limitations
 
-This milestone does not run a real Docker production deployment, perform a real restore, issue SSL certificates, configure DNS, send SMTP test mail unless explicitly requested elsewhere, or invite real external users. Use a private GitHub repository for source handoff.
+This milestone does not run a real Docker production deployment, perform a real restore, issue SSL certificates, configure DNS, send SMTP test mail unless explicitly requested elsewhere, or invite real external users. Use a private GitHub repository for source handoff. Milestone 29 go/no-go approval is internal readiness approval only and does not deploy anything.

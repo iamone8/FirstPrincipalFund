@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4 class="mb-1">Readiness Closure Runbook</h4><p class="text-muted mb-0">Close blockers through evidence, accepted risks, deferrals, or not-applicable decisions.</p></div>
+  <div><a href="{% url 'readiness_closure_dashboard' %}" class="btn btn-outline-secondary btn-sm">Dashboard</a></div>
+</div>
+<div class="card"><div class="card-body">
+  <h6 class="card-title">Process</h6>
+  <ol>
+    <li>Run the staging readiness scan and review current critical/high blockers.</li>
+    <li>Create a closure plan and seed items from current blockers.</li>
+    <li>Resolve evidence-based blockers where possible.</li>
+    <li>Accept only local-only or future-real-staging-only risks with reason and expiry.</li>
+    <li>Rerun the readiness gate and regenerate the readiness pack.</li>
+    <li>Create the internal staging readiness go/no-go approval.</li>
+  </ol>
+  <p class="mb-0">Current gate: {{ summary.gate.status|title }}. Open critical: {{ summary.open_critical }}. Accepted risks: {{ summary.accepted_risks }}.</p>
+</div></div>
+{% endblock %}

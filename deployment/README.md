@@ -45,6 +45,21 @@ python manage.py staging_readiness_gate --fail-on-critical
 
 The readiness archive is a protected app download. It excludes secrets, databases, protected media contents, backups, exports, ZIP archives, dependency caches, and member-sensitive data by default.
 
+## Milestone 29 Readiness Closure
+
+Before any later real staging handoff, close or formally accept the local readiness blockers:
+
+```powershell
+python manage.py readiness_blocker_detail --format text
+python manage.py create_readiness_closure_plan --seed-items
+python manage.py execute_readiness_closure_plan --plan PLAN-... --auto-accept-local-only
+python manage.py rerun_readiness_gate --generate-pack
+python manage.py create_readiness_go_no_go --scope staging_readiness_only --conditional
+python manage.py readiness_closure_status
+```
+
+The closure evidence archive is a protected app download and excludes `.env`, `.env.production`, `.env.staging`, database files, protected media contents, backups, exports, dependency caches, generated ZIP archives, secrets, and member-sensitive records. Internal staging go/no-go approval does not deploy anything and must not be treated as security, legal, tax, accounting, or investment assurance.
+
 Reverse proxy examples:
 
 - `deployment/Caddyfile.example`
