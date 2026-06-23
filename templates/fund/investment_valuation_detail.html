@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">{{ valuation.valuation_reference }}</h4>
+    <p class="text-muted mb-0">{{ valuation.asset.name }} - {{ valuation.get_valuation_type_display }}</p>
+  </div>
+  <div>
+    {% if can_review %}<a href="{% url 'investment_valuation_review' valuation.pk %}" class="btn btn-outline-primary btn-sm">Review</a>{% endif %}
+    {% if can_approve %}<a href="{% url 'investment_valuation_approve' valuation.pk %}" class="btn btn-outline-success btn-sm">Approve</a>{% endif %}
+    {% if can_reject %}<a href="{% url 'investment_valuation_reject' valuation.pk %}" class="btn btn-outline-danger btn-sm">Reject</a>{% endif %}
+    {% if can_download_evidence and valuation.evidence_file %}<a href="{% url 'investment_valuation_evidence_download' valuation.pk %}" class="btn btn-outline-secondary btn-sm">Evidence</a>{% endif %}
+    <a href="{% url 'investment_valuation_list' %}" class="btn btn-outline-secondary btn-sm">Valuations</a>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Status</h6><h3>{{ valuation.get_status_display }}</h3></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Base Value</h6><h3>{{ valuation.fund.base_currency.code }} {{ valuation.base_currency_value }}</h3></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Quantity</h6><h3>{{ valuation.quantity|default:"-" }}</h3></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Confidence</h6><h3>{{ valuation.get_confidence_level_display }}</h3></div></div></div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <h6 class="card-title">Valuation Details</h6>
+    <div class="table-responsive">
+      <table class="table">
+        <tr><th>Asset</th><td><a href="{% url 'investment_asset_detail' valuation.asset.pk %}">{{ valuation.asset.name }}</a></td></tr>
+        <tr><th>Date</th><td>{{ valuation.valuation_date }}</td></tr>
+        <tr><th>Valuation Age</th><td>{{ valuation_age_days }} days</td></tr>
+        <tr><th>Stale Threshold</th><td>{{ stale_threshold }} days</td></tr>
+        <tr><th>Gross Value</th><td>{{ valuation.currency.code }} {{ valuation.gross_value }}</td></tr>
+        <tr><th>Price Per Unit</th><td>{{ valuation.price_per_unit|default:"-" }}</td></tr>
+        <tr><th>Source</th><td>{{ valuation.valuation_source }}</td></tr>
+        <tr><th>Evidence Status</th><td>{% if valuation.evidence_file %}Attached{% else %}Missing{% endif %}</td></tr>
+        <tr><th>Evidence Hash</th><td>{{ valuation.evidence_hash|default:"-" }}</td></tr>
+        <tr><th>Notes</th><td>{{ valuation.valuation_notes|linebreaksbr|default:"-" }}</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <h6 class="card-title">Linked Risk Checks</h6>
+    {% for check in risk_checks %}
+      <p><a href="{% url 'investment_risk_check_detail' check.pk %}">{{ check.check_reference }}</a> <span class="badge badge-light">{{ check.get_severity_display }}</span> {{ check.get_status_display }}</p>
+    {% empty %}
+      <p class="text-muted mb-0">No risk checks linked to this valuation.</p>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <h6 class="card-title">Decision Timeline</h6>
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead><tr><th>Date</th><th>Decision</th><th>Actor</th><th>Status</th><th>Reason</th></tr></thead>
+        <tbody>
+          {% for decision in decisions %}
+            <tr><td>{{ decision.decision_date }}</td><td>{{ decision.get_decision_type_display }}</td><td>{{ decision.actor.email|default:"System" }}</td><td>{{ decision.previous_status }} -> {{ decision.new_status }}</td><td>{{ decision.reason|default:"-" }}</td></tr>
+          {% empty %}<tr><td colspan="5" class="text-muted">No decisions recorded.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4>{{ restructure.restructure_reference }}</h4><p class="text-muted mb-0">{{ restructure.loan_account.loan_reference }} | {{ restructure.member.user.email }}</p></div>
+  <div>
+    {% if can_review and restructure.status == "draft" %}<a href="{% url 'loan_restructure_submit' restructure.pk %}" class="btn btn-outline-primary btn-sm">Submit</a>{% endif %}
+    {% if can_approve %}
+      {% if restructure.status == "submitted" or restructure.status == "under_review" %}<a href="{% url 'loan_restructure_approve' restructure.pk %}" class="btn btn-outline-success btn-sm">Approve</a><a href="{% url 'loan_restructure_reject' restructure.pk %}" class="btn btn-outline-danger btn-sm">Reject</a>{% endif %}
+    {% endif %}
+    {% if can_approve and restructure.status == "approved" %}<a href="{% url 'loan_restructure_implement' restructure.pk %}" class="btn btn-primary btn-sm">Implement</a>{% endif %}
+  </div>
+</div>
+<div class="row">
+  <div class="col-lg-5 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Request</h6>
+    <table class="table">
+      <tr><th>Status</th><td>{{ restructure.get_status_display }}</td></tr>
+      <tr><th>Type</th><td>{{ restructure.get_request_type_display }}</td></tr>
+      <tr><th>Current outstanding</th><td>{{ restructure.loan_account.currency.code }} {{ restructure.current_outstanding_total }}</td></tr>
+      <tr><th>Proposed term</th><td>{{ restructure.proposed_term_months|default:"-" }}</td></tr>
+      <tr><th>Next due date</th><td>{{ restructure.proposed_next_due_date|default:"-" }}</td></tr>
+      <tr><th>Governance</th><td>{{ restructure.linked_governance_decision|default:"-" }}</td></tr>
+    </table>
+  </div></div></div>
+  <div class="col-lg-7 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Reason and Impact</h6>
+    <p>{{ restructure.reason|linebreaksbr }}</p>
+    <p class="text-muted">{{ restructure.impact_summary|default:"Not implemented."|linebreaksbr }}</p>
+  </div></div></div>
+</div>
+<div class="card"><div class="card-body">
+  <h6 class="card-title">Control Decisions</h6>
+  <div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th>Decision</th><th>Actor</th><th>Date</th><th>Reason</th></tr></thead>
+    <tbody>{% for decision in decisions %}<tr><td>{{ decision.get_decision_type_display }}</td><td>{{ decision.actor.email|default:"System" }}</td><td>{{ decision.decision_date }}</td><td>{{ decision.reason|default:decision.notes }}</td></tr>{% empty %}<tr><td colspan="4" class="text-muted">No decisions recorded.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div></div>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+  <div class="col-md-4 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Current Balance</h6><h3>{{ bank_account.currency.code }} {{ bank_account.current_balance }}</h3></div></div></div>
+  <div class="col-md-4 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Masked Account</h6><h3>{{ bank_account.account_number_masked }}</h3></div></div></div>
+  <div class="col-md-4 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Bank</h6><h3>{{ bank_account.bank_name }}</h3></div></div></div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h4 class="card-title mb-0">{{ bank_account.account_name }}</h4>
+      {% if can_manage %}<a href="{% url 'bank_import_upload' %}" class="btn btn-primary">Upload CSV</a>{% endif %}
+    </div>
+    <p class="text-muted">{{ bank_account.get_account_type_display }} account for {{ bank_account.fund.name }}</p>
+    {% if bank_account.notes %}<p>{{ bank_account.notes }}</p>{% endif %}
+  </div>
+</div>
+
+<div class="row mt-4">
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h4 class="card-title">Recent Imports</h4>
+      <table class="table"><tbody>
+        {% for import_batch in imports %}
+          <tr><td><a href="{% url 'bank_import_detail' import_batch.pk %}">{{ import_batch.original_filename }}</a></td><td>{{ import_batch.get_status_display }}</td></tr>
+        {% empty %}<tr><td class="text-muted">No imports.</td></tr>{% endfor %}
+      </tbody></table>
+    </div></div>
+  </div>
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h4 class="card-title">Recent Lines</h4>
+      <table class="table"><tbody>
+        {% for line in lines %}
+          <tr><td><a href="{% url 'bank_line_detail' line.pk %}">{{ line.transaction_date }}</a></td><td>{{ line.amount }}</td><td>{{ line.get_match_status_display }}</td></tr>
+        {% empty %}<tr><td class="text-muted">No statement lines.</td></tr>{% endfor %}
+      </tbody></table>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{
+    email {$ADMIN_EMAILS}
+}
+
+{$ALLOWED_HOSTS} {
+    encode gzip
+
+    handle_path /static/* {
+        root * /srv/static
+        file_server
+    }
+
+    reverse_proxy web:8000
+}

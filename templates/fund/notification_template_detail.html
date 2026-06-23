@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">{{ template.name }}</h4>
+    <p class="text-muted mb-0">{{ template.template_reference }} - {{ template.get_event_type_display }}</p>
+  </div>
+  <div>
+    <a href="{% url 'notification_template_list' %}" class="btn btn-outline-secondary btn-sm">Templates</a>
+    {% if can_edit %}<a href="{% url 'notification_template_edit' template.pk %}" class="btn btn-primary btn-sm">Edit</a>{% endif %}
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-5 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <h6 class="card-title">Settings</h6>
+        <p class="mb-1">Type: {{ template.get_template_type_display }}</p>
+        <p class="mb-1">Status: {{ template.get_status_display }}</p>
+        <p class="mb-1">System default: {{ template.is_system_default|yesno:"Yes,No" }}</p>
+        <p class="mb-0">Member visible: {{ template.visible_to_members|yesno:"Yes,No" }}</p>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <h6 class="card-title">Template Body</h6>
+        <p><strong>{{ template.subject_template }}</strong></p>
+        <pre class="bg-light p-3">{{ template.body_text_template }}</pre>
+        {% if template.body_html_template %}<pre class="bg-light p-3">{{ template.body_html_template }}</pre>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <h6 class="card-title">Recent Messages</h6>
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead><tr><th>Reference</th><th>Recipient</th><th>Status</th><th>Created</th></tr></thead>
+        <tbody>
+          {% for item in messages_qs %}
+            <tr>
+              <td><a href="{% url 'notification_outbox_detail' item.pk %}">{{ item.message_reference }}</a></td>
+              <td>{{ item.recipient_email }}</td>
+              <td>{{ item.get_status_display }}</td>
+              <td>{{ item.created_at }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4" class="text-muted">No messages have used this template yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

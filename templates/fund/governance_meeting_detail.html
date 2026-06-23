@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">{{ meeting.title }}</h4>
+    <p class="text-muted mb-0">{{ meeting.get_meeting_type_display }} | {{ meeting.meeting_date }} | {{ meeting.get_status_display }}</p>
+  </div>
+  <div>
+    {% if can_approve and meeting.status == "draft" %}<a href="{% url 'governance_meeting_approve' meeting.pk %}" class="btn btn-outline-success btn-sm">Approve</a>{% endif %}
+    <a href="{% url 'governance_meeting_list' %}" class="btn btn-light btn-sm">Back</a>
+  </div>
+</div>
+<div class="row">
+  <div class="col-lg-7 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h4 class="card-title">Minutes</h4>
+    <p class="text-muted">{{ meeting.minutes|default:"No minutes captured." }}</p>
+    <h6>Decisions Summary</h6>
+    <p class="text-muted">{{ meeting.decisions_summary|default:"-" }}</p>
+  </div></div></div>
+  <div class="col-lg-5 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h4 class="card-title">Meeting Details</h4>
+    <table class="table">
+      <tr><th>Location</th><td>{{ meeting.location_or_platform|default:"-" }}</td></tr>
+      <tr><th>Chair</th><td>{{ meeting.chaired_by.email|default:"-" }}</td></tr>
+      <tr><th>Recorder</th><td>{{ meeting.recorded_by.email|default:"-" }}</td></tr>
+      <tr><th>Apologies</th><td>{{ meeting.apologies|default:"-" }}</td></tr>
+    </table>
+  </div></div></div>
+</div>
+<div class="row">
+  <div class="col-md-4 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Attendees</h6>
+    {% for attendee in meeting.attendees.all %}<p class="mb-1">{{ attendee.user.email }}</p>{% empty %}<p class="text-muted">No attendees linked.</p>{% endfor %}
+  </div></div></div>
+  <div class="col-md-4 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Documents</h6>
+    {% for document in meeting.linked_documents.all %}<p class="mb-1"><a href="{% url 'governance_document_detail' document.pk %}">{{ document.title }}</a></p>{% empty %}<p class="text-muted">No documents linked.</p>{% endfor %}
+  </div></div></div>
+  <div class="col-md-4 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Decisions</h6>
+    {% for decision in meeting.linked_decisions.all %}<p class="mb-1"><a href="{% url 'governance_decision_detail' decision.pk %}">{{ decision.title }}</a></p>{% empty %}<p class="text-muted">No decisions linked.</p>{% endfor %}
+  </div></div></div>
+</div>
+{% endblock %}

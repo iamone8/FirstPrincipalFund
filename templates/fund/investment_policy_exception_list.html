@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <h4 class="mb-3 mb-md-0">Investment Policy Exceptions</h4>
+  <a href="{% url 'investment_risk_check_list' %}" class="btn btn-outline-secondary btn-sm">Risk checks</a>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead><tr><th>Reference</th><th>Risk Check</th><th>Status</th><th>Type</th><th>Expiry</th><th>Asset</th></tr></thead>
+        <tbody>
+          {% for exception in exceptions %}
+            <tr>
+              <td><a href="{% url 'investment_policy_exception_detail' exception.pk %}">{{ exception.exception_reference }}</a></td>
+              <td><a href="{% url 'investment_risk_check_detail' exception.risk_check.pk %}">{{ exception.risk_check.check_reference }}</a></td>
+              <td><span class="badge badge-light">{{ exception.get_status_display }}</span></td>
+              <td>{{ exception.get_exception_type_display }}</td>
+              <td>{{ exception.expiry_date|default:"-" }}</td>
+              <td>{% if exception.asset %}{{ exception.asset.name }}{% else %}<span class="text-muted">Fund-level</span>{% endif %}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="text-muted">No policy exceptions yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

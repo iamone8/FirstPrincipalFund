@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Status</h6><h3>{{ reconciliation.get_status_display }}</h3></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Bank Closing</h6><h3>{{ reconciliation.closing_bank_balance|default:"0.00" }}</h3></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">System Cash</h6><h3>{{ reconciliation.system_cash_balance }}</h3></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Difference</h6><h3>{{ reconciliation.difference }}</h3></div></div></div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h4 class="card-title mb-0">{{ reconciliation.bank_account.account_name }} - {{ reconciliation.year }}-{{ reconciliation.month|stringformat:"02d" }}</h4>
+      <a href="{% url 'reconciliation_lines' reconciliation.pk %}" class="btn btn-outline-primary btn-sm">Line Review</a>
+    </div>
+    <table class="table">
+      <tr><th>Period</th><td>{{ reconciliation.period_start }} to {{ reconciliation.period_end }}</td></tr>
+      <tr><th>Opening Bank Balance</th><td>{{ reconciliation.opening_bank_balance|default:"" }}</td></tr>
+      <tr><th>Closing Bank Balance</th><td>{{ reconciliation.closing_bank_balance|default:"" }}</td></tr>
+      <tr><th>Imported Lines</th><td>{{ summary.line_count }}</td></tr>
+      <tr><th>Matched Lines</th><td>{{ summary.matched_count }}</td></tr>
+      <tr><th>Unmatched Lines</th><td>{{ summary.unmatched_count }}</td></tr>
+      <tr><th>Ignored Lines</th><td>{{ summary.ignored_count }}</td></tr>
+      <tr><th>Duplicate Lines</th><td>{{ summary.duplicate_count }}</td></tr>
+      <tr><th>Notes</th><td>{{ reconciliation.notes }}</td></tr>
+    </table>
+    {% if can_manage and reconciliation.status != "locked" %}
+      <div class="mt-3">
+        <a class="btn btn-success" href="{% url 'reconciliation_mark_reconciled' reconciliation.pk %}">Mark Reconciled</a>
+        <a class="btn btn-outline-warning" href="{% url 'reconciliation_mark_discrepancy' reconciliation.pk %}">Mark Discrepancy</a>
+        {% if is_admin %}<a class="btn btn-outline-secondary" href="{% url 'reconciliation_lock' reconciliation.pk %}">Lock</a>{% endif %}
+      </div>
+    {% elif is_admin and reconciliation.status == "locked" %}
+      <div class="mt-3"><a class="btn btn-outline-secondary" href="{% url 'reconciliation_unlock' reconciliation.pk %}">Unlock</a></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">{{ statement.statement_reference }}</h4>
+    <p class="text-muted mb-0">{{ statement.member.user.email }} | {{ statement.year }}-{{ statement.month|stringformat:"02d" }} | v{{ statement.statement_version }}</p>
+  </div>
+  <div>
+    {% if is_member_statement %}
+      <a href="{% url 'my_statement_download' statement.pk %}" class="btn btn-primary btn-sm">Download PDF</a>
+      <a href="{% url 'my_statements' %}" class="btn btn-light btn-sm">Back</a>
+    {% else %}
+      <a href="{% url 'statement_download' statement.pk %}" class="btn btn-primary btn-sm">Download PDF</a>
+      {% if can_publish %}<a href="{% url 'statement_publish' statement.pk %}" class="btn btn-outline-success btn-sm">Publish</a>{% endif %}
+      {% if can_void %}<a href="{% url 'statement_void' statement.pk %}" class="btn btn-outline-danger btn-sm">Void</a>{% endif %}
+      {% if can_regenerate %}<a href="{% url 'statement_regenerate' statement.pk %}" class="btn btn-outline-warning btn-sm">Regenerate</a>{% endif %}
+      <a href="{% url 'statement_month' statement.monthly_valuation.pk %}" class="btn btn-light btn-sm">Month</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Status</h6><h3>{{ statement.get_status_display }}</h3></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Closing Value</h6><h3>{{ statement.fund.base_currency.code }} {{ statement.closing_value }}</h3></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Closing Units</h6><h3>{{ statement.closing_units }}</h3></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Unit Price</h6><h3>{{ statement.unit_price }}</h3></div></div></div>
+</div>
+
+<div class="row">
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <h4 class="card-title">Member Summary</h4>
+        <table class="table">
+          <tr><th>Opening Units</th><td>{{ statement.opening_units }}</td></tr>
+          <tr><th>Units Issued</th><td>{{ statement.units_issued }}</td></tr>
+          <tr><th>Units Redeemed</th><td>{{ statement.units_redeemed }}</td></tr>
+          <tr><th>Closing Units</th><td>{{ statement.closing_units }}</td></tr>
+          <tr><th>Opening Value</th><td>{{ statement.fund.base_currency.code }} {{ statement.opening_value }}</td></tr>
+          <tr><th>Contributions</th><td>{{ statement.fund.base_currency.code }} {{ statement.contributions }}</td></tr>
+          <tr><th>Expenses Allocated</th><td>{{ statement.fund.base_currency.code }} {{ statement.expenses_allocated }}</td></tr>
+          <tr><th>Income Allocated</th><td>{{ statement.fund.base_currency.code }} {{ statement.income_allocated }}</td></tr>
+          <tr><th>Adjustments Allocated</th><td>{{ statement.fund.base_currency.code }} {{ statement.adjustments_allocated }}</td></tr>
+          <tr><th>Contribution Status</th><td>{{ statement.contribution_status_summary|default:"No contribution schedule summary available." }}</td></tr>
+          <tr><th>Distribution Gross</th><td>{{ statement.fund.base_currency.code }} {{ statement.distribution_gross_amount }}</td></tr>
+          <tr><th>Distribution Adjustments</th><td>{{ statement.fund.base_currency.code }} {{ statement.distribution_adjustment_amount }}</td></tr>
+          <tr><th>Distribution Net</th><td>{{ statement.fund.base_currency.code }} {{ statement.distribution_net_amount }}</td></tr>
+          <tr><th>Distribution Paid</th><td>{{ statement.fund.base_currency.code }} {{ statement.distribution_paid_amount }}</td></tr>
+          <tr><th>Distribution Outstanding</th><td>{{ statement.fund.base_currency.code }} {{ statement.distribution_outstanding_amount }}</td></tr>
+          <tr><th>Distribution Payment Status</th><td>{{ statement.distribution_payment_status_summary|default:"No member distribution entitlement in this period." }}</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <h4 class="card-title">Fund Summary</h4>
+        <table class="table">
+          <tr><th>Opening NAV</th><td>{{ statement.fund.base_currency.code }} {{ statement.fund_opening_nav }}</td></tr>
+          <tr><th>Closing NAV</th><td>{{ statement.fund.base_currency.code }} {{ statement.fund_closing_nav }}</td></tr>
+          <tr><th>Total Contributions</th><td>{{ statement.fund.base_currency.code }} {{ statement.fund_total_contributions }}</td></tr>
+          <tr><th>Total Expenses</th><td>{{ statement.fund.base_currency.code }} {{ statement.fund_total_expenses }}</td></tr>
+          <tr><th>Total Income</th><td>{{ statement.fund.base_currency.code }} {{ statement.fund_total_income }}</td></tr>
+          <tr><th>Total Adjustments</th><td>{{ statement.fund.base_currency.code }} {{ statement.fund_total_adjustments }}</td></tr>
+          <tr><th>Total Fund Units</th><td>{{ statement.fund_total_units }}</td></tr>
+          <tr><th>Monthly Valuation</th><td>{{ statement.monthly_valuation_id }}</td></tr>
+          <tr><th>Generated</th><td>{{ statement.generated_at|default:"Not generated" }}</td></tr>
+          <tr><th>Published</th><td>{{ statement.published_at|default:"Not published" }}</td></tr>
+          {% if statement.void_reason %}<tr><th>Void Reason</th><td>{{ statement.void_reason }}</td></tr>{% endif %}
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <h4 class="card-title">Disclaimer</h4>
+    <p class="text-muted">{{ statement_context.disclaimer }}</p>
+    <p class="text-muted mb-0">{{ statement.distribution_tax_note|default:"Member distribution information is not tax or legal advice." }}</p>
+  </div>
+</div>
+{% endblock %}

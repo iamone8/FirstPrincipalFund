@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">Export Packs</h4>
+    <p class="text-muted mb-0">Protected source-data ZIP packs with manifests and checksums.</p>
+  </div>
+  <a href="{% url 'reporting_reconcile_packs' %}" class="btn btn-outline-secondary btn-sm">Reconcile</a>
+</div>
+
+<div class="card"><div class="card-body">
+  <table class="table">
+    <thead><tr><th>Reference</th><th>Period</th><th>Type</th><th>Status</th><th>Generated</th></tr></thead>
+    <tbody>
+      {% for pack in packs %}
+      <tr>
+        <td><a href="{% url 'reporting_export_pack_detail' pack.pk %}">{{ pack.pack_reference }}</a></td>
+        <td>{{ pack.reporting_period.title }}</td>
+        <td>{{ pack.get_pack_type_display }}</td>
+        <td>{{ pack.get_status_display }}</td>
+        <td>{{ pack.generated_at|default:"-" }}</td>
+      </tr>
+      {% empty %}<tr><td colspan="5" class="text-muted">No export packs yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div></div>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4 class="mb-3 mb-md-0">Investment Valuations</h4></div>
+  <div><a href="{% url 'investment_dashboard' %}" class="btn btn-outline-secondary btn-sm">Dashboard</a></div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <form method="get" class="row">
+      <div class="col-md-4">
+        <label for="status">Status</label>
+        <select class="form-control" id="status" name="status">
+          <option value="">All statuses</option>
+          {% for value, label in status_choices %}
+            <option value="{{ value }}"{% if status == value %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-flex align-items-end"><button class="btn btn-outline-primary btn-block" type="submit">Filter</button></div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead><tr><th>Reference</th><th>Asset</th><th>Type</th><th>Status</th><th>Date</th><th class="text-right">Base Value</th><th>Evidence</th></tr></thead>
+        <tbody>
+          {% for valuation in valuations %}
+            <tr>
+              <td><a href="{% url 'investment_valuation_detail' valuation.pk %}">{{ valuation.valuation_reference }}</a></td>
+              <td><a href="{% url 'investment_asset_detail' valuation.asset.pk %}">{{ valuation.asset.name }}</a></td>
+              <td>{{ valuation.get_valuation_type_display }}</td>
+              <td><span class="badge badge-light">{{ valuation.get_status_display }}</span></td>
+              <td>{{ valuation.valuation_date }}</td>
+              <td class="text-right">{{ valuation.base_currency_value }}</td>
+              <td>{% if valuation.evidence_file %}Attached{% else %}-{% endif %}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7" class="text-muted">No investment valuations yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

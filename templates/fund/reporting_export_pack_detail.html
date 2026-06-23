@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">{{ pack.pack_reference }}</h4>
+    <p class="text-muted mb-0">{{ pack.get_pack_type_display }} - {{ pack.get_status_display }}</p>
+  </div>
+  <div>
+    <form method="post" action="{% url 'reporting_export_pack_generate' pack.pk %}" class="d-inline">{% csrf_token %}<button type="submit" class="btn btn-outline-primary btn-sm">Generate</button></form>
+    {% if pack.status == "completed" or pack.status == "downloaded" %}<a href="{% url 'reporting_export_pack_download' pack.pk %}" class="btn btn-outline-secondary btn-sm">Download</a>{% endif %}
+    {% if can_manage %}<a href="{% url 'reporting_export_pack_archive' pack.pk %}" class="btn btn-outline-danger btn-sm">Archive</a>{% endif %}
+  </div>
+</div>
+
+<div class="card grid-margin"><div class="card-body">
+  <p><strong>Period:</strong> <a href="{% url 'reporting_period_detail' pack.reporting_period.pk %}">{{ pack.reporting_period.title }}</a></p>
+  <p><strong>Filename:</strong> {{ pack.filename }}</p>
+  <p><strong>File size:</strong> {% if pack.file_size_bytes %}{{ pack.file_size_bytes }} bytes{% else %}-{% endif %}</p>
+  <p><strong>Checksum:</strong> {{ pack.checksum_sha256|default:"-" }}</p>
+  <p><strong>Sensitive evidence included:</strong> {{ pack.includes_sensitive_evidence|yesno:"Yes,No" }}</p>
+  {% if pack.error_message %}<p class="text-danger"><strong>Error:</strong> {{ pack.error_message }}</p>{% endif %}
+  <p class="text-muted">{{ pack.disclaimer_text }}</p>
+</div></div>
+
+<div class="row">
+  <div class="col-lg-7 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Pack Items</h6>
+    <table class="table table-sm">
+      <thead><tr><th>File</th><th>Section</th><th>Rows</th><th>Checksum</th></tr></thead>
+      <tbody>{% for item in items %}<tr><td>{{ item.filename }}</td><td>{{ item.get_section_display }}</td><td>{{ item.row_count|default:"-" }}</td><td>{{ item.checksum_sha256|default:"-" }}</td></tr>{% empty %}<tr><td colspan="4" class="text-muted">Generate the pack to create items.</td></tr>{% endfor %}</tbody>
+    </table>
+  </div></div></div>
+  <div class="col-lg-5 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Decisions</h6>
+    <table class="table table-sm">
+      <thead><tr><th>Decision</th><th>Actor</th><th>When</th></tr></thead>
+      <tbody>{% for decision in decisions %}<tr><td>{{ decision.get_decision_type_display }}</td><td>{{ decision.actor|default:"System" }}</td><td>{{ decision.created_at }}</td></tr>{% empty %}<tr><td colspan="3" class="text-muted">No decisions.</td></tr>{% endfor %}</tbody>
+    </table>
+  </div></div></div>
+</div>
+{% endblock %}

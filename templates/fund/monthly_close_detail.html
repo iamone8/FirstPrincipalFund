@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Status</h6><h3>{{ valuation.get_close_status_display }}</h3></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Closing NAV</h6><h3>{{ valuation.closing_nav }}</h3></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Closing Units</h6><h3>{{ valuation.closing_units }}</h3></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Unit Price</h6><h3>{{ valuation.closing_unit_price }}</h3></div></div></div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h4 class="card-title mb-0">{{ valuation.year }}-{{ valuation.month|stringformat:"02d" }} Monthly Valuation</h4>
+      <div>
+        <a href="{% url 'monthly_close_checklist' valuation.pk %}" class="btn btn-outline-primary btn-sm">Checklist</a>
+        <a href="{% url 'monthly_close_snapshots' valuation.pk %}" class="btn btn-outline-primary btn-sm">Snapshots</a>
+        {% if valuation.close_status == "closed" %}
+          <a href="{% url 'statement_month' valuation.pk %}" class="btn btn-outline-primary btn-sm">Statements</a>
+        {% endif %}
+        {% if can_prepare and valuation.close_status != "closed" and valuation.close_status != "cancelled" %}
+          <form method="post" action="{% url 'monthly_close_refresh' valuation.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-outline-secondary btn-sm" type="submit">Refresh</button></form>
+          <a href="{% url 'monthly_close_ready' valuation.pk %}" class="btn btn-outline-success btn-sm">Ready</a>
+        {% endif %}
+        {% if can_close and valuation.close_status != "closed" and valuation.close_status != "cancelled" %}
+          <a href="{% url 'monthly_close_close' valuation.pk %}" class="btn btn-primary btn-sm">Close</a>
+        {% endif %}
+        {% if is_admin and valuation.close_status == "closed" %}
+          <a href="{% url 'monthly_close_reopen' valuation.pk %}" class="btn btn-outline-warning btn-sm">Reopen</a>
+        {% endif %}
+        {% if is_admin and valuation.close_status != "closed" and valuation.close_status != "cancelled" %}
+          <a href="{% url 'monthly_close_cancel' valuation.pk %}" class="btn btn-outline-danger btn-sm">Cancel</a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="table">
+        <tr><th>Period</th><td>{{ valuation.period_start }} to {{ valuation.period_end }}</td></tr>
+        <tr><th>Opening NAV</th><td>{{ valuation.opening_nav }}</td></tr>
+        <tr><th>Total Contributions</th><td>{{ valuation.total_contributions }}</td></tr>
+        <tr><th>Total Expenses</th><td>{{ valuation.total_expenses }}</td></tr>
+        <tr><th>Total Income</th><td>{{ valuation.total_income }}</td></tr>
+        <tr><th>Total Adjustments</th><td>{{ valuation.total_adjustments }}</td></tr>
+        <tr><th>Investment Portfolio Value</th><td>{{ valuation.investment_portfolio_value }}</td></tr>
+        <tr><th>Investment Unrealised Gain/Loss</th><td>{{ valuation.investment_unrealised_gain_loss }}</td></tr>
+        <tr><th>Opening Units</th><td>{{ valuation.opening_units }}</td></tr>
+        <tr><th>Units Issued</th><td>{{ valuation.units_issued }}</td></tr>
+        <tr><th>Units Redeemed</th><td>{{ valuation.units_redeemed }}</td></tr>
+        <tr><th>Contribution Expected</th><td>{{ valuation.contribution_schedules_expected_total }}</td></tr>
+        <tr><th>Contribution Received</th><td>{{ valuation.contribution_schedules_received_total }}</td></tr>
+        <tr><th>Contribution Outstanding</th><td>{{ valuation.contribution_schedules_outstanding_total }}</td></tr>
+        <tr><th>Reconciliation</th><td>{{ valuation.reconciliation_status_summary }}</td></tr>
+        <tr><th>Approval Notes</th><td>{{ valuation.approval_notes }}</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card mt-4">
+  <div class="card-body">
+    <h4 class="card-title">Investment Snapshots</h4>
+    <div class="table-responsive">
+      <table class="table">
+        <thead><tr><th>Asset</th><th>Valuation</th><th>Quantity</th><th>Cost Basis</th><th>Value</th><th>Gain/Loss</th></tr></thead>
+        <tbody>
+          {% for snapshot in investment_snapshots %}
+            <tr>
+              <td><a href="{% url 'investment_asset_detail' snapshot.asset.pk %}">{{ snapshot.asset.name }}</a></td>
+              <td>{% if snapshot.valuation %}<a href="{% url 'investment_valuation_detail' snapshot.valuation.pk %}">{{ snapshot.valuation.valuation_reference }}</a>{% else %}-{% endif %}</td>
+              <td>{{ snapshot.quantity }}</td>
+              <td>{{ snapshot.cost_basis }}</td>
+              <td>{{ snapshot.base_currency_value }}</td>
+              <td>{{ snapshot.unrealised_gain_loss }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="text-muted">No investment snapshots generated.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card mt-4">
+  <div class="card-body">
+    <h4 class="card-title">Snapshot Preview</h4>
+    <div class="table-responsive">
+      <table class="table">
+        <thead><tr><th>Member</th><th>Opening Units</th><th>Issued</th><th>Closing Units</th><th>Closing Value</th></tr></thead>
+        <tbody>
+          {% for snapshot in snapshots %}
+            <tr>
+              <td><a href="{% url 'member_snapshot_detail' snapshot.pk %}">{{ snapshot.member.user.email }}</a></td>
+              <td>{{ snapshot.opening_units }}</td>
+              <td>{{ snapshot.units_issued }}</td>
+              <td>{{ snapshot.closing_units }}</td>
+              <td>{{ snapshot.closing_value }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="text-muted">No snapshots generated.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

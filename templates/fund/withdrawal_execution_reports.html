@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">Withdrawal Execution Reports</h4>
+    <p class="text-muted mb-0">Execution register, pending work, completed/reversed items, payment evidence, manual basis, and timeline reports.</p>
+  </div>
+  <a href="?report={{ report }}&format=csv" class="btn btn-outline-primary btn-sm">Export CSV</a>
+</div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <div class="btn-group" role="group">
+      <a href="?report=register" class="btn btn-sm {% if report == 'register' %}btn-primary{% else %}btn-outline-primary{% endif %}">Register</a>
+      <a href="?report=pending" class="btn btn-sm {% if report == 'pending' %}btn-primary{% else %}btn-outline-primary{% endif %}">Pending</a>
+      <a href="?report=completed" class="btn btn-sm {% if report == 'completed' %}btn-primary{% else %}btn-outline-primary{% endif %}">Completed</a>
+      <a href="?report=reversed" class="btn btn-sm {% if report == 'reversed' %}btn-primary{% else %}btn-outline-primary{% endif %}">Reversed</a>
+      <a href="?report=evidence" class="btn btn-sm {% if report == 'evidence' %}btn-primary{% else %}btn-outline-primary{% endif %}">Evidence</a>
+      <a href="?report=manual_basis" class="btn btn-sm {% if report == 'manual_basis' %}btn-primary{% else %}btn-outline-primary{% endif %}">Manual Basis</a>
+      <a href="?report=timeline" class="btn btn-sm {% if report == 'timeline' %}btn-primary{% else %}btn-outline-primary{% endif %}">Timeline</a>
+    </div>
+  </div>
+</div>
+
+{% if report == "evidence" %}
+  <div class="card">
+    <div class="card-body">
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead><tr><th>Execution</th><th>Type</th><th>Amount</th><th>Payment Date</th><th>Status</th><th>Bank Reference</th><th>Uploaded By</th></tr></thead>
+          <tbody>
+            {% for evidence in evidence_items %}
+              <tr>
+                <td><a href="{% url 'withdrawal_execution_detail' evidence.execution.pk %}">{{ evidence.execution.execution_reference }}</a></td>
+                <td>{{ evidence.get_evidence_type_display }}</td>
+                <td>{{ evidence.currency.code }} {{ evidence.amount }}</td>
+                <td>{{ evidence.payment_date }}</td>
+                <td>{{ evidence.get_verification_status_display }}</td>
+                <td>{{ evidence.bank_reference|default:"-" }}</td>
+                <td>{{ evidence.uploaded_by.email|default:"System" }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="7" class="text-muted">No evidence records found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+{% elif report == "timeline" %}
+  <div class="card">
+    <div class="card-body">
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead><tr><th>Date</th><th>Execution</th><th>Decision</th><th>Actor</th><th>From</th><th>To</th><th>Reason</th></tr></thead>
+          <tbody>
+            {% for decision in decisions %}
+              <tr>
+                <td>{{ decision.decision_date }}</td>
+                <td><a href="{% url 'withdrawal_execution_detail' decision.execution.pk %}">{{ decision.execution.execution_reference }}</a></td>
+                <td>{{ decision.get_decision_type_display }}</td>
+                <td>{{ decision.actor.email|default:"System" }}</td>
+                <td>{{ decision.previous_status|default:"-" }}</td>
+                <td>{{ decision.new_status|default:"-" }}</td>
+                <td>{{ decision.reason|default:decision.notes }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="7" class="text-muted">No timeline decisions found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+{% else %}
+  <div class="card">
+    <div class="card-body">
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead><tr><th>Execution</th><th>Request</th><th>Member</th><th>Status</th><th>Basis</th><th class="text-right">Units</th><th class="text-right">Net</th><th>Ledger</th></tr></thead>
+          <tbody>
+            {% for execution in executions %}
+              <tr>
+                <td><a href="{% url 'withdrawal_execution_detail' execution.pk %}">{{ execution.execution_reference }}</a></td>
+                <td>{{ execution.withdrawal_request.request_reference }}</td>
+                <td>{{ execution.member.user.email }}</td>
+                <td>{{ execution.get_status_display }}</td>
+                <td>{{ execution.get_valuation_basis_display }}</td>
+                <td class="text-right">{{ execution.units_to_redeem }}</td>
+                <td class="text-right">{{ execution.currency.code }} {{ execution.net_payout_amount }}</td>
+                <td>{{ execution.linked_ledger_transaction.transaction_reference|default:"-" }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="8" class="text-muted">No executions found for this report.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">My Performance</h4>
+    <p class="text-muted mb-0">Informational only. Not tax advice, not a guaranteed return, and not a distribution.</p>
+  </div>
+</div>
+
+{% if latest_summary %}
+<div class="row">
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Latest Value</h6><h4>{{ latest_summary.closing_value }}</h4></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Closing Units</h6><h4>{{ latest_summary.closing_units }}</h4></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Unit Return</h6><h4>{{ latest_summary.unit_price_return_percent }}%</h4></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Cashflow</h6><h4>{{ latest_summary.net_member_cashflow }}</h4></div></div></div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead><tr><th>Period</th><th>Dates</th><th class="text-right">Opening</th><th class="text-right">Closing</th><th class="text-right">Unit Return</th></tr></thead>
+        <tbody>
+          {% for summary in summaries %}
+            <tr>
+              <td><a href="{% url 'my_performance_detail' summary.pk %}">{{ summary.performance_period.period_reference }}</a></td>
+              <td>{{ summary.performance_period.start_date }} to {{ summary.performance_period.end_date }}</td>
+              <td class="text-right">{{ summary.opening_value }}</td>
+              <td class="text-right">{{ summary.closing_value }}</td>
+              <td class="text-right">{{ summary.unit_price_return_percent }}%</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="text-muted">No published member-visible performance summaries yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

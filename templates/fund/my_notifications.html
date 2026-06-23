@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4 class="mb-3 mb-md-0">My Notifications</h4></div>
+  <a href="{% url 'my_notification_preferences' %}" class="btn btn-outline-primary btn-sm">Preferences</a>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead><tr><th>Subject</th><th>Event</th><th>Status</th><th>Sent</th><th>Created</th></tr></thead>
+        <tbody>
+          {% for item in messages_qs %}
+            <tr>
+              <td>{{ item.subject }}</td>
+              <td>{{ item.get_event_type_display }}</td>
+              <td><span class="badge badge-light">{{ item.get_status_display }}</span></td>
+              <td>{{ item.sent_at|default:"-" }}</td>
+              <td>{{ item.created_at }}</td>
+            </tr>
+            <tr>
+              <td colspan="5"><pre class="bg-light p-3 mb-0">{{ item.body_text }}</pre></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="text-muted">No notifications for your account yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

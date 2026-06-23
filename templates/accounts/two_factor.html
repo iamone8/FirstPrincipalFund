@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+  <div class="col-lg-7 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <h4 class="card-title">Two-Factor Authentication</h4>
+        <p class="text-muted">Use a TOTP authenticator app for privileged account protection.</p>
+        <table class="table">
+          <tr><th>Status</th><td>{% if two_factor.is_enabled %}<span class="badge badge-success">Enabled</span>{% else %}<span class="badge badge-warning">Not enabled</span>{% endif %}</td></tr>
+          <tr><th>Confirmed</th><td>{{ two_factor.confirmed_at|default:"-" }}</td></tr>
+          <tr><th>Last used</th><td>{{ two_factor.last_used_at|default:"-" }}</td></tr>
+          <tr><th>Required for your role</th><td>{{ must_setup_2fa|yesno:"Yes,No" }}</td></tr>
+          <tr><th>Development bypass</th><td>{{ development_bypass|yesno:"Enabled,Disabled" }}</td></tr>
+        </table>
+        <div class="mt-3">
+          {% if two_factor.is_enabled %}
+            <a href="{% url 'security_2fa_disable' %}" class="btn btn-outline-danger">Disable 2FA</a>
+          {% else %}
+            <a href="{% url 'security_2fa_setup' %}" class="btn btn-primary">Set up 2FA</a>
+          {% endif %}
+          <a href="{% url 'security_dashboard' %}" class="btn btn-light">Security dashboard</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

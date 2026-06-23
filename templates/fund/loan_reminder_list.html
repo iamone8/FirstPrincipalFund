@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4>Loan Reminders</h4><p class="text-muted mb-0">Queued and generated repayment reminders.</p></div>
+  <a href="{% url 'loan_risk_dashboard' %}" class="btn btn-outline-secondary btn-sm">Back to Risk</a>
+</div>
+<div class="card mb-3"><div class="card-body">
+  <form method="get" class="form-inline">
+    {{ form.status }}
+    {{ form.reminder_type }}
+    <button class="btn btn-primary btn-sm ml-2">Filter</button>
+  </form>
+</div></div>
+<div class="card"><div class="card-body">
+  <div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th>Reference</th><th>Loan</th><th>Member</th><th>Type</th><th>Status</th><th>Scheduled</th></tr></thead>
+    <tbody>
+      {% for reminder in reminders %}
+        <tr><td><a href="{% url 'loan_reminder_detail' reminder.pk %}">{{ reminder.reminder_reference }}</a></td><td>{{ reminder.loan_account.loan_reference }}</td><td>{{ reminder.member.user.email }}</td><td>{{ reminder.get_reminder_type_display }}</td><td>{{ reminder.get_status_display }}</td><td>{{ reminder.scheduled_for }}</td></tr>
+      {% empty %}<tr><td colspan="6" class="text-muted">No reminder records.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div></div>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+  <div class="col-md-3 grid-margin stretch-card"><a href="{% url 'two_factor' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">2FA</h6><h3>{% if two_factor.is_enabled %}Enabled{% else %}Off{% endif %}</h3></div></a></div>
+  <div class="col-md-3 grid-margin stretch-card"><a href="{% url 'security_policy' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Session Timeout</h6><h3>{{ policy.session_timeout_minutes }}m</h3></div></a></div>
+  <div class="col-md-3 grid-margin stretch-card"><a href="{% url 'security_login_attempts' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Login Lockout</h6><h3>{{ policy.max_failed_login_attempts }}</h3></div></a></div>
+  <div class="col-md-3 grid-margin stretch-card"><a href="{% url 'security_policy' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Dev Bypass</h6><h3>{{ development_bypass|yesno:"On,Off" }}</h3></div></a></div>
+</div>
+
+<div class="row">
+  <div class="col-lg-5 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h4 class="card-title">My Security</h4>
+      <p class="text-muted">Review account protection and recent activity.</p>
+      <a href="{% url 'security_2fa' %}" class="btn btn-primary">Manage 2FA</a>
+    </div></div>
+  </div>
+  <div class="col-lg-7 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h4 class="card-title">Recent Login Activity</h4>
+      <div class="table-responsive">
+        <table class="table">
+          <thead><tr><th>Time</th><th>Status</th><th>Reason</th><th>IP</th></tr></thead>
+          <tbody>
+            {% for attempt in attempts %}
+              <tr><td>{{ attempt.attempted_at }}</td><td>{{ attempt.success|yesno:"Success,Failed" }}</td><td>{{ attempt.failure_reason|default:"-" }}</td><td>{{ attempt.ip_address|default:"-" }}</td></tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-muted">No login attempts recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div></div>
+  </div>
+</div>
+
+{% if is_founder_admin %}
+<div class="card">
+  <div class="card-body">
+    <h4 class="card-title">Founder Admin Security</h4>
+    <a href="{% url 'security_policy' %}" class="btn btn-outline-primary btn-sm">Policy</a>
+    <a href="{% url 'security_login_attempts' %}" class="btn btn-outline-primary btn-sm">Login attempts</a>
+    <a href="{% url 'security_status' %}" class="btn btn-outline-primary btn-sm">Status</a>
+    <a href="{% url 'users_without_2fa' %}" class="btn btn-outline-primary btn-sm">Users without 2FA</a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

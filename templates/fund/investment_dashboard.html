@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">Investments</h4>
+    <p class="text-muted mb-0">Manual investment tracking, valuation evidence, holdings, and reporting.</p>
+  </div>
+  <div>
+    <a href="{% url 'investment_asset_list' %}" class="btn btn-outline-primary btn-sm">Assets</a>
+    <a href="{% url 'investment_transaction_list' %}" class="btn btn-outline-primary btn-sm">Transactions</a>
+    <a href="{% url 'investment_valuation_list' %}" class="btn btn-outline-primary btn-sm">Valuations</a>
+    <a href="{% url 'investment_risk_dashboard' %}" class="btn btn-outline-primary btn-sm">Risk Controls</a>
+    <a href="{% url 'investment_reports' %}" class="btn btn-outline-secondary btn-sm">Reports</a>
+    {% if can_policy %}<a href="{% url 'investment_policy' %}" class="btn btn-outline-secondary btn-sm">Policy</a>{% endif %}
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-md-3 grid-margin stretch-card"><a href="{% url 'investment_holding_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Portfolio Value</h6><h3>{{ fund.base_currency.code }} {{ portfolio_value }}</h3></div></a></div>
+  <div class="col-md-3 grid-margin stretch-card"><a href="{% url 'investment_holding_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Unrealised Gain/Loss</h6><h3>{{ fund.base_currency.code }} {{ unrealised_gain_loss }}</h3></div></a></div>
+  <div class="col-md-3 grid-margin stretch-card"><a href="{% url 'investment_asset_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Active Assets</h6><h3>{{ active_assets }}</h3></div></a></div>
+  <div class="col-md-3 grid-margin stretch-card"><a href="{% url 'investment_transaction_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Pending Transactions</h6><h3>{{ pending_transactions }}</h3></div></a></div>
+</div>
+
+<div class="row">
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h6 class="card-title mb-0">Holdings</h6>
+          <a href="{% url 'investment_holding_list' %}" class="btn btn-outline-primary btn-sm">View holdings</a>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover">
+            <thead><tr><th>Asset</th><th>Status</th><th class="text-right">Quantity</th><th class="text-right">Value</th></tr></thead>
+            <tbody>
+              {% for holding in holdings %}
+                <tr>
+                  <td><a href="{% url 'investment_asset_detail' holding.asset.pk %}">{{ holding.asset.name }}</a></td>
+                  <td><span class="badge badge-light">{{ holding.get_status_display }}</span></td>
+                  <td class="text-right">{{ holding.quantity }}</td>
+                  <td class="text-right">{{ holding.currency.code }} {{ holding.current_value }}</td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="4" class="text-muted">No holdings yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h6 class="card-title mb-0">Recent Transactions</h6>
+          <a href="{% url 'investment_transaction_list' %}" class="btn btn-outline-primary btn-sm">View register</a>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover">
+            <thead><tr><th>Reference</th><th>Asset</th><th>Status</th><th class="text-right">Base Amount</th></tr></thead>
+            <tbody>
+              {% for transaction in transactions %}
+                <tr>
+                  <td><a href="{% url 'investment_transaction_detail' transaction.pk %}">{{ transaction.transaction_reference }}</a></td>
+                  <td>{{ transaction.asset.name }}</td>
+                  <td><span class="badge badge-light">{{ transaction.get_status_display }}</span></td>
+                  <td class="text-right">{{ fund.base_currency.code }} {{ transaction.base_currency_amount }}</td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="4" class="text-muted">No investment transactions yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <h6 class="card-title">Valuation Status</h6>
+    <p class="text-muted mb-3">Pending valuations: {{ pending_valuations }}. High-risk assets: {{ high_risk_assets }}. Open risks: {{ open_investment_risks }}. Open critical risks: {{ open_critical_investment_risks }}. Reversed transactions: {{ reversed_transactions }}.</p>
+    {% if latest_closed_valuation %}
+      <p class="mb-0">Latest closed month included investment value of {{ fund.base_currency.code }} {{ latest_closed_valuation.investment_portfolio_value }} for {{ latest_closed_valuation.year }}-{{ latest_closed_valuation.month|stringformat:"02d" }}.</p>
+    {% else %}
+      <p class="mb-0 text-muted">No closed monthly valuation has included investments yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

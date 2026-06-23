@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">Phase 1 Readiness</h4>
+    <p class="text-muted mb-0">Pilot acceptance, runbook, issues, reset, and final hardening status.</p>
+  </div>
+  {% if can_admin %}
+    <div>
+      <a href="{% url 'phase1_readiness_list' %}" class="btn btn-outline-primary btn-sm">Readiness</a>
+      <a href="{% url 'phase1_runbook_list' %}" class="btn btn-outline-primary btn-sm">Runbook</a>
+      <a href="{% url 'phase1_issue_list' %}" class="btn btn-outline-primary btn-sm">Issues</a>
+      <a href="{% url 'phase1_reports' %}" class="btn btn-outline-secondary btn-sm">Reports</a>
+    </div>
+  {% endif %}
+</div>
+
+<div class="row">
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Critical Failures</h6>
+    <h3>{{ critical_readiness_failures.count }}</h3>
+    <p class="text-muted mb-0">Critical failed or blocked checks.</p>
+  </div></div></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Blocked Checks</h6>
+    <h3>{{ blocked_readiness_count }}</h3>
+    <p class="text-muted mb-0">Readiness checks waiting on action.</p>
+  </div></div></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Open Issues</h6>
+    <h3>{{ open_issue_count }}</h3>
+    <p class="text-muted mb-0">{{ high_critical_issues.count }} high or critical.</p>
+  </div></div></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Runbook Progress</h6>
+    <h3>{{ runbook_progress_percent }}%</h3>
+    <p class="text-muted mb-0">{{ runbook_completed }} of {{ runbook_total }} completed.</p>
+  </div></div></div>
+</div>
+
+<div class="row">
+  <div class="col-lg-6 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Operational Readiness</h6>
+    <p><strong>Missing privileged 2FA:</strong> {{ missing_2fa_count }}</p>
+    <p><strong>Latest backup age:</strong> {% if latest_backup_age_hours != None %}{{ latest_backup_age_hours|floatformat:1 }} hours{% else %}Unknown{% endif %}</p>
+    <p><strong>Latest verified backup:</strong> {% if latest_verified_backup %}{{ latest_verified_backup.backup_reference }}{% else %}None{% endif %}</p>
+    <p><strong>Outstanding acknowledgements:</strong> {{ outstanding_acknowledgement_count }}</p>
+  </div></div></div>
+  <div class="col-lg-6 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Pilot Setup</h6>
+    <p><strong>Founder/onboarding status:</strong> {{ founder_onboarding_status }} active founder-role profile(s)</p>
+    <p><strong>Current month close ready:</strong> {{ current_month_close_ready }}</p>
+    <p><strong>Accepted risks:</strong> {{ accepted_risk_count }}</p>
+    <p><strong>Latest reset run:</strong> {% if latest_reset_run %}{{ latest_reset_run.run_reference }} - {{ latest_reset_run.get_status_display }}{% else %}None{% endif %}</p>
+    {% if can_reset %}
+      <a href="{% url 'phase1_reset' %}" class="btn btn-outline-danger btn-sm">Reset Dry-Run</a>
+      <a href="{% url 'phase1_founder_setup' %}" class="btn btn-outline-primary btn-sm">Founder Setup</a>
+    {% endif %}
+  </div></div></div>
+</div>
+{% endblock %}

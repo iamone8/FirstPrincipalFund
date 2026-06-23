@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">{{ asset.name }}</h4>
+    <p class="text-muted mb-0">{{ asset.asset_reference }}</p>
+  </div>
+  <div>
+    {% if can_manage %}
+      <a href="{% url 'investment_transaction_create' asset.pk %}" class="btn btn-primary btn-sm">New Transaction</a>
+      <a href="{% url 'investment_valuation_create' asset.pk %}" class="btn btn-outline-primary btn-sm">New Valuation</a>
+      <a href="{% url 'investment_asset_status' asset.pk %}" class="btn btn-outline-secondary btn-sm">Change Status</a>
+    {% endif %}
+    <a href="{% url 'investment_asset_list' %}" class="btn btn-outline-secondary btn-sm">Assets</a>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-md-4 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Status</h6><h3>{{ asset.get_status_display }}</h3></div></div></div>
+  <div class="col-md-4 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Risk</h6><h3>{{ asset.get_risk_rating_display }}</h3></div></div></div>
+  <div class="col-md-4 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Current Value</h6><h3>{% if holding %}{{ holding.currency.code }} {{ holding.current_value }}{% else %}-{% endif %}</h3></div></div></div>
+</div>
+
+<div class="row">
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Allocation</h6><h3>{{ allocation_percent }}%</h3></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Valuation Age</h6><h3>{% if latest_valuation %}{{ valuation_age_days }} days{% else %}-{% endif %}</h3></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Open Risks</h6><h3>{{ open_risk_checks.count }}</h3></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Governance</h6><h3>{% if governance_approved %}Approved{% else %}Not linked{% endif %}</h3></div></div></div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <h6 class="card-title">Asset Details</h6>
+    <div class="table-responsive">
+      <table class="table">
+        <tr><th>Type</th><td>{{ asset.get_asset_type_display }}</td></tr>
+        <tr><th>Currency</th><td>{{ asset.currency.code }}</td></tr>
+        <tr><th>Institution</th><td>{{ asset.institution_or_broker|default:"-" }}</td></tr>
+        <tr><th>Identifier</th><td>{{ asset.identifier|default:"-" }}</td></tr>
+        <tr><th>Liquidity</th><td>{{ asset.get_liquidity_profile_display }}</td></tr>
+        <tr><th>Latest Valuation</th><td>{% if latest_valuation %}<a href="{% url 'investment_valuation_detail' latest_valuation.pk %}">{{ latest_valuation.valuation_reference }}</a>{% else %}-{% endif %}</td></tr>
+        <tr><th>Description</th><td>{{ asset.description|linebreaksbr|default:"-" }}</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h6 class="card-title">Open Risk Checks</h6>
+      {% for check in open_risk_checks %}
+        <p><a href="{% url 'investment_risk_check_detail' check.pk %}">{{ check.check_reference }}</a> <span class="badge badge-light">{{ check.get_severity_display }}</span></p>
+      {% empty %}<p class="text-muted mb-0">No open risk checks for this asset.</p>{% endfor %}
+    </div></div>
+  </div>
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h6 class="card-title">Accepted Exceptions</h6>
+      {% for exception in accepted_exceptions %}
+        <p><a href="{% url 'investment_policy_exception_detail' exception.pk %}">{{ exception.exception_reference }}</a> <span class="badge badge-light">{{ exception.get_status_display }}</span></p>
+      {% empty %}<p class="text-muted mb-0">No accepted exceptions for this asset.</p>{% endfor %}
+    </div></div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h6 class="card-title">Transactions</h6>
+      <div class="table-responsive"><table class="table table-hover">
+        <thead><tr><th>Reference</th><th>Type</th><th>Status</th><th class="text-right">Base</th></tr></thead>
+        <tbody>
+          {% for transaction in transactions %}
+            <tr><td><a href="{% url 'investment_transaction_detail' transaction.pk %}">{{ transaction.transaction_reference }}</a></td><td>{{ transaction.get_transaction_type_display }}</td><td>{{ transaction.get_status_display }}</td><td class="text-right">{{ transaction.base_currency_amount }}</td></tr>
+          {% empty %}<tr><td colspan="4" class="text-muted">No transactions.</td></tr>{% endfor %}
+        </tbody>
+      </table></div>
+    </div></div>
+  </div>
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h6 class="card-title">Valuations</h6>
+      <div class="table-responsive"><table class="table table-hover">
+        <thead><tr><th>Reference</th><th>Date</th><th>Status</th><th class="text-right">Value</th></tr></thead>
+        <tbody>
+          {% for valuation in valuations %}
+            <tr><td><a href="{% url 'investment_valuation_detail' valuation.pk %}">{{ valuation.valuation_reference }}</a></td><td>{{ valuation.valuation_date }}</td><td>{{ valuation.get_status_display }}</td><td class="text-right">{{ valuation.base_currency_value }}</td></tr>
+          {% empty %}<tr><td colspan="4" class="text-muted">No valuations.</td></tr>{% endfor %}
+        </tbody>
+      </table></div>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

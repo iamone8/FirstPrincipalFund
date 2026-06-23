@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4 class="mb-3 mb-md-0">Governance Decisions</h4></div>
+  <div>
+    {% if can_create %}<a href="{% url 'governance_decision_create' %}" class="btn btn-primary btn-sm">New Decision</a>{% endif %}
+    <a href="{% url 'governance_dashboard' %}" class="btn btn-light btn-sm">Dashboard</a>
+  </div>
+</div>
+<div class="card"><div class="card-body">
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead><tr><th>Title</th><th>Type</th><th>Status</th><th>Proposed By</th><th>Date</th></tr></thead>
+      <tbody>
+        {% for decision in decisions %}
+          <tr>
+            <td><a href="{% url 'governance_decision_detail' decision.pk %}">{{ decision.title }}</a></td>
+            <td>{{ decision.get_decision_type_display }}</td>
+            <td><span class="badge badge-light">{{ decision.get_status_display }}</span></td>
+            <td>{{ decision.proposed_by.email }}</td>
+            <td>{{ decision.decision_date|default:"-" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="text-muted">No governance decisions.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div></div>
+{% endblock %}

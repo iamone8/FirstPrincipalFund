@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <h4 class="card-title">{{ snapshot.member.user.email }} - {{ snapshot.year }}-{{ snapshot.month|stringformat:"02d" }}</h4>
+    <div class="table-responsive">
+      <table class="table">
+        <tr><th>Opening Units</th><td>{{ snapshot.opening_units }}</td></tr>
+        <tr><th>Units Issued</th><td>{{ snapshot.units_issued }}</td></tr>
+        <tr><th>Units Redeemed</th><td>{{ snapshot.units_redeemed }}</td></tr>
+        <tr><th>Closing Units</th><td>{{ snapshot.closing_units }}</td></tr>
+        <tr><th>Opening Value</th><td>{{ snapshot.opening_value }}</td></tr>
+        <tr><th>Contributions</th><td>{{ snapshot.contributions }}</td></tr>
+        <tr><th>Unit Price</th><td>{{ snapshot.unit_price }}</td></tr>
+        <tr><th>Closing Value</th><td>{{ snapshot.closing_value }}</td></tr>
+        <tr><th>Contribution Status</th><td>{{ snapshot.contribution_status_summary }}</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

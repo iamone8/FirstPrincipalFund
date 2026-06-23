@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <h4 class="mb-3 mb-md-0">Integrity Runs</h4>
+  <div>
+    <a href="{% url 'integrity_dashboard' %}" class="btn btn-outline-secondary btn-sm">Dashboard</a>
+    {% if can_run %}<a href="{% url 'integrity_run_new' %}" class="btn btn-primary btn-sm">Run Checks</a>{% endif %}
+  </div>
+</div>
+<div class="card"><div class="card-body">
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead><tr><th>Reference</th><th>Type</th><th>Status</th><th>Checks</th><th>Created</th><th>Updated</th><th>Started</th></tr></thead>
+      <tbody>
+        {% for run in runs %}
+        <tr>
+          <td><a href="{% url 'integrity_run_detail' run.pk %}">{{ run.run_reference }}</a></td>
+          <td>{{ run.get_run_type_display }}</td>
+          <td>{{ run.get_status_display }}</td>
+          <td>{{ run.total_checks }}</td>
+          <td>{{ run.open_issues_created }}</td>
+          <td>{{ run.open_issues_updated }}</td>
+          <td>{{ run.started_at }}</td>
+        </tr>
+        {% empty %}<tr><td colspan="7" class="text-muted">No integrity runs yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div></div>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+  <div class="col-lg-8 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h4 class="card-title">{{ check.title }}</h4>
+      <p class="text-muted">{{ check.check_reference }} - {{ check.get_status_display }} - {{ check.get_severity_display }}</p>
+      <p>{{ check.description }}</p>
+      <dl class="row">
+        <dt class="col-sm-3">Expected</dt><dd class="col-sm-9">{{ check.expected_result|linebreaksbr }}</dd>
+        <dt class="col-sm-3">Actual</dt><dd class="col-sm-9">{{ check.actual_result|default:"-"|linebreaksbr }}</dd>
+        <dt class="col-sm-3">Route</dt><dd class="col-sm-9">{{ check.source_route|default:"-" }}</dd>
+        <dt class="col-sm-3">Command</dt><dd class="col-sm-9">{{ check.source_command|default:"-" }}</dd>
+        <dt class="col-sm-3">Evidence</dt><dd class="col-sm-9">{{ check.evidence_reference|default:"-" }}</dd>
+      </dl>
+      <a href="{% url 'production_simulation_run_detail' check.simulation_run.pk %}" class="btn btn-outline-secondary btn-sm">Back to run</a>
+    </div></div>
+  </div>
+  <div class="col-lg-4 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h6 class="card-title">Decision Trail</h6>
+      <div class="list-group">
+        {% for decision in decisions %}
+          <div class="list-group-item">{{ decision.get_decision_type_display }}<br><span class="text-muted">{{ decision.decision_date }}</span></div>
+        {% empty %}
+          <div class="text-muted">No decision records.</div>
+        {% endfor %}
+      </div>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

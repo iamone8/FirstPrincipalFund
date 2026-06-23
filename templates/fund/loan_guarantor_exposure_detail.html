@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card"><div class="card-body">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div><h4 class="card-title mb-1">{{ exposure.exposure_reference }}</h4><p class="text-muted mb-0">{{ exposure.loan_account.loan_reference }}</p></div>
+    <a href="{% url 'loan_guarantor_exposure_list' %}" class="btn btn-outline-secondary btn-sm">Back</a>
+  </div>
+  <table class="table">
+    <tr><th>Guarantor</th><td>{{ exposure.guarantor_member.user.email }}</td></tr>
+    <tr><th>Borrower</th><td>{{ exposure.borrower_member.user.email }}</td></tr>
+    <tr><th>Guaranteed amount</th><td>{{ exposure.loan_account.currency.code }} {{ exposure.guaranteed_amount }}</td></tr>
+    <tr><th>Current exposure</th><td>{{ exposure.loan_account.currency.code }} {{ exposure.current_exposure_amount }}</td></tr>
+    <tr><th>Borrower outstanding</th><td>{{ exposure.loan_account.currency.code }} {{ exposure.borrower_outstanding_balance }}</td></tr>
+    <tr><th>Borrower overdue</th><td>{{ exposure.loan_account.currency.code }} {{ exposure.borrower_total_overdue }}</td></tr>
+    <tr><th>Status</th><td>{{ exposure.get_status_display }}</td></tr>
+    <tr><th>Last calculated</th><td>{{ exposure.last_calculated_at }}</td></tr>
+  </table>
+</div></div>
+{% endblock %}

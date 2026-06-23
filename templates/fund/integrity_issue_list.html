@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <h4 class="mb-3 mb-md-0">Integrity Issues</h4>
+  <a href="{% url 'integrity_reports' %}" class="btn btn-outline-primary btn-sm">Reports</a>
+</div>
+<div class="card grid-margin"><div class="card-body">
+  <form method="get" class="row">
+    <div class="col-md-3">{{ form.status.label_tag }}{{ form.status }}</div>
+    <div class="col-md-3">{{ form.severity.label_tag }}{{ form.severity }}</div>
+    <div class="col-md-3">{{ form.category.label_tag }}{{ form.category }}</div>
+    <div class="col-md-3">{{ form.q.label_tag }}{{ form.q }}</div>
+    <div class="col-12 mt-3"><button class="btn btn-primary btn-sm">Filter</button> <a href="{% url 'integrity_issue_list' %}" class="btn btn-outline-secondary btn-sm">Clear</a></div>
+  </form>
+</div></div>
+<div class="card"><div class="card-body">
+  <div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th>Reference</th><th>Category</th><th>Severity</th><th>Status</th><th>Title</th><th>Owner</th><th>Last Seen</th></tr></thead>
+    <tbody>
+      {% for issue in issues %}
+      <tr>
+        <td><a href="{% url 'integrity_issue_detail' issue.pk %}">{{ issue.issue_reference }}</a></td>
+        <td>{{ issue.get_category_display }}</td>
+        <td>{{ issue.get_severity_display }}</td>
+        <td>{{ issue.get_status_display }}</td>
+        <td>{{ issue.title }}</td>
+        <td>{{ issue.assigned_role|default:"Unassigned" }}</td>
+        <td>{{ issue.last_seen_at }}</td>
+      </tr>
+      {% empty %}<tr><td colspan="7" class="text-muted">No integrity issues found.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div></div>
+{% endblock %}

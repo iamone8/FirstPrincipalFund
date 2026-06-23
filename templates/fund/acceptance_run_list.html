@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <h4 class="card-title">Acceptance Runs</h4>
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead><tr><th>Reference</th><th>Pack</th><th>Status</th><th>Passed</th><th>Failed</th><th>Blocked</th><th>Started</th></tr></thead>
+        <tbody>
+          {% for run in runs %}
+            <tr><td><a href="{% url 'acceptance_run_detail' run.pk %}">{{ run.run_reference }}</a></td><td>{{ run.acceptance_pack.title }}</td><td>{{ run.get_status_display }}</td><td>{{ run.passed_cases }}</td><td>{{ run.failed_cases }}</td><td>{{ run.blocked_cases }}</td><td>{{ run.started_at }}</td></tr>
+          {% empty %}
+            <tr><td colspan="7" class="text-muted">No acceptance runs.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

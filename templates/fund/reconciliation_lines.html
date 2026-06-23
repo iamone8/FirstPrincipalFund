@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <h4 class="card-title">Reconciliation Line Review</h4>
+    <p class="text-muted">{{ reconciliation.bank_account.account_name }} - {{ reconciliation.period_start }} to {{ reconciliation.period_end }}</p>
+    <div class="table-responsive">
+      <table class="table">
+        <thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Balance</th><th>Status</th><th>Ledger</th></tr></thead>
+        <tbody>
+          {% for line in summary.lines %}
+            <tr>
+              <td><a href="{% url 'bank_line_detail' line.pk %}">{{ line.transaction_date }}</a></td>
+              <td>{{ line.description }}</td>
+              <td>{{ line.amount }}</td>
+              <td>{{ line.balance_after|default:"" }}</td>
+              <td>{{ line.get_match_status_display }}</td>
+              <td>{% if line.matched_ledger_transaction %}<a href="{% url 'ledger_detail' line.matched_ledger_transaction.pk %}">{{ line.matched_ledger_transaction.transaction_reference }}</a>{% endif %}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="text-muted">No lines in this reconciliation period.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

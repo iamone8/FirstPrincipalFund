@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">Investment Risk Reports</h4>
+    <p class="text-muted mb-0">CSV exports for allocation, checks, exceptions, reviews, and month-close risk state.</p>
+  </div>
+  <a href="{% url 'investment_risk_reports' %}?report={{ report }}&format=csv" class="btn btn-primary btn-sm">Export CSV</a>
+</div>
+
+<div class="card grid-margin">
+  <div class="card-body">
+    <h6 class="card-title">Report Types</h6>
+    <a class="btn btn-outline-secondary btn-sm" href="?report=summary">Summary</a>
+    <a class="btn btn-outline-secondary btn-sm" href="?report=allocation">Allocation limits</a>
+    <a class="btn btn-outline-secondary btn-sm" href="?report=single-asset">Single asset</a>
+    <a class="btn btn-outline-secondary btn-sm" href="?report=high-risk">High-risk</a>
+    <a class="btn btn-outline-secondary btn-sm" href="?report=illiquid">Illiquid</a>
+    <a class="btn btn-outline-secondary btn-sm" href="?report=stale-valuations">Stale valuations</a>
+    <a class="btn btn-outline-secondary btn-sm" href="?report=missing-valuations">Missing valuations</a>
+    <a class="btn btn-outline-secondary btn-sm" href="?report=exceptions">Exceptions</a>
+    <a class="btn btn-outline-secondary btn-sm" href="?report=reviews">Review history</a>
+    <a class="btn btn-outline-secondary btn-sm" href="?report=month-close">Month close</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <h6 class="card-title">Preview</h6>
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead><tr><th>Reference</th><th>Type</th><th>Severity</th><th>Status</th><th>Asset</th></tr></thead>
+        <tbody>
+          {% for check in checks %}
+            <tr>
+              <td><a href="{% url 'investment_risk_check_detail' check.pk %}">{{ check.check_reference }}</a></td>
+              <td>{{ check.get_check_type_display }}</td>
+              <td>{{ check.get_severity_display }}</td>
+              <td>{{ check.get_status_display }}</td>
+              <td>{% if check.asset %}{{ check.asset.name }}{% else %}<span class="text-muted">Fund-level</span>{% endif %}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="text-muted">No risk checks available.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

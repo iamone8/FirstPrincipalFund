@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4 class="mb-3 mb-md-0">Notification Preferences</h4></div>
+  <a href="{% url 'my_notifications' %}" class="btn btn-outline-secondary btn-sm">My notifications</a>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead><tr><th>Event</th><th>Email</th><th>In App</th><th>Digest</th><th></th></tr></thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <td>{{ row.label }}</td>
+              <form method="post">
+                {% csrf_token %}
+                {{ row.form.event_type }}
+                <td>{{ row.form.email_enabled }}</td>
+                <td>{{ row.form.in_app_enabled }}</td>
+                <td>{{ row.form.digest_enabled }}</td>
+                <td><button type="submit" class="btn btn-primary btn-sm">Save</button></td>
+              </form>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

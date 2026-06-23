@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4 class="mb-3 mb-md-0">Investment Reports</h4></div>
+  <div><a href="?report={{ report }}&format=csv" class="btn btn-primary btn-sm">Download CSV</a></div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <div class="btn-group" role="group">
+      <a class="btn btn-outline-primary btn-sm{% if report == 'assets' %} active{% endif %}" href="?report=assets">Assets</a>
+      <a class="btn btn-outline-primary btn-sm{% if report == 'transactions' %} active{% endif %}" href="?report=transactions">Transactions</a>
+      <a class="btn btn-outline-primary btn-sm{% if report == 'holdings' %} active{% endif %}" href="?report=holdings">Holdings</a>
+      <a class="btn btn-outline-primary btn-sm{% if report == 'valuations' %} active{% endif %}" href="?report=valuations">Valuations</a>
+      <a class="btn btn-outline-primary btn-sm{% if report == 'snapshots' %} active{% endif %}" href="?report=snapshots">Snapshots</a>
+      <a class="btn btn-outline-primary btn-sm{% if report == 'timeline' %} active{% endif %}" href="?report=timeline">Timeline</a>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <div class="table-responsive">
+      {% if report == "transactions" %}
+        <table class="table table-hover"><thead><tr><th>Reference</th><th>Asset</th><th>Type</th><th>Status</th><th class="text-right">Base</th></tr></thead><tbody>{% for item in transactions %}<tr><td>{{ item.transaction_reference }}</td><td>{{ item.asset.name }}</td><td>{{ item.get_transaction_type_display }}</td><td>{{ item.get_status_display }}</td><td class="text-right">{{ item.base_currency_amount }}</td></tr>{% empty %}<tr><td colspan="5" class="text-muted">No rows.</td></tr>{% endfor %}</tbody></table>
+      {% elif report == "holdings" %}
+        <table class="table table-hover"><thead><tr><th>Asset</th><th>Status</th><th class="text-right">Quantity</th><th class="text-right">Value</th></tr></thead><tbody>{% for item in holdings %}<tr><td>{{ item.asset.name }}</td><td>{{ item.get_status_display }}</td><td class="text-right">{{ item.quantity }}</td><td class="text-right">{{ item.base_currency_value }}</td></tr>{% empty %}<tr><td colspan="4" class="text-muted">No rows.</td></tr>{% endfor %}</tbody></table>
+      {% elif report == "valuations" %}
+        <table class="table table-hover"><thead><tr><th>Reference</th><th>Asset</th><th>Status</th><th>Date</th><th class="text-right">Value</th></tr></thead><tbody>{% for item in valuations %}<tr><td>{{ item.valuation_reference }}</td><td>{{ item.asset.name }}</td><td>{{ item.get_status_display }}</td><td>{{ item.valuation_date }}</td><td class="text-right">{{ item.base_currency_value }}</td></tr>{% empty %}<tr><td colspan="5" class="text-muted">No rows.</td></tr>{% endfor %}</tbody></table>
+      {% elif report == "snapshots" %}
+        <table class="table table-hover"><thead><tr><th>Month</th><th>Asset</th><th class="text-right">Quantity</th><th class="text-right">Value</th><th class="text-right">Gain/Loss</th></tr></thead><tbody>{% for item in snapshots %}<tr><td>{{ item.monthly_valuation.year }}-{{ item.monthly_valuation.month|stringformat:"02d" }}</td><td>{{ item.asset.name }}</td><td class="text-right">{{ item.quantity }}</td><td class="text-right">{{ item.base_currency_value }}</td><td class="text-right">{{ item.unrealised_gain_loss }}</td></tr>{% empty %}<tr><td colspan="5" class="text-muted">No rows.</td></tr>{% endfor %}</tbody></table>
+      {% elif report == "timeline" %}
+        <table class="table table-hover"><thead><tr><th>Date</th><th>Decision</th><th>Asset</th><th>Actor</th><th>Status</th></tr></thead><tbody>{% for item in decisions %}<tr><td>{{ item.decision_date }}</td><td>{{ item.get_decision_type_display }}</td><td>{{ item.asset.name|default:"-" }}</td><td>{{ item.actor.email|default:"System" }}</td><td>{{ item.previous_status }} -> {{ item.new_status }}</td></tr>{% empty %}<tr><td colspan="5" class="text-muted">No rows.</td></tr>{% endfor %}</tbody></table>
+      {% else %}
+        <table class="table table-hover"><thead><tr><th>Reference</th><th>Name</th><th>Type</th><th>Status</th><th>Risk</th></tr></thead><tbody>{% for item in assets %}<tr><td>{{ item.asset_reference }}</td><td>{{ item.name }}</td><td>{{ item.get_asset_type_display }}</td><td>{{ item.get_status_display }}</td><td>{{ item.get_risk_rating_display }}</td></tr>{% empty %}<tr><td colspan="5" class="text-muted">No rows.</td></tr>{% endfor %}</tbody></table>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

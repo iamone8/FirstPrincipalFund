@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">Member Annual Summary</h4>
+    <p class="text-muted mb-0">{{ summary.reporting_period.title }} - {{ summary.member }}</p>
+  </div>
+  {% if can_manage and not summary.member_visible %}<a href="{% url 'member_annual_summary_publish' summary.pk %}" class="btn btn-primary btn-sm">Publish</a>{% endif %}
+</div>
+
+<div class="row">
+  <div class="col-lg-6 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Units and Value</h6>
+    <p><strong>Opening units:</strong> {{ summary.opening_units }}</p>
+    <p><strong>Closing units:</strong> {{ summary.closing_units }}</p>
+    <p><strong>Opening value:</strong> {{ summary.currency.symbol }}{{ summary.opening_value }}</p>
+    <p><strong>Closing value:</strong> {{ summary.currency.symbol }}{{ summary.closing_value }}</p>
+    <p><strong>Information-only estimate:</strong> {{ summary.currency.symbol }}{{ summary.estimated_gain_loss_info_only }}</p>
+  </div></div></div>
+  <div class="col-lg-6 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Source Data Totals</h6>
+    <p><strong>Contributions:</strong> {{ summary.currency.symbol }}{{ summary.total_contributions }}</p>
+    <p><strong>Withdrawal redemptions:</strong> {{ summary.currency.symbol }}{{ summary.total_withdrawal_redemptions }}</p>
+    <p><strong>Distributions declared:</strong> {{ summary.currency.symbol }}{{ summary.total_distributions_declared }}</p>
+    <p><strong>Distributions paid:</strong> {{ summary.currency.symbol }}{{ summary.total_distributions_paid }}</p>
+    <p><strong>Outstanding loan balance:</strong> {{ summary.currency.symbol }}{{ summary.outstanding_loan_balance }}</p>
+  </div></div></div>
+</div>
+
+<div class="card"><div class="card-body">
+  <h6 class="card-title">Disclosure</h6>
+  <p class="text-muted">{{ summary.disclaimer_text }}</p>
+  <p><strong>Data quality:</strong> {{ summary.get_data_quality_display }}</p>
+  {% if summary.data_quality_notes %}<p>{{ summary.data_quality_notes|linebreaksbr }}</p>{% endif %}
+</div></div>
+{% endblock %}

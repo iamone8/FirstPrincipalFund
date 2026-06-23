@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card mb-3"><div class="card-body">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div><h4 class="card-title mb-1">Loan Control Reports</h4><p class="text-muted mb-0">CSV exports from internal loan-control records only.</p></div>
+    <a href="{% url 'loan_risk_dashboard' %}" class="btn btn-outline-secondary btn-sm">Back</a>
+  </div>
+  <div class="row">
+    {% for report in reports %}
+      <div class="col-md-4 mb-3"><a class="btn btn-outline-primary btn-block" href="{% url 'loan_risk_reports' %}?report={{ report }}&format=csv">{{ report|title }} CSV</a></div>
+    {% endfor %}
+  </div>
+</div></div>
+<div class="card"><div class="card-body">
+  <h6 class="card-title">Current Reconciliation Warnings</h6>
+  <div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th>Warning</th></tr></thead>
+    <tbody>{% for issue in issues %}<tr><td>{{ issue }}</td></tr>{% empty %}<tr><td class="text-muted">No loan-control reconciliation warnings.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div></div>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-1">Loan Risk Controls</h4>
+    <p class="text-muted mb-0">Manual arrears, guarantor exposure, restructure, and write-off controls.</p>
+  </div>
+  <div>
+    <a href="{% url 'loan_arrears_list' %}" class="btn btn-outline-primary btn-sm">Arrears</a>
+    <a href="{% url 'loan_guarantor_exposure_list' %}" class="btn btn-outline-primary btn-sm">Guarantor Exposure</a>
+    <a href="{% url 'loan_restructure_list' %}" class="btn btn-outline-primary btn-sm">Restructures</a>
+    <a href="{% url 'loan_writeoff_list' %}" class="btn btn-outline-primary btn-sm">Write-Offs</a>
+    <a href="{% url 'loan_risk_reports' %}" class="btn btn-primary btn-sm">Reports</a>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Active Arrears</h6><h3>{{ active_arrears_count }}</h3><p class="text-muted mb-0">{{ fund.base_currency.code }} {{ overdue_total }} overdue</p></div></div></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Critical Arrears</h6><h3>{{ critical_arrears_count }}</h3><p class="text-muted mb-0">Policy block: {{ policy.block_month_close_on_critical_loan_arrears|yesno:"On,Off" }}</p></div></div></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Open Restructures</h6><h3>{{ open_restructure_count }}</h3><p class="text-muted mb-0">Approval does not post ledger</p></div></div></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Open Write-Offs</h6><h3>{{ open_writeoff_count }}</h3><p class="text-muted mb-0">{{ fund.base_currency.code }} {{ guarantor_exposure_total }} guarantor exposure</p></div></div></div>
+</div>
+
+{% if can_review %}
+<div class="card mb-3"><div class="card-body">
+  <h6 class="card-title">Control Jobs</h6>
+  <form method="post" class="d-inline">{% csrf_token %}<button name="action" value="detect-arrears" class="btn btn-outline-primary btn-sm">Detect Arrears</button></form>
+  <form method="post" class="d-inline">{% csrf_token %}<button name="action" value="recalculate-exposure" class="btn btn-outline-primary btn-sm">Recalculate Exposure</button></form>
+  <form method="post" class="d-inline">{% csrf_token %}<button name="action" value="generate-reminders" class="btn btn-outline-primary btn-sm">Generate Reminders</button></form>
+  <a href="{% url 'loan_risk_policy' %}" class="btn btn-outline-secondary btn-sm">Risk Policy</a>
+</div></div>
+{% endif %}
+
+<div class="row">
+  <div class="col-lg-7 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Recent Arrears</h6>
+    <div class="table-responsive"><table class="table table-hover">
+      <thead><tr><th>Reference</th><th>Loan</th><th>Severity</th><th>Overdue</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for record in recent_arrears %}
+          <tr><td><a href="{% url 'loan_arrears_detail' record.pk %}">{{ record.arrears_reference }}</a></td><td>{{ record.loan_account.loan_reference }}</td><td>{{ record.get_severity_display }}</td><td>{{ record.loan_account.currency.code }} {{ record.total_overdue }}</td><td>{{ record.get_status_display }}</td></tr>
+        {% empty %}<tr><td colspan="5" class="text-muted">No active arrears detected.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </div></div></div>
+  <div class="col-lg-5 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Recent Reminders</h6>
+    <div class="table-responsive"><table class="table table-hover">
+      <thead><tr><th>Reference</th><th>Type</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for reminder in recent_reminders %}
+          <tr><td><a href="{% url 'loan_reminder_detail' reminder.pk %}">{{ reminder.reminder_reference }}</a></td><td>{{ reminder.get_reminder_type_display }}</td><td>{{ reminder.get_status_display }}</td></tr>
+        {% empty %}<tr><td colspan="3" class="text-muted">No reminders generated.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </div></div></div>
+</div>
+{% endblock %}

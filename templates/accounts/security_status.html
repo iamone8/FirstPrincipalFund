@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+  <div class="col-lg-7 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h4 class="card-title">Security Status</h4>
+      <table class="table">
+        <tr><th>DEBUG</th><td>{{ debug|yesno:"True,False" }}</td></tr>
+        <tr><th>Database backend</th><td>{{ database_backend }}</td></tr>
+        <tr><th>Allowed hosts</th><td>{{ allowed_hosts|join:", " }}</td></tr>
+        <tr><th>Session cookie secure</th><td>{{ session_cookie_secure|yesno:"True,False" }}</td></tr>
+        <tr><th>CSRF cookie secure</th><td>{{ csrf_cookie_secure|yesno:"True,False" }}</td></tr>
+        <tr><th>HTTPS redirect</th><td>{{ secure_ssl_redirect|yesno:"True,False" }}</td></tr>
+        <tr><th>2FA required for privileged roles</th><td>{{ policy.require_2fa_for_privileged_roles|yesno:"True,False" }}</td></tr>
+        <tr><th>Privileged users missing 2FA</th><td>{{ missing_2fa_count }}</td></tr>
+        <tr><th>Secure media downloads</th><td>{{ secure_media_downloads|yesno:"True,False" }}</td></tr>
+        <tr><th>Development 2FA bypass</th><td>{{ development_bypass|yesno:"True,False" }}</td></tr>
+      </table>
+    </div></div>
+  </div>
+  <div class="col-lg-5 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h4 class="card-title">Warnings</h4>
+      {% for warning in warnings %}
+        <div class="alert alert-warning">{{ warning }}</div>
+      {% empty %}
+        <p class="text-muted">No warnings reported.</p>
+      {% endfor %}
+    </div></div>
+  </div>
+</div>
+{% endblock %}

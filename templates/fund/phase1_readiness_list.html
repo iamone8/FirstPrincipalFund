@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">Readiness Checks</h4>
+    <p class="text-muted mb-0">Phase 1 acceptance checklist.</p>
+  </div>
+  <a href="{% url 'phase1_dashboard' %}" class="btn btn-outline-secondary btn-sm">Dashboard</a>
+</div>
+<div class="card"><div class="card-body"><div class="table-responsive">
+  <table class="table table-hover">
+    <thead><tr><th>Reference</th><th>Title</th><th>Category</th><th>Priority</th><th>Status</th><th>Owner</th></tr></thead>
+    <tbody>
+      {% for check in checks %}
+        <tr>
+          <td><a href="{% url 'phase1_readiness_detail' check.pk %}">{{ check.check_reference }}</a></td>
+          <td>{{ check.title }}</td>
+          <td>{{ check.get_category_display }}</td>
+          <td>{{ check.get_priority_display }}</td>
+          <td><span class="badge badge-light">{{ check.get_status_display }}</span></td>
+          <td>{{ check.owner|default:"-" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="text-muted">No readiness checks seeded yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div></div></div>
+{% endblock %}

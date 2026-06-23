@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4 class="mb-3 mb-md-0">Governance Documents</h4></div>
+  <div>
+    <a href="{% url 'governance_dashboard' %}" class="btn btn-light btn-sm">Dashboard</a>
+    {% if can_upload %}<a href="{% url 'governance_document_upload' %}" class="btn btn-primary btn-sm">Upload</a>{% endif %}
+  </div>
+</div>
+<div class="card"><div class="card-body">
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead><tr><th>Title</th><th>Type</th><th>Version</th><th>Status</th><th>Visibility</th><th>Current</th><th>Ack</th></tr></thead>
+      <tbody>
+        {% for document in documents %}
+          <tr>
+            <td><a href="{% url 'governance_document_detail' document.pk %}">{{ document.title }}</a></td>
+            <td>{{ document.get_document_type_display }}</td>
+            <td>{{ document.version }}</td>
+            <td><span class="badge badge-light">{{ document.get_status_display }}</span></td>
+            <td>{{ document.get_visibility_display }}</td>
+            <td>{{ document.is_current|yesno:"Yes,No" }}</td>
+            <td>{{ document.requires_acknowledgement|yesno:"Required,-" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="text-muted">No documents available.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div></div>
+{% endblock %}

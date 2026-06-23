@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">Integrity Center</h4>
+    <p class="text-muted mb-0">Read-only data quality checks for {{ fund.name }}.</p>
+  </div>
+  <div>
+    <a href="{% url 'integrity_issue_list' %}" class="btn btn-outline-primary btn-sm">Issues</a>
+    <a href="{% url 'integrity_run_list' %}" class="btn btn-outline-primary btn-sm">Runs</a>
+    <a href="{% url 'integrity_check_list' %}" class="btn btn-outline-secondary btn-sm">Checks</a>
+    {% if can_run %}<a href="{% url 'integrity_run_new' %}" class="btn btn-primary btn-sm">Run Checks</a>{% endif %}
+    {% if can_manage_policy %}<a href="{% url 'integrity_policy' %}" class="btn btn-outline-secondary btn-sm">Policy</a>{% endif %}
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'integrity_issue_list' %}" class="card fpf-metric-card"><div class="card-body">
+    <h6 class="card-title">Open Issues</h6>
+    <h3>{{ summary.open_total }}</h3>
+    <p class="text-muted mb-0">Active integrity issues.</p>
+  </div></a></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'integrity_issue_list' %}" class="card fpf-metric-card"><div class="card-body">
+    <h6 class="card-title">Critical</h6>
+    <h3>{{ summary.open_critical }}</h3>
+    <p class="text-muted mb-0">May block controlled workflows.</p>
+  </div></a></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'integrity_issue_list' %}" class="card fpf-metric-card"><div class="card-body">
+    <h6 class="card-title">High</h6>
+    <h3>{{ summary.open_high }}</h3>
+    <p class="text-muted mb-0">Needs operational review.</p>
+  </div></a></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'integrity_run_list' %}" class="card fpf-metric-card"><div class="card-body">
+    <h6 class="card-title">Latest Run</h6>
+    <h5 class="mb-2">{% if summary.latest_run %}{{ summary.latest_run.get_status_display }}{% else %}Not run{% endif %}</h5>
+    <p class="text-muted mb-0">{% if summary.latest_run %}{{ summary.latest_run.started_at }}{% else %}Run checks to establish a baseline.{% endif %}</p>
+  </div></a></div>
+</div>
+
+<div class="row">
+  <div class="col-lg-7 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Recent Issues</h6>
+    <div class="table-responsive">
+      <table class="table table-sm">
+        <thead><tr><th>Reference</th><th>Severity</th><th>Status</th><th>Title</th><th>Owner</th></tr></thead>
+        <tbody>
+          {% for issue in issues %}
+          <tr>
+            <td><a href="{% url 'integrity_issue_detail' issue.pk %}">{{ issue.issue_reference }}</a></td>
+            <td><span class="badge badge-light">{{ issue.get_severity_display }}</span></td>
+            <td>{{ issue.get_status_display }}</td>
+            <td>{{ issue.title }}</td>
+            <td>{{ issue.assigned_role|default:"Unassigned" }}</td>
+          </tr>
+          {% empty %}<tr><td colspan="5" class="text-muted">No integrity issues found.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div></div></div>
+  <div class="col-lg-5 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Recent Runs</h6>
+    <div class="table-responsive">
+      <table class="table table-sm">
+        <thead><tr><th>Reference</th><th>Type</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for run in runs %}
+          <tr>
+            <td><a href="{% url 'integrity_run_detail' run.pk %}">{{ run.run_reference }}</a></td>
+            <td>{{ run.get_run_type_display }}</td>
+            <td>{{ run.get_status_display }}</td>
+          </tr>
+          {% empty %}<tr><td colspan="3" class="text-muted">No runs yet.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div></div></div>
+</div>
+{% endblock %}

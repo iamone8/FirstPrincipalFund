@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">{{ withdrawal.request_reference }}</h4>
+    <p class="text-muted mb-0">{{ withdrawal.member.user.email }} | {{ withdrawal.get_request_type_display }} | {{ withdrawal.get_status_display }}</p>
+  </div>
+  <div>
+    {% if is_member_withdrawal %}
+      {% if withdrawal.status == "draft" or withdrawal.status == "info_requested" %}
+        <a href="{% url 'withdrawal_submit' withdrawal.pk %}" class="btn btn-primary btn-sm">Submit</a>
+      {% endif %}
+      {% if withdrawal.status == "draft" or withdrawal.status == "submitted" %}
+        <a href="{% url 'withdrawal_cancel' withdrawal.pk %}" class="btn btn-outline-danger btn-sm">Cancel</a>
+      {% endif %}
+      <a href="{% url 'my_withdrawals' %}" class="btn btn-light btn-sm">Back</a>
+    {% else %}
+      {% if can_review and withdrawal.status == "submitted" %}<a href="{% url 'withdrawal_review' withdrawal.pk %}" class="btn btn-outline-primary btn-sm">Review</a>{% endif %}
+      {% if can_request_info and withdrawal.status == "under_review" %}<a href="{% url 'withdrawal_request_info' withdrawal.pk %}" class="btn btn-outline-warning btn-sm">Request Info</a>{% endif %}
+      {% if can_approve and withdrawal.status == "under_review" %}
+        <a href="{% url 'withdrawal_approve' withdrawal.pk %}" class="btn btn-outline-success btn-sm">Approve</a>
+        <a href="{% url 'withdrawal_reject' withdrawal.pk %}" class="btn btn-outline-danger btn-sm">Reject</a>
+      {% endif %}
+      {% if can_approve and withdrawal.status == "approved" %}<a href="{% url 'withdrawal_payout_pending' withdrawal.pk %}" class="btn btn-outline-primary btn-sm">Payout Pending</a>{% endif %}
+      {% if can_review and withdrawal.status == "approved" or can_review and withdrawal.status == "payout_pending" %}
+        <a href="{% url 'withdrawal_execution_new' withdrawal.pk %}" class="btn btn-primary btn-sm">Create Execution</a>
+      {% endif %}
+      {% if can_approve and withdrawal.status == "submitted" or can_approve and withdrawal.status == "under_review" or can_approve and withdrawal.status == "info_requested" %}
+        <a href="{% url 'withdrawal_cancel' withdrawal.pk %}" class="btn btn-outline-danger btn-sm">Admin Cancel</a>
+      {% endif %}
+      {% if can_refresh %}<a href="{% url 'withdrawal_refresh_estimate' withdrawal.pk %}" class="btn btn-outline-secondary btn-sm">Refresh Estimate</a>{% endif %}
+      <a href="{% url 'withdrawal_list' %}" class="btn btn-light btn-sm">Back</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Status</h6><h3>{{ withdrawal.get_status_display }}</h3></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Estimate</h6><h3>{{ withdrawal.fund.base_currency.code }} {{ withdrawal.estimated_payout|default:"0.00" }}</h3></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Notice</h6><h3>{{ withdrawal.notice_period_days }} days</h3></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Liquidity</h6><h3>{{ withdrawal.get_liquidity_status_display }}</h3></div></div></div>
+</div>
+
+<div class="row">
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <h4 class="card-title">Request</h4>
+        <table class="table">
+          <tr><th>Type</th><td>{{ withdrawal.get_request_type_display }}</td></tr>
+          <tr><th>Requested Amount</th><td>{{ withdrawal.requested_amount|default:"-" }}</td></tr>
+          <tr><th>Requested Percentage</th><td>{{ withdrawal.requested_percentage|default:"-" }}</td></tr>
+          <tr><th>Reason</th><td>{{ withdrawal.reason }}</td></tr>
+          <tr><th>Member Notes</th><td>{{ withdrawal.member_notes|default:"-" }}</td></tr>
+          <tr><th>Admin Notes</th><td>{{ withdrawal.admin_notes|default:"-" }}</td></tr>
+          <tr><th>Earliest Payout Date</th><td>{{ withdrawal.earliest_payout_date|default:"-" }}</td></tr>
+          <tr><th>Expiry Date</th><td>{{ withdrawal.expiry_date|default:"-" }}</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <h4 class="card-title">Valuation Basis</h4>
+        <table class="table">
+          <tr><th>Closed Valuation</th><td>{% if withdrawal.valuation_year %}{{ withdrawal.valuation_year }}-{{ withdrawal.valuation_month|stringformat:"02d" }}{% else %}Unavailable{% endif %}</td></tr>
+          <tr><th>Monthly Valuation ID</th><td>{{ withdrawal.latest_closed_valuation_id|default:"-" }}</td></tr>
+          <tr><th>Snapshot ID</th><td>{{ withdrawal.member_snapshot_id|default:"-" }}</td></tr>
+          <tr><th>Official Unit Price</th><td>{{ withdrawal.unit_price_used|default:"-" }}</td></tr>
+          <tr><th>Member Units</th><td>{{ withdrawal.member_units_at_valuation|default:"-" }}</td></tr>
+          <tr><th>Member Value</th><td>{{ withdrawal.fund.base_currency.code }} {{ withdrawal.member_value_at_valuation|default:"0.00" }}</td></tr>
+          <tr><th>Estimated Payout</th><td>{{ withdrawal.fund.base_currency.code }} {{ withdrawal.estimated_payout|default:"0.00" }}</td></tr>
+          <tr><th>Estimate Notes</th><td>{{ withdrawal.estimated_payout_notes }}</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <h4 class="card-title">Decision Timeline</h4>
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead><tr><th>Date</th><th>Decision</th><th>Actor</th><th>From</th><th>To</th><th>Reason</th></tr></thead>
+        <tbody>
+          {% for decision in decisions %}
+            <tr>
+              <td>{{ decision.decision_date }}</td>
+              <td>{{ decision.get_decision_type_display }}</td>
+              <td>{{ decision.actor.email|default:"System" }}</td>
+              <td>{{ decision.previous_status|default:"-" }}</td>
+              <td>{{ decision.new_status|default:"-" }}</td>
+              <td>{{ decision.reason|default:decision.notes }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="text-muted">No decisions yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <h4 class="card-title">Disclaimer</h4>
+    <p class="text-muted mb-0">This is an estimate based on the latest closed monthly valuation. It is not a payment confirmation. Actual payout processing is not implemented in this phase and remains subject to approval, liquidity, and the fund rules.</p>
+  </div>
+</div>
+{% endblock %}

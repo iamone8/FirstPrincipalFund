@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4 class="mb-3 mb-md-0">Onboarding Reports</h4></div>
+  <div>
+    <a href="?report=invitations&format=csv" class="btn btn-outline-primary btn-sm">Invitations CSV</a>
+    <a href="?report=applications&format=csv" class="btn btn-outline-primary btn-sm">Applications CSV</a>
+    <a href="?report=decisions&format=csv" class="btn btn-outline-primary btn-sm">Decisions CSV</a>
+    <a href="?report=checklists&format=csv" class="btn btn-outline-primary btn-sm">Checklists CSV</a>
+    <a href="?report=not-onboarded&format=csv" class="btn btn-outline-primary btn-sm">Not Onboarded CSV</a>
+    <a href="?report=source-of-funds&format=csv" class="btn btn-outline-primary btn-sm">Source of Funds CSV</a>
+  </div>
+</div>
+<div class="row">
+  <div class="col-lg-4 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Invitations</h6><p class="mb-0">{{ invitations|length }} recent</p></div></div></div>
+  <div class="col-lg-4 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Applications</h6><p class="mb-0">{{ applications|length }} recent</p></div></div></div>
+  <div class="col-lg-4 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Checklists</h6><p class="mb-0">{{ checklists|length }} recent</p></div></div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center grid-margin">
+  <h4>Loan Products</h4>
+  <a href="{% url 'loan_product_new' %}" class="btn btn-primary btn-sm">New product</a>
+</div>
+<div class="card"><div class="card-body">
+  <div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th>Reference</th><th>Name</th><th>Status</th><th>Range</th><th>Term</th></tr></thead>
+    <tbody>
+      {% for product in products %}
+        <tr>
+          <td><a href="{% url 'loan_product_detail' product.pk %}">{{ product.product_reference }}</a></td>
+          <td>{{ product.name }}</td>
+          <td><span class="badge badge-light">{{ product.get_status_display }}</span></td>
+          <td>{{ product.currency.code }} {{ product.minimum_amount }} - {{ product.maximum_amount }}</td>
+          <td>{{ product.minimum_term_months }}-{{ product.maximum_term_months }} months</td>
+        </tr>
+      {% empty %}<tr><td colspan="5" class="text-muted">No loan products configured.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div></div>
+{% endblock %}

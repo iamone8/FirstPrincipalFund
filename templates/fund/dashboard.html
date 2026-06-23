@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block vendor_js %}
+  <script src="{% static 'nobleui/vendors/apexcharts/apexcharts.min.js' %}"></script>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">First Principal Fund Dashboard</h4>
+    <p class="text-muted mb-0">{{ fund.name|default:"First Principal Fund" }} operational portal</p>
+  </div>
+  <div class="d-flex align-items-center flex-wrap text-nowrap">
+    {% if latest_published_statement %}
+      <a href="{% url 'my_statement_download' latest_published_statement.pk %}" class="btn btn-primary btn-sm mr-2">Download latest statement</a>
+    {% endif %}
+    {% if latest_withdrawal_request %}
+      <a href="{% url 'my_withdrawal_detail' latest_withdrawal_request.pk %}" class="btn btn-outline-primary btn-sm mr-2">View withdrawal</a>
+    {% endif %}
+    {% if pending_acknowledgement_count %}
+      <a href="{% url 'my_acknowledgements' %}" class="btn btn-outline-warning btn-sm mr-2">My acknowledgements</a>
+    {% endif %}
+    {% if latest_application %}
+      <a href="{% url 'my_application' %}" class="btn btn-outline-primary btn-sm mr-2">My application</a>
+    {% endif %}
+    {% if latest_onboarding_checklist %}
+      <a href="{% url 'my_onboarding' %}" class="btn btn-outline-primary btn-sm mr-2">My onboarding</a>
+    {% endif %}
+    {% if latest_member_performance_summary %}
+      <a href="{% url 'my_performance' %}" class="btn btn-outline-primary btn-sm mr-2">My performance</a>
+    {% endif %}
+    {% if latest_distribution_entitlement %}
+      <a href="{% url 'my_distributions' %}" class="btn btn-outline-primary btn-sm mr-2">My distributions</a>
+    {% endif %}
+    {% if latest_member_annual_summary %}
+      <a href="{% url 'my_annual_summary_detail' latest_member_annual_summary.pk %}" class="btn btn-outline-primary btn-sm mr-2">My annual summary</a>
+    {% endif %}
+    {% if latest_governance_document %}
+      <a href="{% url 'governance_document_detail' latest_governance_document.pk %}" class="btn btn-outline-secondary btn-sm mr-2">Latest document</a>
+    {% endif %}
+    <span class="badge badge-primary mr-2">Roles: {{ role_count }}</span>
+    <span class="badge badge-light">Base currency: {{ fund.base_currency.code|default:"GBP" }}</span>
+  </div>
+</div>
+
+<div class="row">
+  {% for card in cards %}
+    <div class="col-sm-6 col-xl-3 grid-margin stretch-card">
+      {% if card.url %}
+        <a href="{{ card.url }}" class="card fpf-metric-card" aria-label="Open source page for {{ card.title }}">
+      {% else %}
+        <div class="card">
+      {% endif %}
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-baseline">
+            <h6 class="card-title mb-0">{{ card.title }}</h6>
+            <i class="text-muted" data-feather="{{ card.icon }}"></i>
+          </div>
+          <div class="row">
+            <div class="col-12">
+              <h3 class="mb-2 mt-3">{{ card.value }}</h3>
+              <div class="d-flex align-items-baseline">
+                <p class="text-muted">{{ card.caption }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      {% if card.url %}
+        </a>
+      {% else %}
+        </div>
+      {% endif %}
+    </div>
+  {% endfor %}
+</div>
+
+<div class="row">
+  <div class="col-lg-8 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-baseline mb-2">
+          <h6 class="card-title mb-0">Fund NAV over time</h6>
+          <span class="badge badge-light">Closed valuations</span>
+        </div>
+        {% if has_nav_chart_data %}
+          <div id="fundNavChart" class="fpf-chart"></div>
+        {% else %}
+          <div class="fpf-chart d-flex align-items-center justify-content-center text-muted">
+            No closed monthly valuations available yet.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <h6 class="card-title">Milestone 2 Status</h6>
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <tbody>
+              <tr><td>Project</td><td><span class="badge badge-success">Configured</span></td></tr>
+              <tr><td>NobleUI assets</td><td><span class="badge badge-success">Integrated</span></td></tr>
+              <tr><td>Member accounts</td><td><span class="badge badge-success">Active</span></td></tr>
+              <tr><td>Ledger</td><td><span class="badge badge-success">Immutable</span></td></tr>
+              <tr><td>Unit accounting</td><td><span class="badge badge-success">Active</span></td></tr>
+              <tr><td>Loans</td><td><span class="badge badge-success">Foundation active</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-md-6 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="card-title mb-0">Recent Ledger Transactions</h6>
+          <a href="{% url 'ledger_list' %}" class="btn btn-sm btn-outline-primary">View ledger</a>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Reference</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th class="text-right">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for transaction in recent_transactions %}
+                <tr>
+                  <td><a href="{% url 'ledger_detail' transaction.pk %}">{{ transaction.transaction_reference }}</a></td>
+                  <td>{{ transaction.get_transaction_type_display }}</td>
+                  <td><span class="badge badge-light">{{ transaction.get_status_display }}</span></td>
+                  <td class="text-right">{{ transaction.base_currency.code }} {{ transaction.base_amount }}</td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="4" class="text-muted">No ledger transactions yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <h6 class="card-title">Milestone 2 Boundaries</h6>
+        <p class="text-muted mb-0">Loans are now available as manual/off-system records. Automated payouts, external lending integrations, write-offs, collections, and advanced analytics remain out of scope.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block page_js %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    if (!window.ApexCharts) {
+      return;
+    }
+    {% if has_nav_chart_data %}
+    var navLabels = {{ nav_chart_labels|safe }};
+    var navValues = {{ nav_chart_values|safe }};
+    var unitPrices = {{ nav_chart_unit_prices|safe }};
+    var chart = new ApexCharts(document.querySelector("#fundNavChart"), {
+      chart: { height: 260, toolbar: { show: false } },
+      series: [
+        { name: "Closed NAV", type: "area", data: navValues },
+        { name: "Unit Price", type: "line", data: unitPrices }
+      ],
+      xaxis: { categories: navLabels },
+      stroke: { curve: "smooth", width: 3 },
+      colors: ["#6571ff", "#10b981"],
+      fill: { opacity: 0.12 },
+      dataLabels: { enabled: false },
+      yaxis: [
+        { labels: { formatter: function (value) { return "GBP " + Number(value).toFixed(0); } } },
+        { opposite: true, labels: { formatter: function (value) { return Number(value).toFixed(6); } } }
+      ]
+    });
+    chart.render();
+    {% endif %}
+  });
+</script>
+{% endblock %}

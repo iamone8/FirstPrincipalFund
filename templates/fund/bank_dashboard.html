@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+  <div class="col-md-3 grid-margin stretch-card">
+    <a href="{% url 'bank_line_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Unmatched Lines</h6><h3>{{ unmatched_count }}</h3></div></a>
+  </div>
+  <div class="col-md-3 grid-margin stretch-card">
+    <a href="{% url 'bank_account_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Bank Accounts</h6><h3>{{ accounts|length }}</h3></div></a>
+  </div>
+  <div class="col-md-6 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body d-flex align-items-center justify-content-between">
+        <div>
+          <h4 class="card-title mb-1">Bank & Reconciliation</h4>
+          <p class="text-muted mb-0">CSV imports, matching, and monthly reconciliation controls.</p>
+        </div>
+        {% if can_manage %}<a class="btn btn-primary" href="{% url 'bank_import_upload' %}">Upload CSV</a>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h4 class="card-title mb-0">Accounts</h4>
+          <a href="{% url 'bank_account_list' %}" class="btn btn-outline-primary btn-sm">View All</a>
+        </div>
+        <div class="table-responsive">
+          <table class="table">
+            <thead><tr><th>Name</th><th>Bank</th><th>Balance</th></tr></thead>
+            <tbody>
+              {% for account in accounts %}
+                <tr>
+                  <td><a href="{% url 'bank_account_detail' account.pk %}">{{ account.account_name }}</a></td>
+                  <td>{{ account.bank_name }}</td>
+                  <td>{{ account.currency.code }} {{ account.current_balance }}</td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="3" class="text-muted">No bank accounts yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h4 class="card-title mb-0">Recent Imports</h4>
+          <a href="{% url 'bank_import_list' %}" class="btn btn-outline-primary btn-sm">View All</a>
+        </div>
+        <div class="table-responsive">
+          <table class="table">
+            <thead><tr><th>File</th><th>Status</th><th>Rows</th></tr></thead>
+            <tbody>
+              {% for import_batch in latest_imports %}
+                <tr>
+                  <td><a href="{% url 'bank_import_detail' import_batch.pk %}">{{ import_batch.original_filename }}</a></td>
+                  <td>{{ import_batch.get_status_display }}</td>
+                  <td>{{ import_batch.imported_rows }}</td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="3" class="text-muted">No imports yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-12 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h4 class="card-title mb-0">Reconciliations</h4>
+          <a href="{% url 'reconciliation_list' %}" class="btn btn-outline-primary btn-sm">View All</a>
+        </div>
+        <div class="table-responsive">
+          <table class="table">
+            <thead><tr><th>Account</th><th>Period</th><th>Status</th><th>Difference</th></tr></thead>
+            <tbody>
+              {% for reconciliation in reconciliations %}
+                <tr>
+                  <td><a href="{% url 'reconciliation_detail' reconciliation.pk %}">{{ reconciliation.bank_account.account_name }}</a></td>
+                  <td>{{ reconciliation.year }}-{{ reconciliation.month|stringformat:"02d" }}</td>
+                  <td>{{ reconciliation.get_status_display }}</td>
+                  <td>{{ reconciliation.difference }}</td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="4" class="text-muted">No reconciliations yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

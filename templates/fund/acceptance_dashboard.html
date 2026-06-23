@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">Acceptance Center</h4>
+    <p class="text-muted mb-0">Local pilot acceptance packs, route checks, and readiness evidence.</p>
+  </div>
+  <div>
+    <a href="{% url 'acceptance_reports' %}" class="btn btn-outline-primary btn-sm">Reports</a>
+    {% if can_manage %}<a href="{% url 'acceptance_pack_new' %}" class="btn btn-primary btn-sm">Create</a>{% endif %}
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'acceptance_pack_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Packs</h6><h3>{{ summary.pack_count }}</h3><p class="text-muted mb-0">Ready: {{ summary.ready_pack_count }}</p></div></a></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'acceptance_pack_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Failed Packs</h6><h3>{{ summary.failed_pack_count }}</h3><p class="text-muted mb-0">Critical cases: {{ summary.critical_failed_cases }}</p></div></a></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'acceptance_reports' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Route Matrix</h6><h3>{% if summary.latest_route_check %}{{ summary.latest_route_check.get_status_display }}{% else %}Not run{% endif %}</h3><p class="text-muted mb-0">{% if summary.latest_route_check %}{{ summary.latest_route_check.summary }}{% else %}No route check yet.{% endif %}</p></div></a></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'acceptance_reports' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Clean Pilot</h6><h3>{% if summary.latest_clean_pilot %}{{ summary.latest_clean_pilot.get_status_display }}{% else %}Not seeded{% endif %}</h3><p class="text-muted mb-0">{% if summary.latest_clean_pilot %}{{ summary.latest_clean_pilot.run_reference }}{% else %}No pilot seed run.{% endif %}</p></div></a></div>
+</div>
+
+<div class="row">
+  <div class="col-lg-7 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between mb-2">
+          <h6 class="card-title mb-0">Acceptance Packs</h6>
+          <a href="{% url 'acceptance_pack_list' %}" class="btn btn-outline-primary btn-sm">View all</a>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover">
+            <thead><tr><th>Reference</th><th>Title</th><th>Type</th><th>Status</th><th>Cases</th></tr></thead>
+            <tbody>
+              {% for pack in packs %}
+                <tr><td><a href="{% url 'acceptance_pack_detail' pack.pk %}">{{ pack.pack_reference }}</a></td><td>{{ pack.title }}</td><td>{{ pack.get_pack_type_display }}</td><td>{{ pack.get_status_display }}</td><td>{{ pack.test_cases.count }}</td></tr>
+              {% empty %}
+                <tr><td colspan="5" class="text-muted">No acceptance packs seeded yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <h6 class="card-title">Failed Or Blocked Cases</h6>
+        <div class="list-group">
+          {% for case in recent_cases %}
+            <a class="list-group-item list-group-item-action" href="{% url 'acceptance_case_detail' case.pk %}">
+              <strong>{{ case.title }}</strong><br><span class="text-muted">{{ case.acceptance_pack.title }} - {{ case.get_status_display }}</span>
+            </a>
+          {% empty %}
+            <div class="text-muted">No failed or blocked acceptance cases.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

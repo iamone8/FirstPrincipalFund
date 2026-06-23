@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-1">{{ decision.decision_title }}</h4>
+    <p class="text-muted mb-0">{{ decision.decision_reference }} - {{ decision.get_status_display }}</p>
+  </div>
+  <div>
+    <a href="{% url 'go_no_go_list' %}" class="btn btn-outline-secondary btn-sm">Decisions</a>
+    {% if can_manage %}
+      <a href="{% url 'go_no_go_submit' decision.pk %}" class="btn btn-outline-primary btn-sm">Submit</a>
+      <a href="{% url 'go_no_go_approve_go' decision.pk %}" class="btn btn-primary btn-sm">Go</a>
+      <a href="{% url 'go_no_go_approve_conditional' decision.pk %}" class="btn btn-outline-primary btn-sm">Conditional</a>
+      <a href="{% url 'go_no_go_reject' decision.pk %}" class="btn btn-outline-danger btn-sm">No-Go</a>
+    {% endif %}
+  </div>
+</div>
+<div class="row">
+  <div class="col-lg-8 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h6 class="card-title">Decision</h6>
+      <p>{{ decision.decision_summary|linebreaksbr }}</p>
+      <dl class="row">
+        <dt class="col-sm-3">Scope</dt><dd class="col-sm-9">{{ decision.get_go_live_scope_display }}</dd>
+        <dt class="col-sm-3">Conditions</dt><dd class="col-sm-9">{{ decision.conditions|default:"-"|linebreaksbr }}</dd>
+        <dt class="col-sm-3">Blockers</dt><dd class="col-sm-9">{{ decision.blockers_summary|default:"-"|linebreaksbr }}</dd>
+        <dt class="col-sm-3">Accepted Risks</dt><dd class="col-sm-9">{{ decision.accepted_risks_summary|default:"-"|linebreaksbr }}</dd>
+        <dt class="col-sm-3">Governance</dt><dd class="col-sm-9">{{ decision.linked_governance_decision|default:"-" }}</dd>
+      </dl>
+    </div></div>
+  </div>
+  <div class="col-lg-4 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h6 class="card-title">Gate</h6>
+      <p>Recommendation: {% if gate %}{{ gate.recommendation|title }}{% else %}-{% endif %}</p>
+      <p>Critical blockers: {% if gate %}{{ gate.critical_blockers|length }}{% else %}0{% endif %}</p>
+      <p>Unsigned packs: {% if gate %}{{ gate.unsigned_pack_count }}{% else %}0{% endif %}</p>
+      <a href="{% url 'production_simulation_run_detail' decision.production_simulation_run.pk %}" class="btn btn-outline-primary btn-sm">Simulation Run</a>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

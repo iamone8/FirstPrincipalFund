@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">Withdrawal Requests</h4>
+    <p class="text-muted mb-0">Request logging, estimates, decisions, and payout placeholders only.</p>
+  </div>
+  <div>
+    <a href="{% url 'withdrawal_reports' %}" class="btn btn-outline-secondary btn-sm">Reports</a>
+    {% if can_policy %}<a href="{% url 'withdrawal_policy' %}" class="btn btn-outline-primary btn-sm">Policy</a>{% endif %}
+    {% if can_create %}<a href="{% url 'withdrawal_create' %}" class="btn btn-primary btn-sm">New Request</a>{% endif %}
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <form method="get" class="row">
+      <div class="col-md-2 mb-2">{{ filter_form.status.label_tag }}{{ filter_form.status }}</div>
+      <div class="col-md-2 mb-2">{{ filter_form.request_type.label_tag }}{{ filter_form.request_type }}</div>
+      <div class="col-md-3 mb-2">{{ filter_form.member.label_tag }}{{ filter_form.member }}</div>
+      <div class="col-md-2 mb-2">{{ filter_form.date_from.label_tag }}{{ filter_form.date_from }}</div>
+      <div class="col-md-2 mb-2">{{ filter_form.date_to.label_tag }}{{ filter_form.date_to }}</div>
+      <div class="col-md-1 mb-2 d-flex align-items-end"><button class="btn btn-outline-primary btn-block" type="submit">Filter</button></div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead><tr><th>Reference</th><th>Member</th><th>Type</th><th>Status</th><th>Valuation</th><th class="text-right">Estimate</th><th>Liquidity</th></tr></thead>
+        <tbody>
+          {% for withdrawal in withdrawals %}
+            <tr>
+              <td><a href="{% url 'withdrawal_detail' withdrawal.pk %}">{{ withdrawal.request_reference }}</a></td>
+              <td>{{ withdrawal.member.user.email }}</td>
+              <td>{{ withdrawal.get_request_type_display }}</td>
+              <td><span class="badge badge-light">{{ withdrawal.get_status_display }}</span></td>
+              <td>{% if withdrawal.valuation_year %}{{ withdrawal.valuation_year }}-{{ withdrawal.valuation_month|stringformat:"02d" }}{% else %}Unavailable{% endif %}</td>
+              <td class="text-right">{{ withdrawal.fund.base_currency.code }} {{ withdrawal.estimated_payout|default:"0.00" }}</td>
+              <td>{{ withdrawal.get_liquidity_status_display }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7" class="text-muted">No withdrawal requests yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

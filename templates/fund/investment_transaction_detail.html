@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">{{ transaction.transaction_reference }}</h4>
+    <p class="text-muted mb-0">{{ transaction.asset.name }} - {{ transaction.get_transaction_type_display }}</p>
+  </div>
+  <div>
+    {% if can_review %}<a href="{% url 'investment_transaction_review' transaction.pk %}" class="btn btn-outline-primary btn-sm">Review</a>{% endif %}
+    {% if can_approve %}<a href="{% url 'investment_transaction_approve' transaction.pk %}" class="btn btn-outline-success btn-sm">Approve</a>{% endif %}
+    {% if can_post %}<a href="{% url 'investment_transaction_post' transaction.pk %}" class="btn btn-primary btn-sm">Post</a>{% endif %}
+    {% if can_reverse %}<a href="{% url 'investment_transaction_reverse' transaction.pk %}" class="btn btn-outline-danger btn-sm">Reverse</a>{% endif %}
+    {% if can_download_evidence and transaction.evidence_file %}<a href="{% url 'investment_transaction_evidence_download' transaction.pk %}" class="btn btn-outline-secondary btn-sm">Evidence</a>{% endif %}
+    <a href="{% url 'investment_transaction_list' %}" class="btn btn-outline-secondary btn-sm">Register</a>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Status</h6><h3>{{ transaction.get_status_display }}</h3></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Net Amount</h6><h3>{{ transaction.currency.code }} {{ transaction.net_amount }}</h3></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Base Amount</h6><h3>{{ transaction.fund.base_currency.code }} {{ transaction.base_currency_amount }}</h3></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Quantity</h6><h3>{{ transaction.units_or_quantity|default:"-" }}</h3></div></div></div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <h6 class="card-title">Transaction Details</h6>
+    <div class="table-responsive">
+      <table class="table">
+        <tr><th>Asset</th><td><a href="{% url 'investment_asset_detail' transaction.asset.pk %}">{{ transaction.asset.name }}</a></td></tr>
+        <tr><th>Date</th><td>{{ transaction.transaction_date }}</td></tr>
+        <tr><th>Gross</th><td>{{ transaction.gross_amount }}</td></tr>
+        <tr><th>Fees</th><td>{{ transaction.fees }}</td></tr>
+        <tr><th>Counterparty</th><td>{{ transaction.counterparty|default:"-" }}</td></tr>
+        <tr><th>Ledger</th><td>{% if transaction.linked_ledger_transaction %}<a href="{% url 'ledger_detail' transaction.linked_ledger_transaction.pk %}">{{ transaction.linked_ledger_transaction.transaction_reference }}</a>{% else %}-{% endif %}</td></tr>
+        <tr><th>Reversal Ledger</th><td>{% if transaction.linked_reversal_transaction %}<a href="{% url 'ledger_detail' transaction.linked_reversal_transaction.pk %}">{{ transaction.linked_reversal_transaction.transaction_reference }}</a>{% else %}-{% endif %}</td></tr>
+        <tr><th>Evidence Hash</th><td>{{ transaction.evidence_hash|default:"-" }}</td></tr>
+        <tr><th>Notes</th><td>{{ transaction.notes|linebreaksbr|default:"-" }}</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h6 class="card-title">Pre-Posting Risk Checks</h6>
+      {% for check in risk_checks %}
+        <p><a href="{% url 'investment_risk_check_detail' check.pk %}">{{ check.check_reference }}</a> <span class="badge badge-light">{{ check.get_severity_display }}</span> {{ check.get_status_display }}</p>
+      {% empty %}<p class="text-muted mb-0">No risk checks linked to this transaction.</p>{% endfor %}
+    </div></div>
+  </div>
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h6 class="card-title">Linked Exceptions</h6>
+      {% for exception in policy_exceptions %}
+        <p><a href="{% url 'investment_policy_exception_detail' exception.pk %}">{{ exception.exception_reference }}</a> <span class="badge badge-light">{{ exception.get_status_display }}</span></p>
+      {% empty %}<p class="text-muted mb-0">No policy exceptions linked to this transaction.</p>{% endfor %}
+    </div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <h6 class="card-title">Decision Timeline</h6>
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead><tr><th>Date</th><th>Decision</th><th>Actor</th><th>Status</th><th>Reason</th></tr></thead>
+        <tbody>
+          {% for decision in decisions %}
+            <tr><td>{{ decision.decision_date }}</td><td>{{ decision.get_decision_type_display }}</td><td>{{ decision.actor.email|default:"System" }}</td><td>{{ decision.previous_status }} -> {{ decision.new_status }}</td><td>{{ decision.reason|default:"-" }}</td></tr>
+          {% empty %}<tr><td colspan="5" class="text-muted">No decisions recorded.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

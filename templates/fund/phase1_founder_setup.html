@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+  <div class="col-lg-7 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h4 class="card-title">Founder Pilot Setup</h4>
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}
+        <div class="form-group"><label>{{ field.label }}</label>{{ field }}{% for error in field.errors %}<small class="text-danger d-block">{{ error }}</small>{% endfor %}</div>
+      {% endfor %}
+      <button type="submit" class="btn btn-primary">Run Setup</button>
+      <a href="{% url 'phase1_dashboard' %}" class="btn btn-outline-secondary">Cancel</a>
+    </form>
+  </div></div></div>
+  <div class="col-lg-5 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Result</h6>
+    {% if setup_result %}
+      <p><strong>Fund:</strong> {{ setup_result.fund }}</p>
+      <p><strong>Profiles:</strong> {{ setup_result.profiles }}</p>
+      <p><strong>Member accounts:</strong> {{ setup_result.member_accounts }}</p>
+      <ul class="mb-0">{% for step in setup_result.next_steps %}<li>{{ step }}</li>{% endfor %}</ul>
+    {% else %}
+      <p class="text-muted">Run setup to create or update the three-founder pilot structure.</p>
+    {% endif %}
+  </div></div></div>
+</div>
+{% endblock %}

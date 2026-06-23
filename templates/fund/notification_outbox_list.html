@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4 class="mb-3 mb-md-0">Notification Outbox</h4></div>
+  <div>
+    <a href="{% url 'notification_dashboard' %}" class="btn btn-outline-secondary btn-sm">Dashboard</a>
+    <a href="{% url 'notification_event_list' %}" class="btn btn-outline-primary btn-sm">Events</a>
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <form method="get" class="form-inline">
+      <select name="status" class="form-control form-control-sm mr-2">
+        <option value="">All statuses</option>
+        {% for value,label in status_choices %}<option value="{{ value }}"{% if status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <select name="event_type" class="form-control form-control-sm mr-2">
+        <option value="">All events</option>
+        {% for value,label in event_choices %}<option value="{{ value }}"{% if event_type == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <button class="btn btn-primary btn-sm" type="submit">Filter</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead><tr><th>Reference</th><th>Event</th><th>Channel</th><th>Recipient</th><th>Status</th><th>Priority</th><th>Scheduled</th></tr></thead>
+        <tbody>
+          {% for item in messages_qs %}
+            <tr>
+              <td><a href="{% url 'notification_outbox_detail' item.pk %}">{{ item.message_reference }}</a></td>
+              <td>{{ item.get_event_type_display }}</td>
+              <td>{{ item.get_channel_display }}</td>
+              <td>{{ item.recipient_email }}</td>
+              <td><span class="badge badge-light">{{ item.get_status_display }}</span></td>
+              <td>{{ item.get_priority_display }}</td>
+              <td>{{ item.scheduled_for|default:"Now" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7" class="text-muted">No notification messages match the current filters.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

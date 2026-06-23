@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4 class="mb-3 mb-md-0">Member Performance</h4><p class="text-muted mb-0">{{ period.period_reference }}</p></div>
+  <div><a href="{% url 'performance_period_detail' period.pk %}" class="btn btn-outline-secondary btn-sm">Period</a></div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead><tr><th>Member</th><th>Visible</th><th>Quality</th><th class="text-right">Opening Value</th><th class="text-right">Closing Value</th><th class="text-right">Cashflow</th><th class="text-right">Gain/Loss</th></tr></thead>
+        <tbody>
+          {% for summary in summaries %}
+            <tr>
+              <td><a href="{% url 'performance_member_detail' period.pk summary.member_id %}">{{ summary.member.user.email }}</a></td>
+              <td>{{ summary.member_visible|yesno:"Yes,No" }}</td>
+              <td>{{ summary.get_data_quality_display }}</td>
+              <td class="text-right">{{ summary.opening_value }}</td>
+              <td class="text-right">{{ summary.closing_value }}</td>
+              <td class="text-right">{{ summary.net_member_cashflow }}</td>
+              <td class="text-right">{{ summary.estimated_member_gain_loss }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7" class="text-muted">No member summaries yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

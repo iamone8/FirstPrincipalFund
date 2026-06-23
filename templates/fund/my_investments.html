@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">My Investment Summary</h4>
+    <p class="text-muted mb-0">High-level fund investment summary. Investment gains and losses flow through NAV and member statements.</p>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-md-6 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Approved Portfolio Value</h6><h3>{{ fund.base_currency.code }} {{ portfolio_value }}</h3></div></div></div>
+  <div class="col-md-6 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Latest Closed Month</h6><h3>{% if latest_closed_valuation %}{{ latest_closed_valuation.year }}-{{ latest_closed_valuation.month|stringformat:"02d" }}{% else %}None{% endif %}</h3></div></div></div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <h6 class="card-title">Risk Controls</h6>
+    <p class="mb-0 text-muted">{{ high_level_risk_summary }}</p>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <h6 class="card-title">Approved Holdings Summary</h6>
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead><tr><th>Asset</th><th>Type</th><th>Risk</th><th class="text-right">Value</th></tr></thead>
+        <tbody>
+          {% for holding in holdings %}
+            <tr><td>{{ holding.asset.name }}</td><td>{{ holding.asset.get_asset_type_display }}</td><td>{{ holding.asset.get_risk_rating_display }}</td><td class="text-right">{{ holding.currency.code }} {{ holding.current_value }}</td></tr>
+          {% empty %}
+            <tr><td colspan="4" class="text-muted">No approved investment holdings are visible yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">Governance</h4>
+    <p class="text-muted mb-0">Documents, decisions, meetings, acknowledgements, and scenario tests</p>
+  </div>
+  <div>
+    {% if can_upload %}<a href="{% url 'governance_document_upload' %}" class="btn btn-primary btn-sm">Upload Document</a>{% endif %}
+    {% if can_create %}<a href="{% url 'governance_decision_create' %}" class="btn btn-outline-primary btn-sm">New Decision</a>{% endif %}
+    {% if can_report %}<a href="{% url 'governance_reports' %}" class="btn btn-outline-secondary btn-sm">Reports</a>{% endif %}
+  </div>
+</div>
+
+<div class="row">
+  {% for title, value, caption, icon in cards %}
+    <div class="col-sm-6 col-xl-3 grid-margin stretch-card">
+      <a href="{% url 'governance_dashboard' %}" class="card fpf-metric-card"><div class="card-body">
+        <div class="d-flex justify-content-between align-items-baseline">
+          <h6 class="card-title mb-0">{{ title }}</h6>
+          <i class="text-muted" data-feather="{{ icon }}"></i>
+        </div>
+        <h3 class="mb-2 mt-3">{{ value }}</h3>
+        <p class="text-muted mb-0">{{ caption }}</p>
+      </div></a>
+    </div>
+  {% endfor %}
+</div>
+
+<div class="row">
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <div class="d-flex justify-content-between mb-2">
+        <h6 class="card-title mb-0">Recent Documents</h6>
+        <a href="{% url 'governance_document_list' %}" class="btn btn-sm btn-outline-primary">View</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead><tr><th>Title</th><th>Type</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for document in recent_documents %}
+              <tr>
+                <td><a href="{% url 'governance_document_detail' document.pk %}">{{ document.title }}</a></td>
+                <td>{{ document.get_document_type_display }}</td>
+                <td><span class="badge badge-light">{{ document.get_status_display }}</span></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="3" class="text-muted">No governance documents yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div></div>
+  </div>
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <div class="d-flex justify-content-between mb-2">
+        <h6 class="card-title mb-0">Recent Decisions</h6>
+        <a href="{% url 'governance_decision_list' %}" class="btn btn-sm btn-outline-primary">View</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead><tr><th>Title</th><th>Type</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for decision in recent_decisions %}
+              <tr>
+                <td><a href="{% url 'governance_decision_detail' decision.pk %}">{{ decision.title }}</a></td>
+                <td>{{ decision.get_decision_type_display }}</td>
+                <td><span class="badge badge-light">{{ decision.get_status_display }}</span></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="3" class="text-muted">No governance decisions yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

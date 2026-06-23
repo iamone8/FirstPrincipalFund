@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">Deployment Hardening</h4>
+    <p class="text-muted mb-0">Production configuration readiness evidence. No deployment is performed here.</p>
+  </div>
+  <div>
+    <a href="{% url 'deployment_hardening_reports' %}" class="btn btn-outline-primary btn-sm">Reports</a>
+    {% if can_manage %}<a href="{% url 'production_preflight_new' %}" class="btn btn-primary btn-sm">New Preflight</a>{% endif %}
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'production_preflight_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Latest Preflight</h6><h3>{% if latest_preflight %}{{ latest_preflight.get_status_display }}{% else %}Not run{% endif %}</h3><p class="text-muted mb-0">{% if latest_preflight %}{{ latest_preflight.check_reference }}{% else %}Create a preflight{% endif %}</p></div></a></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'production_preflight_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Critical Failures</h6><h3>{{ summary.failed_critical_items }}</h3><p class="text-muted mb-0">Failed: {{ summary.failed_items }}</p></div></a></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'deployment_hardening_settings' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Settings Status</h6><h3>{{ summary.production_settings.status|title }}</h3><p class="text-muted mb-0">Warnings: {{ summary.production_settings.warning_count }}</p></div></a></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'health_deep' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Healthcheck</h6><h3>{{ summary.health.status|title }}</h3><p class="text-muted mb-0">Database: {{ summary.health.database }}</p></div></a></div>
+</div>
+
+<div class="row">
+  <div class="col-lg-8 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between mb-2">
+          <h6 class="card-title mb-0">Recent Hardening Items</h6>
+          <a href="{% url 'production_preflight_list' %}" class="btn btn-outline-primary btn-sm">Preflights</a>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover">
+            <thead><tr><th>Reference</th><th>Category</th><th>Status</th><th>Severity</th><th>Title</th></tr></thead>
+            <tbody>
+              {% for item in latest_items %}
+                <tr><td>{{ item.item_reference }}</td><td>{{ item.get_category_display }}</td><td>{{ item.get_status_display }}</td><td>{{ item.get_severity_display }}</td><td>{{ item.title }}</td></tr>
+              {% empty %}
+                <tr><td colspan="5" class="text-muted">No preflight items exist yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <h6 class="card-title">Readiness Notes</h6>
+        <p class="mb-2">SMTP readiness: {{ summary.production_settings.status|title }}</p>
+        <p class="mb-2">Protected media: {% if latest_preflight %}{{ latest_preflight.get_protected_media_status_display }}{% else %}Not checked{% endif %}</p>
+        <p class="mb-2">Backup readiness: {% if latest_preflight %}{{ latest_preflight.get_backup_status_display }}{% else %}Not checked{% endif %}</p>
+        <p class="mb-0">This center records local readiness evidence only.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

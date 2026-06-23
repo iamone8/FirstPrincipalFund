@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h4 class="card-title mb-0">Monthly Close Reports</h4>
+      <div>
+        <a href="{% url 'monthly_close_reports' %}?report=valuations&format=csv" class="btn btn-outline-primary btn-sm">Valuations CSV</a>
+        <a href="{% url 'monthly_close_reports' %}?report=checklist&format=csv" class="btn btn-outline-primary btn-sm">Checklist CSV</a>
+        <a href="{% url 'monthly_close_reports' %}?report=snapshots&format=csv" class="btn btn-outline-primary btn-sm">Snapshots CSV</a>
+        <a href="{% url 'investment_reports' %}?report=snapshots&format=csv" class="btn btn-outline-primary btn-sm">Investment Snapshots CSV</a>
+        <a href="{% url 'monthly_close_reports' %}?report=nav&format=csv" class="btn btn-outline-primary btn-sm">NAV CSV</a>
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="table">
+        <thead><tr><th>Month</th><th>Status</th><th>Opening NAV</th><th>Investment Value</th><th>Closing NAV</th><th>Units</th><th>Unit Price</th></tr></thead>
+        <tbody>
+          {% for valuation in valuations %}
+            <tr>
+              <td><a href="{% url 'monthly_close_detail' valuation.pk %}">{{ valuation.year }}-{{ valuation.month|stringformat:"02d" }}</a></td>
+              <td>{{ valuation.get_close_status_display }}</td>
+              <td>{{ valuation.opening_nav }}</td>
+              <td>{{ valuation.investment_portfolio_value }}</td>
+              <td>{{ valuation.closing_nav }}</td>
+              <td>{{ valuation.closing_units }}</td>
+              <td>{{ valuation.closing_unit_price }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7" class="text-muted">No valuation rows.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

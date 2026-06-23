@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Month</h6><h3>{{ valuation.year }}-{{ valuation.month|stringformat:"02d" }}</h3></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Close Status</h6><h3>{{ valuation.get_close_status_display }}</h3></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Snapshots</h6><h3>{{ snapshot_count }}</h3></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Statements</h6><h3>{{ statements|length }}</h3></div></div></div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h4 class="card-title mb-0">Statements For {{ valuation.year }}-{{ valuation.month|stringformat:"02d" }}</h4>
+      <div>
+        <a href="{% url 'monthly_close_detail' valuation.pk %}" class="btn btn-outline-secondary btn-sm">Valuation</a>
+        {% if can_manage and valuation.close_status == "closed" %}
+          <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="generate"><button class="btn btn-primary btn-sm" type="submit">Generate</button></form>
+        {% endif %}
+        {% if can_publish and statements %}
+          <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="publish"><button class="btn btn-outline-success btn-sm" type="submit">Publish All</button></form>
+        {% endif %}
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead><tr><th>Member</th><th>Reference</th><th>Status</th><th>Version</th><th class="text-right">Value</th><th></th></tr></thead>
+        <tbody>
+          {% for statement in statements %}
+            <tr>
+              <td>{{ statement.member.user.email }}</td>
+              <td><a href="{% url 'statement_detail' statement.pk %}">{{ statement.statement_reference }}</a></td>
+              <td><span class="badge badge-light">{{ statement.get_status_display }}</span></td>
+              <td>{{ statement.statement_version }}</td>
+              <td class="text-right">{{ valuation.fund.base_currency.code }} {{ statement.closing_value }}</td>
+              <td class="text-right">
+                <a href="{% url 'statement_download' statement.pk %}" class="btn btn-outline-primary btn-sm">PDF</a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="text-muted">No statements generated for this valuation.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">Operations</h4>
+    <p class="text-muted mb-0">Backup, restore test, export, and deployment readiness controls.</p>
+  </div>
+  <div>
+    <a href="{% url 'backup_list' %}" class="btn btn-outline-primary btn-sm">Backups</a>
+    <a href="{% url 'export_list' %}" class="btn btn-outline-primary btn-sm">Exports</a>
+    <a href="{% url 'operations_status' %}" class="btn btn-outline-secondary btn-sm">Status</a>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card">
+    <a href="{% url 'backup_list' %}" class="card fpf-metric-card"><div class="card-body">
+      <h6 class="card-title">Database Backup</h6>
+      <h3 class="mb-2">{% if latest_database_backup %}{{ latest_database_backup.get_status_display }}{% else %}None{% endif %}</h3>
+      <p class="text-muted mb-0">{% if latest_database_backup %}{{ latest_database_backup.backup_reference }}{% else %}No database backup recorded.{% endif %}</p>
+    </div></a>
+  </div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card">
+    <a href="{% url 'backup_list' %}" class="card fpf-metric-card"><div class="card-body">
+      <h6 class="card-title">Media Backup</h6>
+      <h3 class="mb-2">{% if latest_media_backup %}{{ latest_media_backup.get_status_display }}{% else %}None{% endif %}</h3>
+      <p class="text-muted mb-0">{% if latest_media_backup %}{{ latest_media_backup.backup_reference }}{% else %}No media backup recorded.{% endif %}</p>
+    </div></a>
+  </div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card">
+    <a href="{% url 'backup_list' %}" class="card fpf-metric-card"><div class="card-body">
+      <h6 class="card-title">Full Backup</h6>
+      <h3 class="mb-2">{% if latest_full_backup %}{{ latest_full_backup.get_status_display }}{% else %}None{% endif %}</h3>
+      <p class="text-muted mb-0">{% if latest_full_backup %}{{ latest_full_backup.backup_reference }}{% else %}No full backup recorded.{% endif %}</p>
+    </div></a>
+  </div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card">
+    <a href="{% url 'operations_status' %}" class="card fpf-metric-card"><div class="card-body">
+      <h6 class="card-title">Backup Age</h6>
+      <h3 class="mb-2">{% if backup_age_hours != None %}{{ backup_age_hours|floatformat:1 }}h{% else %}Unknown{% endif %}</h3>
+      <p class="{% if backup_age_warning %}text-danger{% else %}text-muted{% endif %} mb-0">{% if backup_age_warning %}Backup may need attention.{% else %}Within configured threshold.{% endif %}</p>
+    </div></a>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h6 class="card-title">Verification</h6>
+      <p><strong>Last verified:</strong> {% if latest_verified_backup %}<a href="{% url 'backup_detail' latest_verified_backup.pk %}">{{ latest_verified_backup.backup_reference }}</a>{% else %}None{% endif %}</p>
+      <p><strong>Restore test:</strong> {% if latest_restore_test %}<a href="{% url 'restore_test_detail' latest_restore_test.pk %}">{{ latest_restore_test.test_reference }}</a> - {{ latest_restore_test.get_status_display }}{% else %}None{% endif %}</p>
+      <p><strong>Failed backups:</strong> {{ failed_backup_count }}</p>
+      <a href="{% url 'restore_test_list' %}" class="btn btn-outline-primary btn-sm">Restore Tests</a>
+    </div></div>
+  </div>
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h6 class="card-title">Storage</h6>
+      <p class="mb-1"><strong>Backup root:</strong> {{ backup_root }}</p>
+      <p class="mb-1"><strong>Export root:</strong> {{ export_root }}</p>
+      <p class="mb-3"><strong>Media root:</strong> {{ media_root }}</p>
+      <p><strong>Exports:</strong> {{ export_count }}</p>
+      <a href="{% url 'backup_policy' %}" class="btn btn-outline-secondary btn-sm">Backup Policy</a>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

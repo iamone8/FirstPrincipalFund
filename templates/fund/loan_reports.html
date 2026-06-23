@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card"><div class="card-body">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="card-title mb-0">Loan Reports</h4>
+    <a href="{% url 'loan_dashboard' %}" class="btn btn-outline-secondary btn-sm">Back</a>
+  </div>
+  <div class="row">
+    {% for report in reports %}
+      <div class="col-md-4 mb-3">
+        <a class="btn btn-outline-primary btn-block" href="{% url 'loan_reports' %}?report={{ report }}&format=csv">{{ report|title }} CSV</a>
+      </div>
+    {% endfor %}
+  </div>
+  <p class="text-muted mb-0">Reports are generated from internal loan records only. They do not make lending decisions or send payments.</p>
+</div></div>
+{% endblock %}

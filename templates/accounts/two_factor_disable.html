@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <h4 class="card-title">Disable Two-Factor Authentication</h4>
+        <p class="text-muted">Enter a current authenticator code to disable 2FA for your account.</p>
+        <form method="post">
+          {% csrf_token %}
+          <div class="form-group">
+            <label for="{{ form.code.id_for_label }}">Authentication code</label>
+            {{ form.code }}
+            {% for error in form.code.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+          </div>
+          <button type="submit" class="btn btn-danger">Disable 2FA</button>
+          <a href="{% url 'security_2fa' %}" class="btn btn-light">Cancel</a>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

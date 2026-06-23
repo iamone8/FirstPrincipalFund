@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h4 class="card-title mb-0">Bank Accounts</h4>
+      {% if can_manage %}<a href="{% url 'bank_account_create' %}" class="btn btn-primary">New Account</a>{% endif %}
+    </div>
+    <div class="table-responsive">
+      <table class="table">
+        <thead><tr><th>Name</th><th>Bank</th><th>Type</th><th>Masked Account</th><th>Currency</th><th>Balance</th><th>Active</th></tr></thead>
+        <tbody>
+          {% for account in accounts %}
+            <tr>
+              <td><a href="{% url 'bank_account_detail' account.pk %}">{{ account.account_name }}</a></td>
+              <td>{{ account.bank_name }}</td>
+              <td>{{ account.get_account_type_display }}</td>
+              <td>{{ account.account_number_masked }}</td>
+              <td>{{ account.currency.code }}</td>
+              <td>{{ account.current_balance }}</td>
+              <td>{{ account.is_active|yesno:"Yes,No" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7" class="text-muted">No bank accounts yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

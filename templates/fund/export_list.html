@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">Data Exports</h4>
+    <p class="text-muted mb-0">Protected operational exports for admin, audit, and finance review.</p>
+  </div>
+  {% if can_create %}<a href="{% url 'export_new' %}" class="btn btn-primary btn-sm">Create Export</a>{% endif %}
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead><tr><th>Reference</th><th>Type</th><th>Status</th><th>Size</th><th>Exported</th></tr></thead>
+        <tbody>
+          {% for export in exports %}
+            <tr>
+              <td><a href="{% url 'export_detail' export.pk %}">{{ export.export_reference }}</a></td>
+              <td>{{ export.get_export_type_display }}</td>
+              <td><span class="badge badge-light">{{ export.get_status_display }}</span></td>
+              <td>{% if export.file_size_bytes %}{{ export.file_size_bytes }} bytes{% else %}-{% endif %}</td>
+              <td>{{ export.exported_at|default:"-" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="text-muted">No data exports recorded yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

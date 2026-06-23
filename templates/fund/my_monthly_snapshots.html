@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <h4 class="card-title">My Monthly Snapshots</h4>
+    <div class="table-responsive">
+      <table class="table">
+        <thead><tr><th>Month</th><th>Closing Units</th><th>Unit Price</th><th>Closing Value</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for snapshot in snapshots %}
+            <tr>
+              <td><a href="{% url 'member_snapshot_detail' snapshot.pk %}">{{ snapshot.year }}-{{ snapshot.month|stringformat:"02d" }}</a></td>
+              <td>{{ snapshot.closing_units }}</td>
+              <td>{{ snapshot.unit_price }}</td>
+              <td>{{ snapshot.closing_value }}</td>
+              <td>{{ snapshot.contribution_status_summary }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="text-muted">No closed monthly snapshots yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

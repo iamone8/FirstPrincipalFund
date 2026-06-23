@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+  <div class="col-lg-7 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <h4 class="card-title">Link Existing Ledger Contribution</h4>
+        <p class="text-muted">Only posted contribution transactions for this member and fund are available.</p>
+        <form method="post">
+          {% csrf_token %}
+          <div class="form-group">
+            <label for="{{ form.ledger_transaction.id_for_label }}">Ledger transaction</label>
+            {{ form.ledger_transaction }}
+            {% for error in form.ledger_transaction.errors %}<small class="text-danger d-block">{{ error }}</small>{% endfor %}
+          </div>
+          <button type="submit" class="btn btn-primary">Link</button>
+          <a href="{% url 'contribution_schedule_detail' schedule.pk %}" class="btn btn-outline-secondary">Cancel</a>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

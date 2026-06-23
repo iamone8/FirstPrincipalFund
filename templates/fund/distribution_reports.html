@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">Distribution Reports</h4>
+    <p class="text-muted mb-0">CSV registers for declarations, entitlements, evidence, payments, governance, and timeline.</p>
+  </div>
+  <a href="?report={{ selected_report }}&format=csv" class="btn btn-primary btn-sm">Download CSV</a>
+</div>
+
+<div class="card mb-4"><div class="card-body">
+  {% for report in reports %}
+    <a href="?report={{ report }}" class="btn btn-sm {% if selected_report == report %}btn-primary{% else %}btn-outline-primary{% endif %} mb-2">{{ report|title }}</a>
+  {% endfor %}
+</div></div>
+
+<div class="card"><div class="card-body">
+  <h4 class="card-title">Reconciliation Issues</h4>
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead><tr><th>Declaration</th><th>Entitlement</th><th>Issue</th><th>Details</th></tr></thead>
+      <tbody>
+        {% for issue in issues %}
+          <tr><td>{{ issue.declaration }}</td><td>{{ issue.entitlement|default:"-" }}</td><td>{{ issue.issue }}</td><td>{{ issue.total|default:"" }}</td></tr>
+        {% empty %}
+          <tr><td colspan="4" class="text-muted">No distribution reconciliation issues detected.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div></div>
+{% endblock %}

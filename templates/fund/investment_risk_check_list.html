@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <h4 class="mb-3 mb-md-0">Investment Risk Checks</h4>
+  <a href="{% url 'investment_risk_review_new' %}" class="btn btn-primary btn-sm">Run review</a>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead><tr><th>Reference</th><th>Type</th><th>Severity</th><th>Status</th><th>Asset</th><th>Detected</th></tr></thead>
+        <tbody>
+          {% for check in checks %}
+            <tr>
+              <td><a href="{% url 'investment_risk_check_detail' check.pk %}">{{ check.check_reference }}</a></td>
+              <td>{{ check.get_check_type_display }}</td>
+              <td><span class="badge badge-light">{{ check.get_severity_display }}</span></td>
+              <td><span class="badge badge-light">{{ check.get_status_display }}</span></td>
+              <td>{% if check.asset %}{{ check.asset.name }}{% else %}<span class="text-muted">Fund-level</span>{% endif %}</td>
+              <td>{{ check.detected_at }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="text-muted">No checks found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card"><div class="card-body">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div><h4 class="card-title mb-1">Integrity Policy</h4><p class="text-muted mb-0">{{ policy.fund|default:"Global" }}</p></div>
+    <a href="{% url 'integrity_dashboard' %}" class="btn btn-outline-secondary btn-sm">Dashboard</a>
+  </div>
+  <form method="post">{% csrf_token %}
+    {{ form.as_p }}
+    <button class="btn btn-primary">Save Policy</button>
+  </form>
+</div></div>
+{% endblock %}

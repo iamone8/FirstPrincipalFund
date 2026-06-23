@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">{{ test_case.title }}</h4>
+    <p class="text-muted mb-0">{{ test_case.test_reference }} - {{ test_case.acceptance_pack.title }}</p>
+  </div>
+  {% if can_manage %}
+    <div>
+      <a href="{% url 'acceptance_case_pass' test_case.pk %}" class="btn btn-outline-success btn-sm">Pass</a>
+      <a href="{% url 'acceptance_case_fail' test_case.pk %}" class="btn btn-outline-danger btn-sm">Fail</a>
+      <a href="{% url 'acceptance_case_block' test_case.pk %}" class="btn btn-outline-warning btn-sm">Block</a>
+      <a href="{% url 'acceptance_case_skip' test_case.pk %}" class="btn btn-outline-secondary btn-sm">Skip</a>
+      <a href="{% url 'acceptance_evidence_upload' test_case.pk %}" class="btn btn-primary btn-sm">Upload Evidence</a>
+    </div>
+  {% endif %}
+</div>
+
+<div class="card mb-4"><div class="card-body">
+  <dl class="row mb-0">
+    <dt class="col-sm-3">Status</dt><dd class="col-sm-9">{{ test_case.get_status_display }}</dd>
+    <dt class="col-sm-3">Severity</dt><dd class="col-sm-9">{{ test_case.get_severity_display }}</dd>
+    <dt class="col-sm-3">Role</dt><dd class="col-sm-9">{{ test_case.role_required }}</dd>
+    <dt class="col-sm-3">Route</dt><dd class="col-sm-9">{{ test_case.route_path|default:"-" }}</dd>
+    <dt class="col-sm-3">Command</dt><dd class="col-sm-9">{{ test_case.command|default:"-" }}</dd>
+    <dt class="col-sm-3">Expected</dt><dd class="col-sm-9">{{ test_case.expected_result }}</dd>
+    <dt class="col-sm-3">Notes</dt><dd class="col-sm-9">{{ test_case.failure_notes|default:"-" }}</dd>
+  </dl>
+</div></div>
+
+<div class="row">
+  <div class="col-lg-6 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Evidence</h6>
+    <ul class="list-group">
+      {% for evidence in evidence_items %}
+        <li class="list-group-item">
+          {{ evidence.evidence_reference }} - {{ evidence.get_verification_status_display }}
+          {% if evidence.file %}<a href="{% url 'acceptance_evidence_download' evidence.pk %}" class="btn btn-outline-primary btn-xs float-right">Download</a>{% endif %}
+          {% if can_manage %}<a href="{% url 'acceptance_evidence_verify' evidence.pk %}" class="btn btn-outline-success btn-xs float-right mr-1">Verify</a><a href="{% url 'acceptance_evidence_reject' evidence.pk %}" class="btn btn-outline-danger btn-xs float-right mr-1">Reject</a>{% endif %}
+        </li>
+      {% empty %}<li class="list-group-item text-muted">No evidence uploaded.</li>{% endfor %}
+    </ul>
+  </div></div></div>
+  <div class="col-lg-6 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Timeline</h6>
+    <ul class="list-group">
+      {% for decision in decisions %}<li class="list-group-item">{{ decision.created_at }} - {{ decision.get_decision_type_display }}</li>{% empty %}<li class="list-group-item text-muted">No decisions recorded.</li>{% endfor %}
+    </ul>
+  </div></div></div>
+</div>
+{% endblock %}

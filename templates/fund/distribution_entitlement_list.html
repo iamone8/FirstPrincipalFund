@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">Entitlements</h4>
+    <p class="text-muted mb-0">{{ declaration.declaration_reference }} | {{ declaration.title }}</p>
+  </div>
+  <a href="{% url 'distribution_declaration_detail' declaration.pk %}" class="btn btn-light btn-sm">Back</a>
+</div>
+
+<div class="card"><div class="card-body">
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead><tr><th>Reference</th><th>Member</th><th>Status</th><th>Payment</th><th class="text-right">Gross</th><th class="text-right">Adjustment</th><th class="text-right">Net</th><th class="text-right">Paid</th><th></th></tr></thead>
+      <tbody>
+        {% for entitlement in entitlements %}
+          <tr>
+            <td><a href="{% url 'distribution_entitlement_detail' entitlement.pk %}">{{ entitlement.entitlement_reference }}</a></td>
+            <td>{{ entitlement.member.user.email }}</td>
+            <td>{{ entitlement.get_status_display }}</td>
+            <td>{{ entitlement.get_payment_status_display }}</td>
+            <td class="text-right">{{ entitlement.currency.code }} {{ entitlement.gross_amount }}</td>
+            <td class="text-right">{{ entitlement.currency.code }} {{ entitlement.adjustment_amount }}</td>
+            <td class="text-right">{{ entitlement.currency.code }} {{ entitlement.net_amount }}</td>
+            <td class="text-right">{{ entitlement.currency.code }} {{ entitlement.paid_amount }}</td>
+            <td>
+              {% if can_adjust %}<a href="{% url 'distribution_entitlement_adjust' entitlement.pk %}" class="btn btn-outline-primary btn-xs">Adjust</a>{% endif %}
+              {% if can_mark_paid %}<a href="{% url 'distribution_entitlement_mark_paid' entitlement.pk %}" class="btn btn-outline-success btn-xs">Mark paid</a>{% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="9" class="text-muted">No entitlements.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div></div>
+{% endblock %}

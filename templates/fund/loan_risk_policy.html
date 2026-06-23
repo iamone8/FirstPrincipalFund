@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card"><div class="card-body">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div><h4 class="card-title mb-1">Loan Risk Policy</h4><p class="text-muted mb-0">{{ fund.name }}</p></div>
+    <a href="{% url 'loan_risk_dashboard' %}" class="btn btn-outline-secondary btn-sm">Back</a>
+  </div>
+  <form method="post">{% csrf_token %}
+    <fieldset {% if not can_edit %}disabled{% endif %}>
+      {{ form.as_p }}
+    </fieldset>
+    {% if can_edit %}<button class="btn btn-primary">Save Policy</button>{% endif %}
+  </form>
+</div></div>
+{% endblock %}

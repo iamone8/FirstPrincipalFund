@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+  <div class="col-lg-7 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <h4 class="card-title">Create Data Export</h4>
+        <form method="post">
+          {% csrf_token %}
+          <div class="form-group"><label>{{ form.export_type.label }}</label>{{ form.export_type }}{% for error in form.export_type.errors %}<small class="text-danger d-block">{{ error }}</small>{% endfor %}</div>
+          <div class="form-group"><label>{{ form.notes.label }}</label>{{ form.notes }}{% for error in form.notes.errors %}<small class="text-danger d-block">{{ error }}</small>{% endfor %}</div>
+          <button type="submit" class="btn btn-primary">Create</button>
+          <a href="{% url 'export_list' %}" class="btn btn-outline-secondary">Cancel</a>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

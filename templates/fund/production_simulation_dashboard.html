@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">Production Simulation</h4>
+    <p class="text-muted mb-0">Local production simulation, evidence archive, and pilot sign-off records.</p>
+  </div>
+  <div>
+    <a href="{% url 'production_simulation_reports' %}" class="btn btn-outline-primary btn-sm">Reports</a>
+    {% if can_manage %}<a href="{% url 'production_simulation_run_new' %}" class="btn btn-primary btn-sm">New Run</a>{% endif %}
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'production_simulation_run_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Runs</h6><h3>{{ summary.run_count }}</h3><p class="text-muted mb-0">{% if summary.latest_run %}{{ summary.latest_run.get_status_display }}{% else %}Not run{% endif %}</p></div></a></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'production_simulation_check_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Failed Checks</h6><h3>{{ summary.failed_check_count }}</h3><p class="text-muted mb-0">Warnings: {{ summary.warning_check_count }}</p></div></a></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'pilot_signoff_pack_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Sign-Off Packs</h6><h3>{{ summary.signoff_pack_count }}</h3><p class="text-muted mb-0">Unsigned: {{ summary.unsigned_pack_count }}</p></div></a></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'go_no_go_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Go/No-Go</h6><h3>{% if summary.latest_go_no_go %}{{ summary.latest_go_no_go.get_status_display }}{% else %}Not recorded{% endif %}</h3><p class="text-muted mb-0">{% if gate %}{{ gate.recommendation|title }}{% else %}No gate run{% endif %}</p></div></a></div>
+</div>
+
+<div class="row">
+  <div class="col-lg-7 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between mb-2">
+          <h6 class="card-title mb-0">Latest Simulation</h6>
+          <a href="{% url 'production_simulation_run_list' %}" class="btn btn-outline-primary btn-sm">Runs</a>
+        </div>
+        {% if latest_run %}
+          <p class="mb-1"><a href="{% url 'production_simulation_run_detail' latest_run.pk %}">{{ latest_run.run_reference }}</a> - {{ latest_run.title }}</p>
+          <p class="text-muted">{{ latest_run.overall_summary|default:"No summary yet." }}</p>
+          <div class="table-responsive">
+            <table class="table table-hover">
+              <thead><tr><th>Reference</th><th>Category</th><th>Status</th><th>Severity</th></tr></thead>
+              <tbody>
+                {% for check in latest_run.checks.all|slice:":8" %}
+                  <tr><td><a href="{% url 'production_simulation_check_detail' check.pk %}">{{ check.check_reference }}</a></td><td>{{ check.get_category_display }}</td><td>{{ check.get_status_display }}</td><td>{{ check.get_severity_display }}</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="text-muted mb-0">No production simulation runs exist yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <h6 class="card-title">Evidence & Gate</h6>
+        <p class="mb-2">Latest route matrix: {% if latest_route %}{{ latest_route.get_status_display }}{% else %}Not run{% endif %}</p>
+        <p class="mb-2">Latest integrity run: {% if latest_integrity %}{{ latest_integrity.get_status_display }}{% else %}Not run{% endif %}</p>
+        <p class="mb-2">Latest backup: {% if latest_backup %}{{ latest_backup.get_status_display }}{% else %}Not available{% endif %}</p>
+        <p class="mb-2">Latest restore test: {% if latest_restore %}{{ latest_restore.get_status_display }}{% else %}Not available{% endif %}</p>
+        <p class="mb-2">Production preflight: {% if latest_production_preflight %}<a href="{% url 'production_preflight_detail' latest_production_preflight.pk %}">{{ latest_production_preflight.get_status_display }}</a>{% else %}Not run{% endif %}</p>
+        <p class="mb-0">Ledger transaction count: {{ ledger_transaction_count }}</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">Year-End Checklist</h4>
+    <p class="text-muted mb-0">{{ period.title }} - {{ checklist.get_status_display }}</p>
+  </div>
+  <div>
+    <form method="post" action="{% url 'reporting_checklist_refresh' period.pk %}" class="d-inline">{% csrf_token %}<button type="submit" class="btn btn-outline-primary btn-sm">Refresh</button></form>
+    {% if can_manage %}<a href="{% url 'reporting_checklist_complete' period.pk %}" class="btn btn-outline-secondary btn-sm">Complete</a>{% endif %}
+  </div>
+</div>
+
+<div class="card"><div class="card-body">
+  <div class="table-responsive">
+    <table class="table table-sm">
+      <thead><tr><th>Check</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>Contributions reviewed</td><td>{{ checklist.contributions_reviewed|yesno:"Passed,Open" }}</td></tr>
+        <tr><td>Withdrawals reviewed</td><td>{{ checklist.withdrawals_reviewed|yesno:"Passed,Open" }}</td></tr>
+        <tr><td>Distributions reviewed</td><td>{{ checklist.distributions_reviewed|yesno:"Passed,Open" }}</td></tr>
+        <tr><td>Loans reviewed</td><td>{{ checklist.loans_reviewed|yesno:"Passed,Open" }}</td></tr>
+        <tr><td>Investments reviewed</td><td>{{ checklist.investments_reviewed|yesno:"Passed,Open" }}</td></tr>
+        <tr><td>Bank reconciliations reviewed</td><td>{{ checklist.bank_reconciliations_reviewed|yesno:"Passed,Open" }}</td></tr>
+        <tr><td>Monthly closes completed</td><td>{{ checklist.monthly_closes_completed|yesno:"Passed,Open" }}</td></tr>
+        <tr><td>Statements published</td><td>{{ checklist.statements_published|yesno:"Passed,Open" }}</td></tr>
+        <tr><td>Governance documents current</td><td>{{ checklist.governance_documents_current|yesno:"Passed,Open" }}</td></tr>
+        <tr><td>Audit logs exported</td><td>{{ checklist.audit_logs_exported|yesno:"Passed,Open" }}</td></tr>
+        <tr><td>Backups verified</td><td>{{ checklist.backups_verified|yesno:"Passed,Open" }}</td></tr>
+        <tr><td>Member summaries prepared</td><td>{{ checklist.member_summaries_prepared|yesno:"Passed,Open" }}</td></tr>
+        <tr><td>Accountant pack generated</td><td>{{ checklist.accountant_pack_generated|yesno:"Passed,Open" }}</td></tr>
+        <tr><td>Auditor pack generated</td><td>{{ checklist.auditor_pack_generated|yesno:"Passed,Open" }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+  {% if checklist.open_issues_summary %}<hr><h6>Open Issues</h6><p class="text-muted">{{ checklist.open_issues_summary|linebreaksbr }}</p>{% endif %}
+</div></div>
+{% endblock %}

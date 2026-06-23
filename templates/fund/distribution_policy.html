@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card"><div class="card-body">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="card-title mb-0">Distribution Policy</h4>
+    <a href="{% url 'distribution_dashboard' %}" class="btn btn-light btn-sm">Back</a>
+  </div>
+  <div class="alert alert-info">This policy records member distribution/profit allocation controls only. It does not provide tax or legal advice and does not determine whether a payment is legally a dividend.</div>
+  <form method="post">
+    {% csrf_token %}
+    <fieldset {% if not can_edit %}disabled{% endif %}>
+      {{ form.as_p }}
+    </fieldset>
+    {% if can_edit %}<button type="submit" class="btn btn-primary">Save Policy</button>{% endif %}
+  </form>
+</div></div>
+{% endblock %}

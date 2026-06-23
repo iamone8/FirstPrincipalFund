@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card"><div class="card-body">
+  <h4 class="card-title">Remediation Reports</h4>
+  <form method="get" novalidate>
+    {{ form.as_p }}
+    <button type="submit" name="download" value="1" class="btn btn-primary">Download CSV</button>
+    <a href="{% url 'remediation_dashboard' %}" class="btn btn-outline-secondary">Dashboard</a>
+  </form>
+</div></div>
+{% endblock %}

@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">Reporting</h4>
+    <p class="text-muted mb-0">Tax-supporting source-data packs, annual summaries, and year-end checklist controls.</p>
+  </div>
+  <div>
+    <a href="{% url 'reporting_period_list' %}" class="btn btn-outline-primary btn-sm">Periods</a>
+    <a href="{% url 'reporting_export_pack_list' %}" class="btn btn-outline-primary btn-sm">Export Packs</a>
+    <a href="{% url 'member_annual_summary_list' %}" class="btn btn-outline-secondary btn-sm">Summaries</a>
+    {% if can_manage %}<a href="{% url 'reporting_policy' %}" class="btn btn-outline-secondary btn-sm">Policy</a>{% endif %}
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Periods</h6>
+    <h3 class="mb-2">{{ period_count }}</h3>
+    <p class="text-muted mb-0">Reporting windows prepared for {{ fund.name }}.</p>
+  </div></div></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Completed Packs</h6>
+    <h3 class="mb-2">{{ completed_pack_count }}</h3>
+    <p class="text-muted mb-0">Protected ZIP packs generated.</p>
+  </div></div></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Member Summaries</h6>
+    <h3 class="mb-2">{{ summary_count }}</h3>
+    <p class="text-muted mb-0">Information-only annual summaries.</p>
+  </div></div></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Open Checklists</h6>
+    <h3 class="mb-2">{{ open_checklist_count }}</h3>
+    <p class="text-muted mb-0">Year-end checks not yet completed.</p>
+  </div></div></div>
+</div>
+
+<div class="row">
+  <div class="col-lg-6 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h6 class="card-title mb-0">Recent Periods</h6>
+      {% if can_manage %}<a href="{% url 'reporting_period_new' %}" class="btn btn-primary btn-sm">New Period</a>{% endif %}
+    </div>
+    <div class="table-responsive">
+      <table class="table table-sm">
+        <thead><tr><th>Period</th><th>Dates</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for period in periods %}
+          <tr>
+            <td><a href="{% url 'reporting_period_detail' period.pk %}">{{ period.title }}</a></td>
+            <td>{{ period.start_date }} to {{ period.end_date }}</td>
+            <td>{{ period.get_status_display }}</td>
+          </tr>
+          {% empty %}<tr><td colspan="3" class="text-muted">No reporting periods yet.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div></div></div>
+  <div class="col-lg-6 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Recent Export Packs</h6>
+    <div class="table-responsive">
+      <table class="table table-sm">
+        <thead><tr><th>Reference</th><th>Type</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for pack in packs %}
+          <tr>
+            <td><a href="{% url 'reporting_export_pack_detail' pack.pk %}">{{ pack.pack_reference }}</a></td>
+            <td>{{ pack.get_pack_type_display }}</td>
+            <td>{{ pack.get_status_display }}</td>
+          </tr>
+          {% empty %}<tr><td colspan="3" class="text-muted">No export packs yet.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div></div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">Member Statements</h4>
+    <p class="text-muted mb-0">Generated from closed monthly valuations and locked member snapshots.</p>
+  </div>
+  <div>
+    {% if latest_closed_valuation %}
+      <a href="{% url 'statement_month' latest_closed_valuation.pk %}" class="btn btn-outline-primary btn-sm">Latest closed month</a>
+    {% endif %}
+    {% if can_manage %}
+      <a href="{% url 'statement_generate' %}" class="btn btn-primary btn-sm">Generate</a>
+    {% endif %}
+    <a href="{% url 'statement_reports' %}" class="btn btn-outline-secondary btn-sm">Reports</a>
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <form method="get" class="row">
+      <div class="col-md-2 mb-2">{{ filter_form.year.label_tag }}{{ filter_form.year }}</div>
+      <div class="col-md-2 mb-2">{{ filter_form.month.label_tag }}{{ filter_form.month }}</div>
+      <div class="col-md-3 mb-2">{{ filter_form.member.label_tag }}{{ filter_form.member }}</div>
+      <div class="col-md-3 mb-2">{{ filter_form.status.label_tag }}{{ filter_form.status }}</div>
+      <div class="col-md-2 mb-2 d-flex align-items-end"><button class="btn btn-outline-primary btn-block" type="submit">Filter</button></div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead>
+          <tr>
+            <th>Reference</th>
+            <th>Member</th>
+            <th>Month</th>
+            <th>Status</th>
+            <th>Version</th>
+            <th class="text-right">Closing Value</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for statement in statements %}
+            <tr>
+              <td><a href="{% url 'statement_detail' statement.pk %}">{{ statement.statement_reference }}</a></td>
+              <td>{{ statement.member.user.email }}</td>
+              <td>{{ statement.year }}-{{ statement.month|stringformat:"02d" }}</td>
+              <td><span class="badge badge-light">{{ statement.get_status_display }}</span></td>
+              <td>{{ statement.statement_version }}</td>
+              <td class="text-right">{{ statement.fund.base_currency.code }} {{ statement.closing_value }}</td>
+              <td class="text-right">
+                {% if statement.pdf_file %}
+                  <a href="{% url 'statement_download' statement.pk %}" class="btn btn-outline-primary btn-sm">PDF</a>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7" class="text-muted">No statements generated yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

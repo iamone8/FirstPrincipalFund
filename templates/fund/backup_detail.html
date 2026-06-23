@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">{{ backup.backup_reference }}</h4>
+    <p class="text-muted mb-0">{{ backup.get_backup_type_display }} backup - {{ backup.get_status_display }}</p>
+  </div>
+  <div>
+    {% if can_download %}<a href="{% url 'backup_download' backup.pk %}" class="btn btn-outline-secondary btn-sm">Download</a>{% endif %}
+    {% if can_manage %}
+      <a href="{% url 'backup_verify' backup.pk %}" class="btn btn-outline-primary btn-sm">Verify</a>
+      <a href="{% url 'backup_restore_test' backup.pk %}" class="btn btn-primary btn-sm">Restore Test</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-7 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h6 class="card-title">Backup Details</h6>
+      <p><strong>File:</strong> {{ backup.filename }}</p>
+      <p><strong>Storage:</strong> {{ backup.storage_location }}</p>
+      <p><strong>Size:</strong> {% if backup.file_size_bytes %}{{ backup.file_size_bytes }} bytes{% else %}-{% endif %}</p>
+      <p><strong>Checksum:</strong> {{ backup.checksum_sha256|default:"-" }}</p>
+      <p><strong>Created by:</strong> {{ backup.created_by|default:"system" }}</p>
+      <p><strong>Created:</strong> {{ backup.created_at }}</p>
+      <p><strong>Completed:</strong> {{ backup.completed_at|default:"-" }}</p>
+      <p><strong>Verified:</strong> {{ backup.verified_at|default:"-" }}</p>
+      {% if backup.error_message %}<p class="text-danger"><strong>Error:</strong> {{ backup.error_message }}</p>{% endif %}
+      {% if backup.notes %}<p><strong>Notes:</strong> {{ backup.notes }}</p>{% endif %}
+    </div></div>
+  </div>
+  <div class="col-lg-5 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h6 class="card-title">Restore Tests</h6>
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <tbody>
+            {% for restore_test in restore_tests %}
+              <tr><td><a href="{% url 'restore_test_detail' restore_test.pk %}">{{ restore_test.test_reference }}</a></td><td>{{ restore_test.get_status_display }}</td></tr>
+            {% empty %}
+              <tr><td class="text-muted">No restore tests recorded.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

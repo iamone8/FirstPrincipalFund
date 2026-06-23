@@ -1,0 +1,64 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="ie=edge">
+  <title>Accept Invitation | First Principal Fund</title>
+  <link rel="stylesheet" href="{% static 'nobleui/vendors/core/core.css' %}">
+  <link rel="stylesheet" href="{% static 'nobleui/fonts/feather-font/css/iconfont.css' %}">
+  <link rel="stylesheet" href="{% static 'nobleui/vendors/flag-icon-css/css/flag-icon.min.css' %}">
+  <link rel="stylesheet" href="{% static 'nobleui/css/demo_1/style.css' %}">
+  <link rel="stylesheet" href="{% static 'fund/css/app.css' %}">
+  <link rel="shortcut icon" href="{% static 'nobleui/images/favicon.png' %}">
+</head>
+<body>
+  <div class="main-wrapper">
+    <div class="page-wrapper full-page">
+      <div class="page-content d-flex align-items-center justify-content-center">
+        <div class="row w-100 mx-0 auth-page">
+          <div class="col-lg-8 col-xl-7 mx-auto">
+            <div class="card">
+              <div class="card-body px-4 py-5">
+                <a href="{% url 'login' %}" class="noble-ui-logo d-block mb-2">FP<span>Fund</span></a>
+                <h4 class="mb-3">First Principal Fund Invitation</h4>
+                {% if messages %}
+                  {% for message in messages %}
+                    <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+                  {% endfor %}
+                {% endif %}
+                {% if invalid_message %}
+                  <div class="alert alert-warning">{{ invalid_message }}</div>
+                {% else %}
+                  <p class="text-muted">Invitation for {{ invitation.full_name }} at {{ invitation.email }}</p>
+                  {% if policy.onboarding_terms_text %}<div class="alert alert-light">{{ policy.onboarding_terms_text|linebreaksbr }}</div>{% endif %}
+                  <form method="post">
+                    {% csrf_token %}
+                    <div class="row">
+                      {% for field in form %}
+                        <div class="col-md-6">
+                          <div class="form-group">
+                            <label>{{ field.label }}</label>
+                            {{ field }}
+                            {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                          </div>
+                        </div>
+                      {% endfor %}
+                    </div>
+                    <button type="submit" class="btn btn-primary">Create Application</button>
+                    <a href="{% url 'login' %}" class="btn btn-light">Login</a>
+                  </form>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="{% static 'nobleui/vendors/core/core.js' %}"></script>
+  <script src="{% static 'nobleui/vendors/feather-icons/feather.min.js' %}"></script>
+  <script src="{% static 'nobleui/js/template.js' %}"></script>
+</body>
+</html>

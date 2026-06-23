@@ -1,0 +1,46 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Two-Factor Login | First Principal Fund</title>
+  <link rel="stylesheet" href="{% static 'nobleui/vendors/core/core.css' %}">
+  <link rel="stylesheet" href="{% static 'nobleui/fonts/feather-font/css/iconfont.css' %}">
+  <link rel="stylesheet" href="{% static 'nobleui/css/demo_1/style.css' %}">
+  <link rel="stylesheet" href="{% static 'fund/css/app.css' %}">
+  <link rel="icon" type="image/png" sizes="512x512" href="{% static 'images/brand/favicon-512.png' %}">
+</head>
+<body>
+  <div class="main-wrapper">
+    <div class="page-wrapper full-page">
+      <div class="page-content d-flex align-items-center justify-content-center">
+        <div class="row w-100 mx-0 auth-page">
+          <div class="col-md-6 mx-auto">
+            <div class="card">
+              <div class="card-body p-5">
+                <a href="{% url 'login' %}" class="noble-ui-logo fpf-auth-brand d-flex align-items-center mb-2">
+                  <img src="{% static 'images/brand/fpf_logo.png' %}" alt="First Principal Fund" class="fpf-auth-logo">
+                  <span class="ml-2">First Principal Fund</span>
+                </a>
+                <h5 class="text-muted font-weight-normal mb-4">Enter the code from your authenticator app.</h5>
+                {% for message in messages %}<div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>{% endfor %}
+                <form method="post">
+                  {% csrf_token %}
+                  <div class="form-group">
+                    <label for="{{ form.code.id_for_label }}">Authentication code</label>
+                    {{ form.code }}
+                  </div>
+                  <button type="submit" class="btn btn-primary text-white">Verify</button>
+                  <a href="{% url 'login' %}" class="btn btn-light">Cancel</a>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="{% static 'nobleui/vendors/core/core.js' %}"></script>
+</body>
+</html>

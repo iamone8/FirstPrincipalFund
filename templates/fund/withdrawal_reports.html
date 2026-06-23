@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">Withdrawal Reports</h4>
+    <p class="text-muted mb-0">CSV exports for requests, pending items, approvals, decisions, and estimate basis.</p>
+  </div>
+  <div>
+    <a href="?report=requests" class="btn btn-outline-primary btn-sm">Requests</a>
+    <a href="?report=pending" class="btn btn-outline-primary btn-sm">Pending</a>
+    <a href="?report=approved" class="btn btn-outline-primary btn-sm">Approved</a>
+    <a href="?report=decisions" class="btn btn-outline-primary btn-sm">Decisions</a>
+    <a href="?report=basis" class="btn btn-outline-primary btn-sm">Basis</a>
+    <a href="?report={{ report }}&format=csv" class="btn btn-primary btn-sm">Download CSV</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <h4 class="card-title">{{ report|title }} Report</h4>
+    {% if report == "decisions" %}
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead><tr><th>Request</th><th>Decision</th><th>Actor</th><th>From</th><th>To</th><th>Date</th></tr></thead>
+          <tbody>
+            {% for decision in decisions %}
+              <tr>
+                <td><a href="{% url 'withdrawal_detail' decision.withdrawal_request.pk %}">{{ decision.withdrawal_request.request_reference }}</a></td>
+                <td>{{ decision.get_decision_type_display }}</td>
+                <td>{{ decision.actor.email|default:"System" }}</td>
+                <td>{{ decision.previous_status }}</td>
+                <td>{{ decision.new_status }}</td>
+                <td>{{ decision.decision_date }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6" class="text-muted">No decisions found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead><tr><th>Reference</th><th>Member</th><th>Type</th><th>Status</th><th>Valuation</th><th class="text-right">Estimate</th></tr></thead>
+          <tbody>
+            {% for withdrawal in withdrawals %}
+              <tr>
+                <td><a href="{% url 'withdrawal_detail' withdrawal.pk %}">{{ withdrawal.request_reference }}</a></td>
+                <td>{{ withdrawal.member.user.email }}</td>
+                <td>{{ withdrawal.get_request_type_display }}</td>
+                <td><span class="badge badge-light">{{ withdrawal.get_status_display }}</span></td>
+                <td>{% if withdrawal.valuation_year %}{{ withdrawal.valuation_year }}-{{ withdrawal.valuation_month|stringformat:"02d" }}{% else %}Unavailable{% endif %}</td>
+                <td class="text-right">{{ withdrawal.fund.base_currency.code }} {{ withdrawal.estimated_payout|default:"0.00" }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6" class="text-muted">No withdrawal requests found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

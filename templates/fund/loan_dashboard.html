@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">Loans</h4>
+    <p class="text-muted mb-0">Manual/off-system loan workflow foundation</p>
+  </div>
+  <div>
+    <a href="{% url 'loan_product_list' %}" class="btn btn-outline-primary btn-sm">Products</a>
+    <a href="{% url 'loan_application_list' %}" class="btn btn-outline-primary btn-sm">Applications</a>
+    <a href="{% url 'loan_account_list' %}" class="btn btn-outline-primary btn-sm">Accounts</a>
+    <a href="{% url 'loan_risk_dashboard' %}" class="btn btn-outline-primary btn-sm">Risk Controls</a>
+    <a href="{% url 'loan_reports' %}" class="btn btn-primary btn-sm">Reports</a>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'loan_product_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Products</h6><h3>{{ product_count }}</h3><p class="text-muted mb-0">Configured loan products</p></div></a></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'loan_application_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Pending</h6><h3>{{ pending_application_count }}</h3><p class="text-muted mb-0">Applications needing workflow action</p></div></a></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'loan_account_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Active Loans</h6><h3>{{ active_account_count }}</h3><p class="text-muted mb-0">Disbursed loan accounts</p></div></a></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'loan_account_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Outstanding</h6><h3>{{ fund.base_currency.code }} {{ outstanding_total }}</h3><p class="text-muted mb-0">Current active loan balance</p></div></a></div>
+</div>
+<div class="row">
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'loan_arrears_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Active Arrears</h6><h3>{{ active_arrears_count }}</h3><p class="text-muted mb-0">{{ critical_arrears_count }} critical</p></div></a></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'loan_restructure_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Restructures</h6><h3>{{ pending_restructure_count }}</h3><p class="text-muted mb-0">Pending control actions</p></div></a></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'loan_writeoff_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Write-Offs</h6><h3>{{ pending_writeoff_count }}</h3><p class="text-muted mb-0">Approved posting remains explicit</p></div></a></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Loan Control Reports</h6><a href="{% url 'loan_risk_reports' %}" class="btn btn-outline-primary btn-sm">Open</a><p class="text-muted mb-0 mt-2">Arrears and exposure exports</p></div></div></div>
+</div>
+
+<div class="row">
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h6 class="card-title">Recent Applications</h6>
+      <div class="table-responsive"><table class="table table-hover">
+        <thead><tr><th>Reference</th><th>Applicant</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for application in recent_applications %}
+            <tr><td><a href="{% url 'loan_application_detail' application.pk %}">{{ application.application_reference }}</a></td><td>{{ application.applicant_user.email }}</td><td><span class="badge badge-light">{{ application.get_status_display }}</span></td></tr>
+          {% empty %}<tr><td colspan="3" class="text-muted">No loan applications yet.</td></tr>{% endfor %}
+        </tbody>
+      </table></div>
+    </div></div>
+  </div>
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h6 class="card-title">Recent Accounts</h6>
+      <div class="table-responsive"><table class="table table-hover">
+        <thead><tr><th>Reference</th><th>Member</th><th>Outstanding</th></tr></thead>
+        <tbody>
+          {% for account in recent_accounts %}
+            <tr><td><a href="{% url 'loan_account_detail' account.pk %}">{{ account.loan_reference }}</a></td><td>{{ account.member.user.email }}</td><td>{{ account.currency.code }} {{ account.outstanding_total }}</td></tr>
+          {% empty %}<tr><td colspan="3" class="text-muted">No loan accounts yet.</td></tr>{% endfor %}
+        </tbody>
+      </table></div>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

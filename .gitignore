@@ -1,0 +1,67 @@
+# Environment / secrets
+
+.env
+.env.*
+!.env.example
+!.env.production.example
+!.env.staging.example
+
+# Virtual environments / local dependency folders
+
+.venv/
+venv/
+env/
+.verify_deps/
+.local_deps/
+.sqlite_deps/
+
+# Python cache
+
+**pycache**/
+*.py[cod]
+*$py.class
+
+# Local databases
+
+*.sqlite3
+*.sqlite3-journal
+db.sqlite3
+test.sqlite3
+
+# Static build output
+
+staticfiles/
+
+# Runtime / user-uploaded / protected data
+
+media/
+protected/
+backups/
+exports/
+*.backup
+*.bak
+*.dump
+*.zip
+
+# Test / coverage / lint caches
+
+.coverage
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Logs
+
+*.log
+
+# Node / frontend dependencies if added later
+
+node_modules/
+
+# OS / editor files
+
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

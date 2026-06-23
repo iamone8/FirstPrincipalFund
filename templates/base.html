@@ -1,0 +1,86 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-theme="{{ ui_theme|default:'system' }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="ie=edge">
+  <title>{% block title %}{{ page_title|default:"Dashboard" }} | First Principal Fund{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'nobleui/vendors/core/core.css' %}">
+  {% block vendor_css %}{% endblock %}
+  <link rel="stylesheet" href="{% static 'nobleui/fonts/feather-font/css/iconfont.css' %}">
+  <link rel="stylesheet" href="{% static 'nobleui/vendors/flag-icon-css/css/flag-icon.min.css' %}">
+  <link rel="stylesheet" href="{% static 'nobleui/css/demo_1/style.css' %}">
+  <link rel="stylesheet" href="{% static 'fund/css/app.css' %}">
+  <link rel="icon" type="image/png" sizes="512x512" href="{% static 'images/brand/favicon-512.png' %}">
+  <link rel="shortcut icon" href="{% static 'images/brand/favicon-512.png' %}">
+</head>
+<body data-theme="{{ ui_theme|default:'system' }}" class="fpf-theme-{{ ui_theme|default:'system' }}{% if ui_compact_density %} fpf-compact-density{% endif %}">
+  <div class="main-wrapper">
+    {% include "partials/sidebar.html" %}
+    <div class="page-wrapper">
+      {% include "partials/navbar.html" %}
+      <div class="page-content">
+        {% if messages %}
+          <div class="mb-3">
+            {% for message in messages %}
+              <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                  <span aria-hidden="true">&times;</span>
+                </button>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+        {% block content %}{% endblock %}
+      </div>
+      {% include "partials/footer.html" %}
+    </div>
+  </div>
+  {% if request.user.is_authenticated and request.resolver_match.url_name != "dashboard" %}
+    <a href="{% url 'dashboard' %}" class="fpf-floating-home" aria-label="Back to dashboard" title="Back to dashboard">
+      <i data-feather="home"></i>
+    </a>
+  {% endif %}
+
+  <script src="{% static 'nobleui/vendors/core/core.js' %}"></script>
+  {% block vendor_js %}{% endblock %}
+  <script src="{% static 'nobleui/vendors/feather-icons/feather.min.js' %}"></script>
+  <script src="{% static 'nobleui/js/template.js' %}"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      var currentPath = window.location.pathname;
+      var bestLink = null;
+      document.querySelectorAll(".sidebar .nav-link[href]").forEach(function (link) {
+        var linkPath = new URL(link.getAttribute("href"), window.location.origin).pathname;
+        var activePrefixes = (link.getAttribute("data-active-prefixes") || "").split(/\s+/).filter(Boolean);
+        var activePriority = parseInt(link.getAttribute("data-active-priority") || "0", 10);
+        var linkScore = 0;
+        if (linkPath === "/" || linkPath === "#") {
+          return;
+        }
+        activePrefixes.forEach(function (prefix) {
+          if (currentPath === prefix || currentPath.indexOf(prefix) === 0) {
+            linkScore = Math.max(linkScore, 100000 + activePriority + prefix.length);
+          }
+        });
+        if (currentPath === linkPath || currentPath.indexOf(linkPath) === 0) {
+          linkScore = Math.max(linkScore, activePriority + linkPath.length);
+        }
+        if (linkScore > 0 && (!bestLink || linkScore > parseInt(bestLink.getAttribute("data-active-score") || "0", 10))) {
+          link.setAttribute("data-active-score", linkScore);
+          bestLink = link;
+        }
+      });
+      if (bestLink) {
+        bestLink.classList.add("active");
+        if (bestLink.parentElement) {
+          bestLink.parentElement.classList.add("active");
+        }
+      }
+    });
+  </script>
+  {% block page_js %}{% endblock %}
+</body>
+</html>

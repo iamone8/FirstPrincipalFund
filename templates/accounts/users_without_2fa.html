@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <h4 class="card-title">Privileged Users Without 2FA</h4>
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead><tr><th>User</th><th>Role</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          {% for user in users %}
+            <tr>
+              <td>{{ user.email }}</td>
+              <td>{{ user.profile.role.name }}</td>
+              <td>{% if user.two_factor.is_enabled %}Enabled{% else %}Missing{% endif %}</td>
+              <td class="text-right"><a href="{% url 'reset_2fa' user.pk %}" class="btn btn-outline-danger btn-sm">Reset 2FA</a></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4" class="text-muted">All privileged users have enabled 2FA.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <h4 class="card-title">Deployment Hardening Runbook</h4>
+    <div class="list-group">
+      <a class="list-group-item list-group-item-action" href="{% url 'deployment_hardening_settings' %}">Review production settings validation</a>
+      <a class="list-group-item list-group-item-action" href="{% url 'production_preflight_list' %}">Run production preflight and review blockers</a>
+      <a class="list-group-item list-group-item-action" href="{% url 'deployment_hardening_reports' %}">Export readiness reports</a>
+      <a class="list-group-item list-group-item-action" href="{% url 'production_simulation_dashboard' %}">Review production simulation evidence</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

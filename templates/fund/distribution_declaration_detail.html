@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">{{ declaration.declaration_reference }}</h4>
+    <p class="text-muted mb-0">{{ declaration.title }} | {{ declaration.get_status_display }}</p>
+  </div>
+  <div>
+    {% if can_submit %}<a href="{% url 'distribution_declaration_submit' declaration.pk %}" class="btn btn-outline-primary btn-sm">Submit</a>{% endif %}
+    {% if can_review %}<a href="{% url 'distribution_declaration_review' declaration.pk %}" class="btn btn-outline-primary btn-sm">Review</a>{% endif %}
+    {% if can_approve %}<a href="{% url 'distribution_declaration_approve' declaration.pk %}" class="btn btn-outline-success btn-sm">Approve</a>{% endif %}
+    {% if can_calculate %}<a href="{% url 'distribution_declaration_calculate' declaration.pk %}" class="btn btn-outline-primary btn-sm">Calculate</a>{% endif %}
+    {% if can_post %}<a href="{% url 'distribution_declaration_post' declaration.pk %}" class="btn btn-primary btn-sm">Post</a>{% endif %}
+    {% if can_upload_evidence %}<a href="{% url 'distribution_evidence_upload' declaration.pk %}" class="btn btn-outline-primary btn-sm">Upload Evidence</a>{% endif %}
+    {% if can_complete %}<a href="{% url 'distribution_declaration_complete' declaration.pk %}" class="btn btn-outline-success btn-sm">Complete</a>{% endif %}
+    {% if can_cancel %}<a href="{% url 'distribution_declaration_cancel' declaration.pk %}" class="btn btn-outline-danger btn-sm">Cancel</a>{% endif %}
+    {% if can_reverse %}<a href="{% url 'distribution_declaration_reverse' declaration.pk %}" class="btn btn-outline-warning btn-sm">Reverse</a>{% endif %}
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Amount</h6><h3>{{ declaration.currency.code }} {{ declaration.total_distribution_amount }}</h3></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Entitlements</h6><h3>{{ entitlements|length }}</h3></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Evidence</h6><h3>{{ evidence_items|length }}</h3></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Timeline</h6><h3>{{ decisions|length }}</h3></div></div></div>
+</div>
+
+<div class="row">
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h4 class="card-title">Declaration</h4>
+      <table class="table">
+        <tr><th>Type</th><td>{{ declaration.get_distribution_type_display }}</td></tr>
+        <tr><th>Source basis</th><td>{{ declaration.get_source_basis_display }}</td></tr>
+        <tr><th>Entitlement basis</th><td>{{ declaration.get_entitlement_basis_display }}</td></tr>
+        <tr><th>Eligibility date</th><td>{{ declaration.eligibility_date }}</td></tr>
+        <tr><th>Declaration date</th><td>{{ declaration.declaration_date }}</td></tr>
+        <tr><th>Monthly valuation</th><td>{% if declaration.monthly_valuation %}{{ declaration.monthly_valuation.year }}-{{ declaration.monthly_valuation.month|stringformat:"02d" }}{% else %}-{% endif %}</td></tr>
+        <tr><th>Governance decision</th><td>{% if declaration.linked_governance_decision %}<a href="{% url 'governance_decision_detail' declaration.linked_governance_decision.pk %}">{{ declaration.linked_governance_decision.title }}</a>{% else %}-{% endif %}</td></tr>
+        <tr><th>Ledger</th><td>{% if declaration.linked_ledger_transaction %}<a href="{% url 'ledger_detail' declaration.linked_ledger_transaction.pk %}">{{ declaration.linked_ledger_transaction.transaction_reference }}</a>{% else %}-{% endif %}</td></tr>
+        <tr><th>Reversal ledger</th><td>{% if declaration.linked_reversal_ledger_transaction %}<a href="{% url 'ledger_detail' declaration.linked_reversal_ledger_transaction.pk %}">{{ declaration.linked_reversal_ledger_transaction.transaction_reference }}</a>{% else %}-{% endif %}</td></tr>
+      </table>
+    </div></div>
+  </div>
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h4 class="card-title">Preconditions</h4>
+      {% if checks.failures %}
+        {% for failure in checks.failures %}<div class="alert alert-danger py-2">{{ failure }}</div>{% endfor %}
+      {% endif %}
+      {% if checks.warnings %}
+        {% for warning in checks.warnings %}<div class="alert alert-warning py-2">{{ warning }}</div>{% endfor %}
+      {% endif %}
+      {% if not checks.failures and not checks.warnings %}<p class="text-muted mb-0">No precondition warnings currently detected.</p>{% endif %}
+    </div></div>
+  </div>
+</div>
+
+<div class="card mb-4"><div class="card-body">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h4 class="card-title mb-0">Entitlements</h4>
+    <a href="{% url 'distribution_declaration_entitlements' declaration.pk %}" class="btn btn-outline-primary btn-sm">Open register</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead><tr><th>Member</th><th>Status</th><th class="text-right">Net</th><th class="text-right">Paid</th><th class="text-right">Outstanding</th></tr></thead>
+      <tbody>
+        {% for entitlement in entitlements %}
+          <tr>
+            <td><a href="{% url 'distribution_entitlement_detail' entitlement.pk %}">{{ entitlement.member.user.email }}</a></td>
+            <td>{{ entitlement.get_payment_status_display }}</td>
+            <td class="text-right">{{ entitlement.currency.code }} {{ entitlement.net_amount }}</td>
+            <td class="text-right">{{ entitlement.currency.code }} {{ entitlement.paid_amount }}</td>
+            <td class="text-right">{{ entitlement.currency.code }} {{ entitlement.outstanding_amount }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="text-muted">No entitlements calculated.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div></div>
+
+<div class="row">
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h4 class="card-title">Payment Evidence</h4>
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead><tr><th>Reference</th><th>Type</th><th>Status</th><th class="text-right">Amount</th><th></th></tr></thead>
+          <tbody>
+            {% for evidence in evidence_items %}
+              <tr>
+                <td>{{ evidence.evidence_reference }}</td>
+                <td>{{ evidence.get_evidence_type_display }}</td>
+                <td>{{ evidence.get_verification_status_display }}</td>
+                <td class="text-right">{{ evidence.currency.code }} {{ evidence.amount }}</td>
+                <td>
+                  {% if evidence.file %}<a href="{% url 'distribution_evidence_download' evidence.pk %}" class="btn btn-outline-secondary btn-xs">Download</a>{% endif %}
+                  {% if can_upload_evidence and evidence.verification_status == "pending" %}
+                    <a href="{% url 'distribution_evidence_verify' evidence.pk %}" class="btn btn-outline-success btn-xs">Verify</a>
+                    <a href="{% url 'distribution_evidence_reject' evidence.pk %}" class="btn btn-outline-danger btn-xs">Reject</a>
+                  {% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-muted">No evidence uploaded.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div></div>
+  </div>
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h4 class="card-title">Timeline</h4>
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead><tr><th>Date</th><th>Action</th><th>Actor</th></tr></thead>
+          <tbody>
+            {% for decision in decisions %}
+              <tr><td>{{ decision.decision_date }}</td><td>{{ decision.get_decision_type_display }}</td><td>{{ decision.actor.email|default:"System" }}</td></tr>
+            {% empty %}
+              <tr><td colspan="3" class="text-muted">No timeline records.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

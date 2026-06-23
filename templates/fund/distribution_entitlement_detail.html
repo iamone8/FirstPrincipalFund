@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">{{ entitlement.entitlement_reference }}</h4>
+    <p class="text-muted mb-0">{{ entitlement.member.user.email }} | {{ entitlement.distribution_declaration.declaration_reference }}</p>
+  </div>
+  <div>
+    {% if can_adjust %}<a href="{% url 'distribution_entitlement_adjust' entitlement.pk %}" class="btn btn-outline-primary btn-sm">Adjust</a>{% endif %}
+    {% if can_mark_paid %}<a href="{% url 'distribution_entitlement_mark_paid' entitlement.pk %}" class="btn btn-outline-success btn-sm">Mark paid</a>{% endif %}
+    {% if is_member_view %}<a href="{% url 'my_distributions' %}" class="btn btn-light btn-sm">Back</a>{% else %}<a href="{% url 'distribution_declaration_detail' entitlement.distribution_declaration.pk %}" class="btn btn-light btn-sm">Declaration</a>{% endif %}
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Net</h6><h3>{{ entitlement.currency.code }} {{ entitlement.net_amount }}</h3></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Paid</h6><h3>{{ entitlement.currency.code }} {{ entitlement.paid_amount }}</h3></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Outstanding</h6><h3>{{ entitlement.currency.code }} {{ entitlement.outstanding_amount }}</h3></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Payment</h6><h3>{{ entitlement.get_payment_status_display }}</h3></div></div></div>
+</div>
+
+<div class="row">
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h4 class="card-title">Calculation</h4>
+      <table class="table">
+        <tr><th>Eligibility units</th><td>{{ entitlement.eligibility_units }}</td></tr>
+        <tr><th>Eligibility value</th><td>{{ entitlement.currency.code }} {{ entitlement.eligibility_member_value }}</td></tr>
+        <tr><th>Entitlement percent</th><td>{{ entitlement.entitlement_percent }}</td></tr>
+        <tr><th>Gross amount</th><td>{{ entitlement.currency.code }} {{ entitlement.gross_amount }}</td></tr>
+        <tr><th>Adjustment</th><td>{{ entitlement.currency.code }} {{ entitlement.adjustment_amount }}</td></tr>
+        <tr><th>Basis</th><td>{{ entitlement.calculation_basis }}</td></tr>
+        <tr><th>Tax/legal note</th><td>{{ entitlement.tax_note|default:"No note." }}</td></tr>
+      </table>
+    </div></div>
+  </div>
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h4 class="card-title">Evidence</h4>
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead><tr><th>Reference</th><th>Status</th><th class="text-right">Amount</th><th></th></tr></thead>
+          <tbody>
+            {% for evidence in evidence_items %}
+              <tr>
+                <td>{{ evidence.evidence_reference }}</td>
+                <td>{{ evidence.get_verification_status_display }}</td>
+                <td class="text-right">{{ evidence.currency.code }} {{ evidence.amount }}</td>
+                <td>{% if evidence.file %}<a href="{% url 'distribution_evidence_download' evidence.pk %}" class="btn btn-outline-secondary btn-xs">Download</a>{% endif %}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-muted">No evidence linked.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div></div>
+  </div>
+</div>
+
+<div class="card"><div class="card-body">
+  <h4 class="card-title">Timeline</h4>
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead><tr><th>Date</th><th>Action</th><th>Actor</th><th>Reason</th></tr></thead>
+      <tbody>
+        {% for decision in decisions %}
+          <tr><td>{{ decision.decision_date }}</td><td>{{ decision.get_decision_type_display }}</td><td>{{ decision.actor.email|default:"System" }}</td><td>{{ decision.reason|default:"-" }}</td></tr>
+        {% empty %}
+          <tr><td colspan="4" class="text-muted">No timeline records.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div></div>
+{% endblock %}

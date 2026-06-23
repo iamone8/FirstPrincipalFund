@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">{{ check.title }}</h4>
+    <p class="text-muted mb-0">{{ check.check_reference }} - {{ check.get_category_display }} - {{ check.get_priority_display }}</p>
+  </div>
+  <a href="{% url 'phase1_readiness_list' %}" class="btn btn-outline-secondary btn-sm">Back</a>
+</div>
+<div class="row">
+  <div class="col-lg-5 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Check</h6>
+    <p><strong>Status:</strong> {{ check.get_status_display }}</p>
+    <p><strong>Description:</strong> {{ check.description }}</p>
+    <p><strong>Expected:</strong> {{ check.expected_result }}</p>
+    <p><strong>Actual:</strong> {{ check.actual_result|default:"-" }}</p>
+    <p><strong>Evidence:</strong> {{ check.evidence_notes|default:"-" }}</p>
+  </div></div></div>
+  <div class="col-lg-7 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Update</h6>
+    {% if can_update %}
+      <form method="post">
+        {% csrf_token %}
+        {% for field in form %}
+          <div class="form-group"><label>{{ field.label }}</label>{{ field }}{% for error in field.errors %}<small class="text-danger d-block">{{ error }}</small>{% endfor %}</div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary">Save</button>
+      </form>
+    {% else %}
+      <p class="text-muted mb-0">Read-only for your role.</p>
+    {% endif %}
+  </div></div></div>
+</div>
+{% endblock %}

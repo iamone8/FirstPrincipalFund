@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">Operations Status</h4>
+    <p class="text-muted mb-0">Current backup, export, and environment readiness state.</p>
+  </div>
+  <a href="{% url 'operations_dashboard' %}" class="btn btn-outline-secondary btn-sm">Operations</a>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <tbody>
+          <tr><th>Database backend</th><td>{{ database_backend }}</td></tr>
+          <tr><th>Backup root</th><td>{{ backup_root }}</td></tr>
+          <tr><th>Export root</th><td>{{ export_root }}</td></tr>
+          <tr><th>Media root</th><td>{{ media_root }}</td></tr>
+          <tr><th>Backup retention</th><td>{{ backup_retention_days }} days</td></tr>
+          <tr><th>Verification required</th><td>{{ backup_require_verification }}</td></tr>
+          <tr><th>Encryption enabled</th><td>{{ backup_encryption_enabled }}</td></tr>
+          <tr><th>Latest database backup</th><td>{% if latest_database_backup %}{{ latest_database_backup.backup_reference }} - {{ latest_database_backup.get_status_display }}{% else %}None{% endif %}</td></tr>
+          <tr><th>Latest restore test</th><td>{% if latest_restore_test %}{{ latest_restore_test.test_reference }} - {{ latest_restore_test.get_status_display }}{% else %}None{% endif %}</td></tr>
+          <tr><th>Failed backups</th><td>{{ failed_backup_count }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4>{{ account.loan_reference }}</h4>
+    <p class="text-muted mb-0">{{ account.member.user.email }} | {{ account.get_status_display }}</p>
+  </div>
+  <div>
+    {% if can_manage %}
+      <a href="{% url 'loan_account_evidence_upload' account.pk %}" class="btn btn-outline-primary btn-sm">Upload evidence</a>
+      <a href="{% url 'loan_account_post_disbursement' account.pk %}" class="btn btn-primary btn-sm">Post disbursement</a>
+      <a href="{% url 'loan_account_generate_schedule' account.pk %}" class="btn btn-outline-primary btn-sm">Generate schedule</a>
+      <a href="{% url 'loan_repayment_new' account.pk %}" class="btn btn-outline-success btn-sm">New repayment</a>
+    {% endif %}
+    {% if can_review %}
+      <a href="{% url 'loan_collection_note_new' account.pk %}" class="btn btn-outline-primary btn-sm">Collection note</a>
+      <a href="{% url 'loan_restructure_new' account.pk %}" class="btn btn-outline-warning btn-sm">Restructure</a>
+      <a href="{% url 'loan_writeoff_new' account.pk %}" class="btn btn-outline-danger btn-sm">Write-off</a>
+    {% endif %}
+    {% if can_reverse %}
+      <a href="{% url 'loan_account_reverse' account.pk %}" class="btn btn-outline-danger btn-sm">Reverse account</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-4 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Balance</h6>
+    <table class="table">
+      <tr><th>Principal</th><td>{{ account.currency.code }} {{ account.principal_amount }}</td></tr>
+      <tr><th>Total interest</th><td>{{ account.currency.code }} {{ account.total_interest_amount }}</td></tr>
+      <tr><th>Total repaid</th><td>{{ account.currency.code }} {{ account.total_repaid_amount }}</td></tr>
+      <tr><th>Outstanding</th><td>{{ account.currency.code }} {{ account.outstanding_total }}</td></tr>
+    </table>
+  </div></div></div>
+  <div class="col-lg-8 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Evidence</h6>
+    <div class="table-responsive"><table class="table table-hover">
+      <thead><tr><th>Type</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for evidence in evidence_items %}
+          <tr>
+            <td>{{ evidence.get_evidence_type_display }}</td><td>{{ evidence.currency.code }} {{ evidence.amount }}</td><td>{{ evidence.get_verification_status_display }}</td>
+            <td>
+              {% if evidence.file %}<a href="{% url 'loan_evidence_download' evidence.pk %}">Download</a>{% endif %}
+              {% if can_manage and evidence.verification_status == "pending" %}
+                <a href="{% url 'loan_evidence_verify' evidence.pk %}">Verify</a>
+                <a href="{% url 'loan_evidence_reject' evidence.pk %}">Reject</a>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}<tr><td colspan="4" class="text-muted">No evidence uploaded.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </div></div></div>
+</div>
+
+<div class="row">
+  <div class="col-lg-6 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Arrears Records</h6>
+    <div class="table-responsive"><table class="table table-hover">
+      <thead><tr><th>Reference</th><th>Severity</th><th>Overdue</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for record in arrears_records %}
+          <tr><td><a href="{% url 'loan_arrears_detail' record.pk %}">{{ record.arrears_reference }}</a></td><td>{{ record.get_severity_display }}</td><td>{{ account.currency.code }} {{ record.total_overdue }}</td><td>{{ record.get_status_display }}</td></tr>
+        {% empty %}<tr><td colspan="4" class="text-muted">No arrears records.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </div></div></div>
+  <div class="col-lg-6 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Guarantor Exposure</h6>
+    <div class="table-responsive"><table class="table table-hover">
+      <thead><tr><th>Reference</th><th>Guarantor</th><th>Exposure</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for exposure in guarantor_exposures %}
+          <tr><td><a href="{% url 'loan_guarantor_exposure_detail' exposure.pk %}">{{ exposure.exposure_reference }}</a></td><td>{{ exposure.guarantor_member.user.email }}</td><td>{{ account.currency.code }} {{ exposure.current_exposure_amount }}</td><td>{{ exposure.get_status_display }}</td></tr>
+        {% empty %}<tr><td colspan="4" class="text-muted">No exposure records.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </div></div></div>
+</div>
+
+<div class="row">
+  <div class="col-lg-6 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Repayment Schedule</h6>
+    <div class="table-responsive"><table class="table table-hover">
+      <thead><tr><th>#</th><th>Due</th><th>Total</th><th>Paid</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for schedule in schedules %}
+          <tr><td>{{ schedule.installment_number }}</td><td>{{ schedule.due_date }}</td><td>{{ schedule.total_due }}</td><td>{{ schedule.total_paid }}</td><td>{{ schedule.get_status_display }}</td></tr>
+        {% empty %}<tr><td colspan="5" class="text-muted">No schedule generated.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </div></div></div>
+  <div class="col-lg-6 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Repayments</h6>
+    <div class="table-responsive"><table class="table table-hover">
+      <thead><tr><th>Reference</th><th>Amount</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for repayment in repayments %}
+          <tr><td><a href="{% url 'loan_repayment_detail' repayment.pk %}">{{ repayment.repayment_reference }}</a></td><td>{{ repayment.currency.code }} {{ repayment.amount }}</td><td>{{ repayment.get_status_display }}</td></tr>
+        {% empty %}<tr><td colspan="3" class="text-muted">No repayments recorded.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </div></div></div>
+</div>
+
+<div class="row">
+  <div class="col-lg-4 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Collection Notes</h6>
+    <div class="table-responsive"><table class="table table-hover">
+      <thead><tr><th>Reference</th><th>Type</th><th>Visibility</th></tr></thead>
+      <tbody>
+        {% for note in collection_notes %}
+          <tr><td><a href="{% url 'loan_collection_note_detail' note.pk %}">{{ note.note_reference }}</a></td><td>{{ note.get_note_type_display }}</td><td>{{ note.get_visibility_display }}</td></tr>
+        {% empty %}<tr><td colspan="3" class="text-muted">No collection notes.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </div></div></div>
+  <div class="col-lg-4 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Restructures</h6>
+    <div class="table-responsive"><table class="table table-hover">
+      <thead><tr><th>Reference</th><th>Type</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for restructure in restructure_requests %}
+          <tr><td><a href="{% url 'loan_restructure_detail' restructure.pk %}">{{ restructure.restructure_reference }}</a></td><td>{{ restructure.get_request_type_display }}</td><td>{{ restructure.get_status_display }}</td></tr>
+        {% empty %}<tr><td colspan="3" class="text-muted">No restructure requests.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </div></div></div>
+  <div class="col-lg-4 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Write-Offs</h6>
+    <div class="table-responsive"><table class="table table-hover">
+      <thead><tr><th>Reference</th><th>Total</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for writeoff in writeoff_requests %}
+          <tr><td><a href="{% url 'loan_writeoff_detail' writeoff.pk %}">{{ writeoff.writeoff_reference }}</a></td><td>{{ account.currency.code }} {{ writeoff.requested_total_writeoff }}</td><td>{{ writeoff.get_status_display }}</td></tr>
+        {% empty %}<tr><td colspan="3" class="text-muted">No write-off requests.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </div></div></div>
+</div>
+
+<div class="card"><div class="card-body">
+  <h6 class="card-title">Audit Decisions</h6>
+  <div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th>Decision</th><th>Actor</th><th>Date</th><th>Reason</th></tr></thead>
+    <tbody>
+      {% for decision in decisions %}
+        <tr><td>{{ decision.get_decision_type_display }}</td><td>{{ decision.actor.email|default:"System" }}</td><td>{{ decision.decision_date }}</td><td>{{ decision.reason|default:decision.notes }}</td></tr>
+      {% empty %}<tr><td colspan="4" class="text-muted">No decisions recorded.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div></div>
+
+<div class="card mt-3"><div class="card-body">
+  <h6 class="card-title">Control Decisions</h6>
+  <div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th>Decision</th><th>Actor</th><th>Date</th><th>Reason</th></tr></thead>
+    <tbody>
+      {% for decision in control_decisions %}
+        <tr><td>{{ decision.get_decision_type_display }}</td><td>{{ decision.actor.email|default:"System" }}</td><td>{{ decision.decision_date }}</td><td>{{ decision.reason|default:decision.notes }}</td></tr>
+      {% empty %}<tr><td colspan="4" class="text-muted">No loan-control decisions recorded.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div></div>
+{% endblock %}

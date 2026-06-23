@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <h4 class="card-title">{{ action_label }} Withdrawal</h4>
+    <p class="text-muted">{{ withdrawal.request_reference }} for {{ withdrawal.member.user.email }}</p>
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}
+        <div class="form-group">
+          {{ field.label_tag }}
+          {{ field }}
+          {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+        </div>
+      {% endfor %}
+      <button class="btn btn-primary" type="submit">{{ action_label }}</button>
+      {% if withdrawal.member.user == request.user %}
+        <a href="{% url 'my_withdrawal_detail' withdrawal.pk %}" class="btn btn-light">Cancel</a>
+      {% else %}
+        <a href="{% url 'withdrawal_detail' withdrawal.pk %}" class="btn btn-light">Cancel</a>
+      {% endif %}
+    </form>
+  </div>
+</div>
+{% endblock %}

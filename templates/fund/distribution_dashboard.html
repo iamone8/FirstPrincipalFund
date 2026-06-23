@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">Member Distributions</h4>
+    <p class="text-muted mb-0">Manual/off-system profit allocation recording, evidence, and audit trail.</p>
+  </div>
+  <div>
+    {% if can_create %}<a href="{% url 'distribution_declaration_new' %}" class="btn btn-primary btn-sm">New Declaration</a>{% endif %}
+    {% if can_edit_policy %}<a href="{% url 'distribution_policy' %}" class="btn btn-outline-primary btn-sm">Policy</a>{% endif %}
+    {% if can_export %}<a href="{% url 'distribution_reports' %}" class="btn btn-outline-secondary btn-sm">Reports</a>{% endif %}
+  </div>
+</div>
+
+<div class="row">
+  {% for title, value, caption, icon in cards %}
+    <div class="col-sm-6 col-xl-3 grid-margin stretch-card">
+      <a href="{% url 'distribution_declaration_list' %}" class="card fpf-metric-card"><div class="card-body">
+        <div class="d-flex justify-content-between align-items-baseline">
+          <h6 class="card-title mb-0">{{ title }}</h6>
+          <i class="text-muted" data-feather="{{ icon }}"></i>
+        </div>
+        <h3 class="mb-2 mt-3">{{ value }}</h3>
+        <p class="text-muted mb-0">{{ caption }}</p>
+      </div></a>
+    </div>
+  {% endfor %}
+</div>
+
+<div class="row">
+  <div class="col-lg-7 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="card-title mb-0">Recent Declarations</h6>
+        <a href="{% url 'distribution_declaration_list' %}" class="btn btn-outline-primary btn-sm">View all</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead><tr><th>Reference</th><th>Title</th><th>Status</th><th class="text-right">Amount</th></tr></thead>
+          <tbody>
+            {% for declaration in recent_declarations %}
+              <tr>
+                <td><a href="{% url 'distribution_declaration_detail' declaration.pk %}">{{ declaration.declaration_reference }}</a></td>
+                <td>{{ declaration.title }}</td>
+                <td><span class="badge badge-light">{{ declaration.get_status_display }}</span></td>
+                <td class="text-right">{{ declaration.currency.code }} {{ declaration.total_distribution_amount }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-muted">No distribution declarations yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div></div>
+  </div>
+  <div class="col-lg-5 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h6 class="card-title">Recent Entitlements</h6>
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead><tr><th>Member</th><th>Status</th><th class="text-right">Net</th></tr></thead>
+          <tbody>
+            {% for entitlement in recent_entitlements %}
+              <tr>
+                <td><a href="{% url 'distribution_entitlement_detail' entitlement.pk %}">{{ entitlement.member.user.email }}</a></td>
+                <td>{{ entitlement.get_payment_status_display }}</td>
+                <td class="text-right">{{ entitlement.currency.code }} {{ entitlement.net_amount }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="3" class="text-muted">No entitlements calculated yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

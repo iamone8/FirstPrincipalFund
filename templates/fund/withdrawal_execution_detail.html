@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">{{ execution.execution_reference }}</h4>
+    <p class="text-muted mb-0">{{ execution.member.user.email }} | {{ execution.get_execution_type_display }} | {{ execution.get_status_display }}</p>
+  </div>
+  <div>
+    {% if not is_member_execution %}
+      {% if can_review and execution.status == "draft" %}<a href="{% url 'withdrawal_execution_review' execution.pk %}" class="btn btn-outline-primary btn-sm">Review</a>{% endif %}
+      {% if can_approve and execution.status == "pending_final_review" %}<a href="{% url 'withdrawal_execution_approve' execution.pk %}" class="btn btn-outline-success btn-sm">Approve</a>{% endif %}
+      {% if can_execute and execution.status == "approved_for_execution" %}<a href="{% url 'withdrawal_execution_execute' execution.pk %}" class="btn btn-primary btn-sm">Execute</a>{% endif %}
+      {% if can_upload_evidence and execution.status == "executed" or can_upload_evidence and execution.status == "payment_recorded" %}<a href="{% url 'withdrawal_execution_evidence_upload' execution.pk %}" class="btn btn-outline-primary btn-sm">Upload Evidence</a>{% endif %}
+      {% if can_execute and execution.status == "executed" or can_execute and execution.status == "payment_recorded" %}<a href="{% url 'withdrawal_execution_complete' execution.pk %}" class="btn btn-outline-success btn-sm">Complete</a>{% endif %}
+      {% if can_approve and execution.status == "draft" or can_approve and execution.status == "pending_final_review" or can_approve and execution.status == "approved_for_execution" %}<a href="{% url 'withdrawal_execution_cancel' execution.pk %}" class="btn btn-outline-danger btn-sm">Cancel</a>{% endif %}
+      {% if can_reverse and execution.status == "executed" or can_reverse and execution.status == "payment_recorded" or can_reverse and execution.status == "completed" %}<a href="{% url 'withdrawal_execution_reverse' execution.pk %}" class="btn btn-outline-danger btn-sm">Reverse</a>{% endif %}
+      {% if can_review and execution.status == "draft" or can_review and execution.status == "pending_final_review" or can_review and execution.status == "approved_for_execution" %}<a href="{% url 'withdrawal_execution_refresh' execution.pk %}" class="btn btn-outline-secondary btn-sm">Refresh</a>{% endif %}
+      <a href="{% url 'withdrawal_execution_list' %}" class="btn btn-light btn-sm">Back</a>
+    {% else %}
+      <a href="{% url 'my_withdrawal_executions' %}" class="btn btn-light btn-sm">Back</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if precondition_failures %}
+  <div class="alert alert-warning">
+    <strong>Execution preconditions need attention:</strong>
+    <ul class="mb-0">
+      {% for failure in precondition_failures %}<li>{{ failure }}</li>{% endfor %}
+    </ul>
+  </div>
+{% endif %}
+
+<div class="row">
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Status</h6><h3>{{ execution.get_status_display }}</h3></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Units Redeemed</h6><h3>{{ execution.units_to_redeem }}</h3></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Net Payout</h6><h3>{{ execution.currency.code }} {{ execution.net_payout_amount }}</h3></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Evidence</h6><h3>{{ evidence_items|length }}</h3></div></div></div>
+</div>
+
+<div class="row">
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <h4 class="card-title">Execution Calculation</h4>
+        <table class="table">
+          <tr><th>Withdrawal Request</th><td><a href="{% url 'withdrawal_detail' execution.withdrawal_request.pk %}">{{ execution.withdrawal_request.request_reference }}</a></td></tr>
+          <tr><th>Valuation Basis</th><td>{{ execution.get_valuation_basis_display }}</td></tr>
+          <tr><th>Valuation Date</th><td>{{ execution.valuation_date|default:"-" }}</td></tr>
+          <tr><th>Monthly Valuation</th><td>{{ execution.monthly_valuation|default:"-" }}</td></tr>
+          <tr><th>Snapshot</th><td>{{ execution.member_snapshot_id|default:"-" }}</td></tr>
+          <tr><th>Unit Price</th><td>{{ execution.unit_price }}</td></tr>
+          <tr><th>Units Before</th><td>{{ execution.units_before }}</td></tr>
+          <tr><th>Units To Redeem</th><td>{{ execution.units_to_redeem }}</td></tr>
+          <tr><th>Units After</th><td>{{ execution.units_after }}</td></tr>
+          <tr><th>Calculation Notes</th><td>{{ execution.calculation_notes|default:"-" }}</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <h4 class="card-title">Payment And Ledger</h4>
+        <table class="table">
+          <tr><th>Gross Redemption</th><td>{{ execution.currency.code }} {{ execution.gross_redemption_amount }}</td></tr>
+          <tr><th>Fees Or Penalties</th><td>{{ execution.currency.code }} {{ execution.fees_or_penalties }}</td></tr>
+          <tr><th>Net Payout</th><td>{{ execution.currency.code }} {{ execution.net_payout_amount }}</td></tr>
+          <tr><th>Ledger Transaction</th><td>{{ execution.linked_ledger_transaction.transaction_reference|default:"-" }}</td></tr>
+          <tr><th>Reversal Transaction</th><td>{{ execution.linked_reversal_transaction.transaction_reference|default:"-" }}</td></tr>
+          <tr><th>Governance Decision</th><td>{{ execution.linked_governance_decision|default:"-" }}</td></tr>
+          <tr><th>Executed At</th><td>{{ execution.executed_at|default:"-" }}</td></tr>
+          <tr><th>Completed At</th><td>{{ execution.completed_at|default:"-" }}</td></tr>
+          <tr><th>Reversal Reason</th><td>{{ execution.reversal_reason|default:"-" }}</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <h4 class="card-title">Payment Evidence</h4>
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead><tr><th>Type</th><th>Amount</th><th>Payment Date</th><th>Reference</th><th>Status</th><th>Uploaded By</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for evidence in evidence_items %}
+            <tr>
+              <td>{{ evidence.get_evidence_type_display }}</td>
+              <td>{{ evidence.currency.code }} {{ evidence.amount }}</td>
+              <td>{{ evidence.payment_date }}</td>
+              <td>{{ evidence.bank_reference|default:"-" }}</td>
+              <td>{{ evidence.get_verification_status_display }}</td>
+              <td>{{ evidence.uploaded_by.email|default:"System" }}</td>
+              <td>
+                {% if evidence.file %}<a href="{% url 'withdrawal_execution_evidence_download' evidence.pk %}" class="btn btn-outline-secondary btn-xs">Download</a>{% endif %}
+                {% if can_verify_evidence and evidence.verification_status == "pending" %}
+                  <a href="{% url 'withdrawal_execution_evidence_verify' evidence.pk %}" class="btn btn-outline-success btn-xs">Verify</a>
+                  <a href="{% url 'withdrawal_execution_evidence_reject' evidence.pk %}" class="btn btn-outline-danger btn-xs">Reject</a>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7" class="text-muted">No payment evidence has been recorded.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <h4 class="card-title">Decision Timeline</h4>
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead><tr><th>Date</th><th>Decision</th><th>Actor</th><th>From</th><th>To</th><th>Reason</th><th>Governance</th></tr></thead>
+        <tbody>
+          {% for decision in decisions %}
+            <tr>
+              <td>{{ decision.decision_date }}</td>
+              <td>{{ decision.get_decision_type_display }}</td>
+              <td>{{ decision.actor.email|default:"System" }}</td>
+              <td>{{ decision.previous_status|default:"-" }}</td>
+              <td>{{ decision.new_status|default:"-" }}</td>
+              <td>{{ decision.reason|default:decision.notes }}</td>
+              <td>{{ decision.linked_governance_decision|default:"-" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7" class="text-muted">No execution decisions yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

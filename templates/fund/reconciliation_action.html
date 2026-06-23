@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+  <div class="col-lg-7 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <h4 class="card-title">{{ action_label }} Reconciliation</h4>
+        <p class="text-muted">{{ reconciliation.bank_account.account_name }} - {{ reconciliation.year }}-{{ reconciliation.month|stringformat:"02d" }} - Difference {{ reconciliation.difference }}</p>
+        <form method="post">
+          {% csrf_token %}
+          {% for field in form %}
+            <div class="form-group"><label>{{ field.label }}</label>{{ field }}{% for error in field.errors %}<small class="text-danger d-block">{{ error }}</small>{% endfor %}</div>
+          {% endfor %}
+          <button type="submit" class="btn btn-primary">{{ action_label }}</button>
+          <a href="{% url 'reconciliation_detail' reconciliation.pk %}" class="btn btn-outline-secondary">Cancel</a>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

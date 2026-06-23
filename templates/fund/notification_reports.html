@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4 class="mb-3 mb-md-0">Notification Reports</h4></div>
+  <a href="{% url 'notification_dashboard' %}" class="btn btn-outline-secondary btn-sm">Dashboard</a>
+</div>
+
+<div class="row">
+  <div class="col-md-2 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Outbox</h6><h3>{{ outbox_count }}</h3></div></div></div>
+  <div class="col-md-2 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Failed</h6><h3>{{ failed_count }}</h3></div></div></div>
+  <div class="col-md-2 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Sent</h6><h3>{{ sent_count }}</h3></div></div></div>
+  <div class="col-md-2 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Events</h6><h3>{{ event_count }}</h3></div></div></div>
+  <div class="col-md-2 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Templates</h6><h3>{{ template_count }}</h3></div></div></div>
+  <div class="col-md-2 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Preferences</h6><h3>{{ preference_count }}</h3></div></div></div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <h6 class="card-title">CSV Exports</h6>
+    <div class="btn-group" role="group">
+      <a class="btn btn-outline-primary btn-sm" href="?report=outbox&format=csv">Outbox</a>
+      <a class="btn btn-outline-primary btn-sm" href="?report=failed&format=csv">Failed</a>
+      <a class="btn btn-outline-primary btn-sm" href="?report=sent&format=csv">Sent</a>
+      <a class="btn btn-outline-primary btn-sm" href="?report=events&format=csv">Events</a>
+      <a class="btn btn-outline-primary btn-sm" href="?report=templates&format=csv">Templates</a>
+      <a class="btn btn-outline-primary btn-sm" href="?report=preferences&format=csv">Preferences</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

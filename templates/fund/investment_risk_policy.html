@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">Investment Risk Policy</h4>
+    <p class="text-muted mb-0">Versioned allocation and valuation control settings.</p>
+  </div>
+  <a href="{% url 'investment_risk_dashboard' %}" class="btn btn-outline-secondary btn-sm">Risk dashboard</a>
+</div>
+
+<div class="row">
+  <div class="col-lg-7 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <h6 class="card-title">Active Policy</h6>
+        <p class="mb-1"><strong>{{ active_policy.policy_reference }}</strong> <span class="badge badge-success">{{ active_policy.get_status_display }}</span></p>
+        <p class="text-muted mb-0">Effective {{ active_policy.effective_date }}. Posting block: {{ active_policy.block_investment_posting_on_critical_breach }}. Close block: {{ active_policy.block_month_close_on_critical_breach }}.</p>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <h6 class="card-title">Policy History</h6>
+        {% for policy in policies %}
+          <p class="mb-1">{{ policy.policy_reference }} <span class="badge badge-light">{{ policy.get_status_display }}</span></p>
+        {% empty %}
+          <p class="text-muted mb-0">No policy history yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if can_edit %}
+<div class="card">
+  <div class="card-body">
+    <h6 class="card-title">Create And Activate New Policy Version</h6>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit" class="btn btn-primary">Activate policy</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

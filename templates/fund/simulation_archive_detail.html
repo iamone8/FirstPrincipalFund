@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center flex-wrap">
+      <div>
+        <h4 class="card-title mb-1">{{ archive.archive_reference }}</h4>
+        <p class="text-muted mb-0">{{ archive.title }} - {{ archive.get_status_display }}</p>
+      </div>
+      {% if can_download and archive.file %}<a href="{% url 'simulation_archive_download' archive.pk %}" class="btn btn-primary btn-sm">Download</a>{% endif %}
+    </div>
+    <hr>
+    <dl class="row">
+      <dt class="col-sm-3">Filename</dt><dd class="col-sm-9">{{ archive.filename|default:"-" }}</dd>
+      <dt class="col-sm-3">Checksum</dt><dd class="col-sm-9">{{ archive.checksum_sha256|default:"-" }}</dd>
+      <dt class="col-sm-3">Generated</dt><dd class="col-sm-9">{{ archive.generated_at|default:"-" }}</dd>
+      <dt class="col-sm-3">Downloaded</dt><dd class="col-sm-9">{{ archive.downloaded_at|default:"-" }}</dd>
+      <dt class="col-sm-3">Sections</dt><dd class="col-sm-9">{{ archive.included_sections|join:", " }}</dd>
+    </dl>
+  </div>
+</div>
+{% endblock %}

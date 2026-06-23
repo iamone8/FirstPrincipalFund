@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4 class="mb-3 mb-md-0">Performance Periods</h4></div>
+  <div>
+    <a href="{% url 'performance_dashboard' %}" class="btn btn-outline-secondary btn-sm">Dashboard</a>
+    {% if can_manage %}<a href="{% url 'performance_period_new' %}" class="btn btn-primary btn-sm">New period</a>{% endif %}
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <div class="btn-group" role="group">
+      <a class="btn btn-outline-primary btn-sm{% if not status %} active{% endif %}" href="?">All</a>
+      {% for value,label in status_choices %}
+        <a class="btn btn-outline-primary btn-sm{% if status == value %} active{% endif %}" href="?status={{ value }}">{{ label }}</a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead><tr><th>Reference</th><th>Type</th><th>Dates</th><th>Status</th><th class="text-right">Return</th><th class="text-right">Unit Return</th></tr></thead>
+        <tbody>
+          {% for period in periods %}
+            <tr>
+              <td><a href="{% url 'performance_period_detail' period.pk %}">{{ period.period_reference }}</a></td>
+              <td>{{ period.get_period_type_display }}</td>
+              <td>{{ period.start_date }} to {{ period.end_date }}</td>
+              <td><span class="badge badge-light">{{ period.get_status_display }}</span></td>
+              <td class="text-right">{{ period.total_return_amount }}</td>
+              <td class="text-right">{% if period.unit_price_return_percent != None %}{{ period.unit_price_return_percent }}%{% else %}-{% endif %}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="text-muted">No performance periods yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

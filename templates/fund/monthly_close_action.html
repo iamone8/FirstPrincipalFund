@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+  <div class="col-lg-7 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <h4 class="card-title">{{ action_label }}</h4>
+        <p class="text-muted">{{ valuation.year }}-{{ valuation.month|stringformat:"02d" }} - {{ valuation.get_close_status_display }}</p>
+        <form method="post">
+          {% csrf_token %}
+          {% if form %}
+            {% if form.override %}
+              <div class="form-check mb-3">{{ form.override }} <label class="form-check-label" for="{{ form.override.id_for_label }}">Override checklist warnings</label></div>
+            {% endif %}
+            <div class="form-group"><label>{{ form.reason.label }}</label>{{ form.reason }}{% for error in form.reason.errors %}<small class="text-danger d-block">{{ error }}</small>{% endfor %}</div>
+          {% endif %}
+          <button type="submit" class="btn btn-primary">{{ action_label }}</button>
+          <a href="{% url 'monthly_close_detail' valuation.pk %}" class="btn btn-outline-secondary">Cancel</a>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

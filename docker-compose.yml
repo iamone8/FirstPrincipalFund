@@ -1,0 +1,82 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-first_principal_fund}
+      POSTGRES_USER: ${POSTGRES_USER:-fpf_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fpf_password}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-fpf_user} -d ${POSTGRES_DB:-first_principal_fund}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build: .
+    command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-dev-only-change-me}
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-True}
+      DJANGO_USE_WHITENOISE: ${DJANGO_USE_WHITENOISE:-False}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-127.0.0.1,localhost,0.0.0.0,web}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-fpf_user}:${POSTGRES_PASSWORD:-fpf_password}@db:5432/${POSTGRES_DB:-first_principal_fund}
+      POSTGRES_DB: ${POSTGRES_DB:-first_principal_fund}
+      POSTGRES_USER: ${POSTGRES_USER:-fpf_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fpf_password}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      USE_SQLITE_FOR_TESTS: ${DOCKER_USE_SQLITE_FOR_TESTS:-False}
+      SECURITY_TOTP_ISSUER: ${SECURITY_TOTP_ISSUER:-First Principal Fund}
+      SECURITY_DEVELOPMENT_2FA_BYPASS: ${SECURITY_DEVELOPMENT_2FA_BYPASS:-True}
+      BACKUP_ROOT: ${BACKUP_ROOT:-/app/backups}
+      EXPORT_ROOT: ${EXPORT_ROOT:-/app/exports}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}
+      BACKUP_ENCRYPTION_ENABLED: ${BACKUP_ENCRYPTION_ENABLED:-False}
+      BACKUP_ENCRYPTION_METHOD: ${BACKUP_ENCRYPTION_METHOD:-}
+      BACKUP_INCLUDE_MEDIA: ${BACKUP_INCLUDE_MEDIA:-True}
+      BACKUP_INCLUDE_DATABASE: ${BACKUP_INCLUDE_DATABASE:-True}
+      BACKUP_REQUIRE_VERIFICATION: ${BACKUP_REQUIRE_VERIFICATION:-True}
+      BACKUP_ALERT_IF_OLDER_THAN_HOURS: ${BACKUP_ALERT_IF_OLDER_THAN_HOURS:-24}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8000}
+      EMAIL_BACKEND: ${EMAIL_BACKEND:-django.core.mail.backends.console.EmailBackend}
+      EMAIL_HOST: ${EMAIL_HOST:-localhost}
+      EMAIL_PORT: ${EMAIL_PORT:-25}
+      EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+      EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+      EMAIL_USE_TLS: ${EMAIL_USE_TLS:-False}
+      EMAIL_USE_SSL: ${EMAIL_USE_SSL:-False}
+      EMAIL_FILE_PATH: ${EMAIL_FILE_PATH:-/app/sent_emails}
+      DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-no-reply@firstprincipalfund.local}
+      SERVER_EMAIL: ${SERVER_EMAIL:-no-reply@firstprincipalfund.local}
+      DJANGO_SESSION_COOKIE_HTTPONLY: ${DJANGO_SESSION_COOKIE_HTTPONLY:-True}
+      DJANGO_SESSION_COOKIE_SAMESITE: ${DJANGO_SESSION_COOKIE_SAMESITE:-Lax}
+      DJANGO_CSRF_COOKIE_HTTPONLY: ${DJANGO_CSRF_COOKIE_HTTPONLY:-False}
+      DJANGO_CSRF_COOKIE_SAMESITE: ${DJANGO_CSRF_COOKIE_SAMESITE:-Lax}
+      DJANGO_SECURE_HSTS_SECONDS: ${DJANGO_SECURE_HSTS_SECONDS:-0}
+      DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS: ${DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS:-False}
+      DJANGO_SECURE_HSTS_PRELOAD: ${DJANGO_SECURE_HSTS_PRELOAD:-False}
+      DJANGO_SECURE_REFERRER_POLICY: ${DJANGO_SECURE_REFERRER_POLICY:-same-origin}
+      DJANGO_SECURE_CONTENT_TYPE_NOSNIFF: ${DJANGO_SECURE_CONTENT_TYPE_NOSNIFF:-True}
+      DJANGO_X_FRAME_OPTIONS: ${DJANGO_X_FRAME_OPTIONS:-DENY}
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+      - media_data:/app/media
+      - backups_data:/app/backups
+      - exports_data:/app/exports
+      - sent_email_data:/app/sent_emails
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  media_data:
+  backups_data:
+  exports_data:
+  sent_email_data:

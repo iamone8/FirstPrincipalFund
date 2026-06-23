@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4 class="mb-1">{{ exception.exception_reference }}</h4><p class="text-muted mb-0">{{ exception.integrity_issue.title }}</p></div>
+  <div>
+    <a href="{% url 'remediation_exception_list' %}" class="btn btn-outline-secondary btn-sm">Exceptions</a>
+    {% if can_revoke and exception.status == "active" %}<a href="{% url 'remediation_exception_revoke' exception.pk %}" class="btn btn-outline-danger btn-sm">Revoke</a>{% endif %}
+  </div>
+</div>
+<div class="row">
+  <div class="col-lg-6 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Exception</h6>
+    <table class="table table-sm">
+      <tr><th>Issue</th><td><a href="{% url 'integrity_issue_detail' exception.integrity_issue.pk %}">{{ exception.integrity_issue.issue_reference }}</a></td></tr>
+      <tr><th>Type</th><td>{{ exception.get_exception_type_display }}</td></tr>
+      <tr><th>Status</th><td>{{ exception.get_status_display }}</td></tr>
+      <tr><th>Accepted</th><td>{{ exception.accepted_at }} {% if exception.accepted_by %}{{ exception.accepted_by.email }}{% endif %}</td></tr>
+      <tr><th>Expires</th><td>{{ exception.expires_at|default:"" }}</td></tr>
+      <tr><th>Governance</th><td>{{ exception.linked_governance_decision|default:"" }}</td></tr>
+    </table>
+    <p class="mt-3"><strong>Reason:</strong> {{ exception.reason }}</p>
+  </div></div></div>
+  <div class="col-lg-6 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Decision Timeline</h6>
+    <div class="table-responsive"><table class="table table-sm">
+      <thead><tr><th>Date</th><th>Decision</th><th>Actor</th><th>Reason</th></tr></thead>
+      <tbody>
+        {% for decision in decisions %}
+        <tr><td>{{ decision.decision_date }}</td><td>{{ decision.get_decision_type_display }}</td><td>{% if decision.actor %}{{ decision.actor.email }}{% endif %}</td><td>{{ decision.reason }}</td></tr>
+        {% empty %}<tr><td colspan="4" class="text-muted">No decisions.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </div></div></div>
+</div>
+{% endblock %}

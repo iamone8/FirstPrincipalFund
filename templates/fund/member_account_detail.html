@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">{{ account.member.user.get_full_name|default:account.member.user.email }}</h4>
+    <p class="text-muted mb-0">{{ account.fund.name }} member account</p>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Units</h6><h3>{{ summary.total_units }}</h3></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Contributions</h6><h3>{{ account.fund.base_currency.code }} {{ summary.total_contributions_base }}</h3></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Unit Price</h6><h3>{{ account.fund.base_currency.code }} {{ summary.current_unit_price }}</h3></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Estimated Value</h6><h3>{{ account.fund.base_currency.code }} {{ summary.current_value_base }}</h3></div></div></div>
+</div>
+
+<div class="row">
+  <div class="col-lg-7 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <h6 class="card-title">Linked Ledger Transactions</h6>
+        <div class="table-responsive">
+          <table class="table table-hover">
+            <thead><tr><th>Reference</th><th>Status</th><th class="text-right">Amount</th></tr></thead>
+            <tbody>
+              {% for transaction in ledger_transactions %}
+                <tr>
+                  <td><a href="{% url 'ledger_detail' transaction.pk %}">{{ transaction.transaction_reference }}</a></td>
+                  <td>{{ transaction.get_status_display }}</td>
+                  <td class="text-right">{{ transaction.base_currency.code }} {{ transaction.base_amount }}</td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="3" class="text-muted">No linked ledger transactions.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <h6 class="card-title">Unit Transactions</h6>
+        <div class="table-responsive">
+          <table class="table table-hover">
+            <thead><tr><th>Type</th><th class="text-right">Units</th></tr></thead>
+            <tbody>
+              {% for unit_transaction in unit_transactions %}
+                <tr>
+                  <td>{{ unit_transaction.get_transaction_type_display }}</td>
+                  <td class="text-right">{{ unit_transaction.units }}</td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="2" class="text-muted">No unit transactions.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

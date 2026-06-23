@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4 class="mb-1">{{ run.run_reference }}</h4><p class="text-muted mb-0">{{ run.get_run_type_display }} integrity run</p></div>
+  <a href="{% url 'integrity_run_list' %}" class="btn btn-outline-secondary btn-sm">Runs</a>
+</div>
+<div class="row">
+  <div class="col-md-4 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Status</h6><h4>{{ run.get_status_display }}</h4><p class="text-muted mb-0">{{ run.summary|default:"No summary." }}</p></div></div></div>
+  <div class="col-md-4 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Issues</h6><h4>{{ run.open_issues_created }} created / {{ run.open_issues_updated }} updated</h4><p class="text-muted mb-0">Failed checks: {{ run.failed_checks }}</p></div></div></div>
+  <div class="col-md-4 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Started</h6><h4>{{ run.started_at }}</h4><p class="text-muted mb-0">{% if run.completed_at %}Completed {{ run.completed_at }}{% endif %}</p></div></div></div>
+</div>
+<div class="card"><div class="card-body">
+  <h6 class="card-title">Issues From This Run</h6>
+  <div class="table-responsive"><table class="table table-sm">
+    <thead><tr><th>Reference</th><th>Severity</th><th>Status</th><th>Title</th></tr></thead>
+    <tbody>
+      {% for issue in issues %}
+      <tr><td><a href="{% url 'integrity_issue_detail' issue.pk %}">{{ issue.issue_reference }}</a></td><td>{{ issue.get_severity_display }}</td><td>{{ issue.get_status_display }}</td><td>{{ issue.title }}</td></tr>
+      {% empty %}<tr><td colspan="4" class="text-muted">No issues were created or updated by this run.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div></div>
+{% endblock %}

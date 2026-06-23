@@ -1,0 +1,70 @@
+<nav class="navbar">
+  <a href="#" class="sidebar-toggler">
+    <i data-feather="menu"></i>
+  </a>
+  <div class="navbar-content">
+    <form class="search-form" method="get" action="{% url 'global_search' %}">
+      <div class="input-group">
+        <div class="input-group-prepend">
+          <div class="input-group-text"><i data-feather="search"></i></div>
+        </div>
+        <input type="search" name="q" value="{{ request.GET.q|default:'' }}" class="form-control" placeholder="Search fund records" aria-label="Search fund records">
+      </div>
+    </form>
+    <ul class="navbar-nav">
+      <li class="nav-item dropdown nav-profile">
+        <a class="nav-link dropdown-toggle" href="#" id="profileDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+          <span class="fpf-avatar">{{ request.user.first_name|first|default:"F" }}{{ request.user.last_name|first|default:"P" }}</span>
+        </a>
+        <div class="dropdown-menu" aria-labelledby="profileDropdown">
+          <div class="dropdown-header d-flex flex-column align-items-center">
+            <div class="figure mb-2">
+              <span class="fpf-avatar fpf-avatar-lg">{{ request.user.first_name|first|default:"F" }}{{ request.user.last_name|first|default:"P" }}</span>
+            </div>
+            <div class="info text-center">
+              <p class="name font-weight-bold mb-0">{{ request.user.get_full_name|default:request.user.email }}</p>
+              <p class="email text-muted mb-3">{{ request.user.email }}</p>
+            </div>
+          </div>
+          <div class="dropdown-body">
+            <ul class="profile-nav p-0 pt-3">
+              <li class="nav-item">
+                <a href="{% url 'user_settings' %}" class="nav-link">
+                  <i data-feather="settings"></i>
+                  <span>Settings</span>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="{% url 'two_factor' %}" class="nav-link">
+                  <i data-feather="shield"></i>
+                  <span>Security</span>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="{% url 'my_notifications' %}" class="nav-link">
+                  <i data-feather="bell"></i>
+                  <span>Notifications</span>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="{% url 'my_notification_preferences' %}" class="nav-link">
+                  <i data-feather="sliders"></i>
+                  <span>Notification Preferences</span>
+                </a>
+              </li>
+              <li class="nav-item">
+                <form method="post" action="{% url 'logout' %}" class="px-3 py-2">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-link nav-link p-0">
+                    <i data-feather="log-out"></i>
+                    <span>Log Out</span>
+                  </button>
+                </form>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </li>
+    </ul>
+  </div>
+</nav>

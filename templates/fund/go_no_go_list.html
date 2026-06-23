@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <h4 class="mb-3 mb-md-0">Go/No-Go Decisions</h4>
+  <a href="{% url 'production_simulation_run_list' %}" class="btn btn-outline-primary btn-sm">Simulation Runs</a>
+</div>
+<div class="card"><div class="card-body">
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead><tr><th>Reference</th><th>Run</th><th>Title</th><th>Scope</th><th>Status</th><th>Submitted</th></tr></thead>
+      <tbody>
+        {% for decision in decisions %}
+          <tr><td><a href="{% url 'go_no_go_detail' decision.pk %}">{{ decision.decision_reference }}</a></td><td>{{ decision.production_simulation_run.run_reference }}</td><td>{{ decision.decision_title }}</td><td>{{ decision.get_go_live_scope_display }}</td><td>{{ decision.get_status_display }}</td><td>{{ decision.submitted_at|default:"-" }}</td></tr>
+        {% empty %}
+          <tr><td colspan="6" class="text-muted">No go/no-go decisions yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div></div>
+{% endblock %}

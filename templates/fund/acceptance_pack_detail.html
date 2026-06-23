@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">{{ pack.title }}</h4>
+    <p class="text-muted mb-0">{{ pack.pack_reference }} - {{ pack.get_status_display }}</p>
+  </div>
+  <div>
+    {% if can_manage %}<a href="{% url 'acceptance_pack_start' pack.pk %}" class="btn btn-primary btn-sm">Start</a>{% endif %}
+    {% if can_archive %}<a href="{% url 'acceptance_pack_archive' pack.pk %}" class="btn btn-outline-danger btn-sm">Archive</a>{% endif %}
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <p class="mb-2">{{ pack.description|default:"No description recorded." }}</p>
+    <p class="text-muted mb-0">{{ pack.notes }}</p>
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <h6 class="card-title">Cases</h6>
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead><tr><th>Reference</th><th>Title</th><th>Module</th><th>Role</th><th>Status</th><th>Severity</th></tr></thead>
+        <tbody>
+          {% for case in cases %}
+            <tr><td><a href="{% url 'acceptance_case_detail' case.pk %}">{{ case.test_reference }}</a></td><td>{{ case.title }}</td><td>{{ case.module_area }}</td><td>{{ case.role_required }}</td><td>{{ case.get_status_display }}</td><td>{{ case.get_severity_display }}</td></tr>
+          {% empty %}
+            <tr><td colspan="6" class="text-muted">No cases in this pack.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card"><div class="card-body"><h6 class="card-title">Runs</h6>
+      <ul class="list-group">
+        {% for run in runs %}<li class="list-group-item"><a href="{% url 'acceptance_run_detail' run.pk %}">{{ run.run_reference }}</a> - {{ run.get_status_display }}</li>{% empty %}<li class="list-group-item text-muted">No runs yet.</li>{% endfor %}
+      </ul>
+    </div></div>
+  </div>
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card"><div class="card-body"><h6 class="card-title">Decision Timeline</h6>
+      <ul class="list-group">
+        {% for decision in decisions %}<li class="list-group-item">{{ decision.created_at }} - {{ decision.get_decision_type_display }}{% if decision.actor %} by {{ decision.actor.email }}{% endif %}</li>{% empty %}<li class="list-group-item text-muted">No decisions recorded.</li>{% endfor %}
+      </ul>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

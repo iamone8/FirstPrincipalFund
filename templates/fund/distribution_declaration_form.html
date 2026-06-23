@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card"><div class="card-body">
+  <h4 class="card-title">Distribution Declaration</h4>
+  {% if not policy.allow_distributions %}
+    <div class="alert alert-warning">Distribution submission is disabled by policy. Drafts can be prepared, but submission will be blocked.</div>
+  {% endif %}
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="btn btn-primary">Save Declaration</button>
+    <a href="{% url 'distribution_declaration_list' %}" class="btn btn-outline-secondary">Cancel</a>
+  </form>
+</div></div>
+{% endblock %}

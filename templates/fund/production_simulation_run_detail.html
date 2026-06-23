@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-1">{{ run.run_reference }}</h4>
+    <p class="text-muted mb-0">{{ run.title }} - {{ run.get_status_display }}</p>
+  </div>
+  <div>
+    <a href="{% url 'production_simulation_run_list' %}" class="btn btn-outline-secondary btn-sm">Runs</a>
+    {% if can_manage %}
+      <a href="{% url 'production_simulation_run_start' run.pk %}" class="btn btn-outline-primary btn-sm">Start</a>
+      <a href="{% url 'production_simulation_run_checks_run' run.pk %}" class="btn btn-primary btn-sm">Run Checks</a>
+      <a href="{% url 'simulation_archive_generate' run.pk %}" class="btn btn-outline-primary btn-sm">Archive</a>
+      <a href="{% url 'go_no_go_new' run.pk %}" class="btn btn-outline-primary btn-sm">Go/No-Go</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-8 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h6 class="card-title">Checks</h6>
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead><tr><th>Reference</th><th>Title</th><th>Category</th><th>Status</th><th>Severity</th></tr></thead>
+          <tbody>
+            {% for check in checks %}
+              <tr><td><a href="{% url 'production_simulation_check_detail' check.pk %}">{{ check.check_reference }}</a></td><td>{{ check.title }}</td><td>{{ check.get_category_display }}</td><td>{{ check.get_status_display }}</td><td>{{ check.get_severity_display }}</td></tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-muted">No checks seeded.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div></div>
+  </div>
+  <div class="col-lg-4 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h6 class="card-title">Summary</h6>
+      <p>{{ run.overall_summary|default:"No summary yet." }}</p>
+      {% if run.warning_summary %}<p class="text-warning">{{ run.warning_summary|linebreaksbr }}</p>{% endif %}
+      {% if run.failure_summary %}<p class="text-danger">{{ run.failure_summary|linebreaksbr }}</p>{% endif %}
+      <p class="mb-1">Gate: {% if gate %}{{ gate.recommendation|title }}{% else %}-{% endif %}</p>
+      <p class="mb-0">Critical blockers: {% if gate %}{{ gate.critical_blockers|length }}{% else %}0{% endif %}</p>
+    </div></div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h6 class="card-title">Sign-Off Packs</h6>
+      <div class="list-group">
+        {% for pack in signoff_packs %}
+          <a class="list-group-item list-group-item-action" href="{% url 'pilot_signoff_pack_detail' pack.pk %}">{{ pack.pack_reference }} - {{ pack.get_status_display }}</a>
+        {% empty %}
+          <div class="text-muted">No linked sign-off packs.</div>
+        {% endfor %}
+      </div>
+    </div></div>
+  </div>
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h6 class="card-title">Archives & Decisions</h6>
+      <div class="list-group mb-3">
+        {% for archive in archives %}
+          <a class="list-group-item list-group-item-action" href="{% url 'simulation_archive_detail' archive.pk %}">{{ archive.archive_reference }} - {{ archive.get_status_display }}</a>
+        {% empty %}
+          <div class="text-muted">No evidence archives.</div>
+        {% endfor %}
+      </div>
+      <div class="list-group">
+        {% for decision in go_no_go_decisions %}
+          <a class="list-group-item list-group-item-action" href="{% url 'go_no_go_detail' decision.pk %}">{{ decision.decision_reference }} - {{ decision.get_status_display }}</a>
+        {% empty %}
+          <div class="text-muted">No go/no-go decisions.</div>
+        {% endfor %}
+      </div>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

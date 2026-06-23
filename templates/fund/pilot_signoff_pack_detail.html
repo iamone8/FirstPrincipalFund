@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-1">{{ pack.title }}</h4>
+    <p class="text-muted mb-0">{{ pack.pack_reference }} - {{ pack.get_status_display }}</p>
+  </div>
+  <div>
+    <a href="{% url 'pilot_signoff_pack_list' %}" class="btn btn-outline-secondary btn-sm">Packs</a>
+    {% if can_manage %}
+      <a href="{% url 'pilot_signoff_pack_ready' pack.pk %}" class="btn btn-outline-primary btn-sm">Ready</a>
+      <a href="{% url 'pilot_signoff_pack_signoff' pack.pk %}" class="btn btn-primary btn-sm">Sign off</a>
+      <a href="{% url 'pilot_signoff_pack_reject' pack.pk %}" class="btn btn-outline-danger btn-sm">Reject</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-8 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h6 class="card-title">Items</h6>
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead><tr><th>Reference</th><th>Title</th><th>Category</th><th>Status</th><th>Severity</th><th></th></tr></thead>
+          <tbody>
+            {% for item in items %}
+              <tr>
+                <td>{{ item.item_reference }}</td><td>{{ item.title }}</td><td>{{ item.get_category_display }}</td><td>{{ item.get_status_display }}</td><td>{{ item.get_severity_display }}</td>
+                <td>{% if can_manage %}<a href="{% url 'pilot_signoff_item_pass' item.pk %}" class="btn btn-outline-success btn-xs">Pass</a> <a href="{% url 'pilot_signoff_item_fail' item.pk %}" class="btn btn-outline-danger btn-xs">Fail</a> <a href="{% url 'pilot_signoff_item_waive' item.pk %}" class="btn btn-outline-warning btn-xs">Waive</a>{% endif %}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6" class="text-muted">No sign-off items.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div></div>
+  </div>
+  <div class="col-lg-4 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h6 class="card-title">Details</h6>
+      <p>Owner: {{ pack.owner_user|default:pack.owner_role|default:"-" }}</p>
+      <p>Reviewer: {{ pack.reviewer_user|default:pack.reviewer_role|default:"-" }}</p>
+      <p>Signed off: {{ pack.signed_off_at|default:"-" }}</p>
+      <p class="mb-0">Rejected: {{ pack.rejection_reason|default:"-" }}</p>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

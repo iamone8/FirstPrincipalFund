@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4 class="mb-3 mb-md-0">{{ record.asset.name }}</h4><p class="text-muted mb-0">{{ period.period_reference }}</p></div>
+  <div><a href="{% url 'performance_asset_list' period.pk %}" class="btn btn-outline-secondary btn-sm">Assets</a></div>
+</div>
+
+<div class="row">
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Opening Value</h6><h4>{{ record.opening_value }}</h4></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Closing Value</h6><h4>{{ record.closing_value }}</h4></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Return</h6><h4>{{ record.total_return_amount }}</h4></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Quality</h6><h4>{{ record.get_data_quality_display }}</h4></div></div></div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <h6 class="card-title">Details</h6>
+    <p class="mb-1">Net buys: {{ record.net_buys }}</p>
+    <p class="mb-1">Net sells: {{ record.net_sells }}</p>
+    <p class="mb-1">Income: {{ record.income }}</p>
+    <p class="mb-1">Fees: {{ record.fees }}</p>
+    <p class="mb-1">Unrealised gain/loss: {{ record.unrealised_gain_loss }}</p>
+    <p class="mb-1">Allocation start/end: {{ record.allocation_start_percent }}% / {{ record.allocation_end_percent }}%</p>
+    <p class="mb-1">Opening valuation: {{ record.valuation_start|default:"-" }}</p>
+    <p class="mb-1">Closing valuation: {{ record.valuation_end|default:"-" }}</p>
+    <p class="mb-0 text-muted">{{ record.notes }}</p>
+  </div>
+</div>
+{% endblock %}

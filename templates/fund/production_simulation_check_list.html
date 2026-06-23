@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <h4 class="card-title">Simulation Checks</h4>
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead><tr><th>Run</th><th>Reference</th><th>Title</th><th>Category</th><th>Status</th><th>Severity</th></tr></thead>
+        <tbody>
+          {% for check in checks %}
+            <tr><td><a href="{% url 'production_simulation_run_detail' check.simulation_run.pk %}">{{ check.simulation_run.run_reference }}</a></td><td><a href="{% url 'production_simulation_check_detail' check.pk %}">{{ check.check_reference }}</a></td><td>{{ check.title }}</td><td>{{ check.get_category_display }}</td><td>{{ check.get_status_display }}</td><td>{{ check.get_severity_display }}</td></tr>
+          {% empty %}
+            <tr><td colspan="6" class="text-muted">No checks yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

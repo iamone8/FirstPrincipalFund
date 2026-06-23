@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">Contribution Schedules</h4>
+    <p class="text-muted mb-0">Track expected, paid, partial, missed, waived, and cancelled monthly contributions.</p>
+  </div>
+  {% if can_manage %}
+    <div>
+      <a href="{% url 'contribution_schedule_generate' %}" class="btn btn-primary">Generate Month</a>
+      <a href="{% url 'contribution_mark_missed' %}" class="btn btn-outline-warning">Mark Missed</a>
+    </div>
+  {% endif %}
+</div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <form method="get" class="row">
+      <div class="col-md-1 mb-2">{{ filter_form.year }}</div>
+      <div class="col-md-1 mb-2">{{ filter_form.month }}</div>
+      <div class="col-md-2 mb-2">{{ filter_form.member }}</div>
+      <div class="col-md-2 mb-2">{{ filter_form.status }}</div>
+      <div class="col-md-2 mb-2">{{ filter_form.paid_state }}</div>
+      <div class="col-md-2 mb-2">{{ filter_form.currency }}</div>
+      <div class="col-md-2 mb-2"><button class="btn btn-outline-primary btn-block" type="submit">Filter</button></div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead>
+          <tr>
+            <th>Month</th>
+            <th>Member</th>
+            <th>Due</th>
+            <th>Status</th>
+            <th class="text-right">Expected</th>
+            <th class="text-right">Paid</th>
+            <th class="text-right">Outstanding</th>
+            <th class="text-right">Overpaid</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for schedule in schedules %}
+            <tr>
+              <td><a href="{% url 'contribution_schedule_detail' schedule.pk %}">{{ schedule.due_month|date:"Y-m" }}</a></td>
+              <td>{{ schedule.member.user.get_full_name|default:schedule.member.user.email }}</td>
+              <td>{{ schedule.due_date }}</td>
+              <td><span class="badge badge-light">{{ schedule.get_status_display }}</span></td>
+              <td class="text-right">{{ schedule.currency.code }} {{ schedule.expected_amount }}</td>
+              <td class="text-right">{{ schedule.currency.code }} {{ schedule.amount_paid }}</td>
+              <td class="text-right">{{ schedule.currency.code }} {{ schedule.amount_outstanding }}</td>
+              <td class="text-right">{{ schedule.currency.code }} {{ schedule.overpaid_amount }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="8" class="text-muted">No contribution schedules found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

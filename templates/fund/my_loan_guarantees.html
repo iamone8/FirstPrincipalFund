@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card"><div class="card-body">
+  <h4 class="card-title">My Loan Guarantees</h4>
+  <div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th>Application</th><th>Applicant</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for guarantee in guarantees %}
+        <tr>
+          <td>{{ guarantee.loan_application.application_reference }}</td>
+          <td>{{ guarantee.loan_application.applicant_user.email }}</td>
+          <td>{{ guarantee.guaranteed_amount|default:"-" }}</td>
+          <td>{{ guarantee.get_status_display }}</td>
+          <td>
+            {% if guarantee.status == "invited" %}
+              <a href="{% url 'loan_guarantor_accept' guarantee.pk %}">Accept</a>
+              <a href="{% url 'loan_guarantor_decline' guarantee.pk %}">Decline</a>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}<tr><td colspan="5" class="text-muted">No guarantee requests.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div></div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">{{ exception.exception_reference }}</h4>
+    <p class="text-muted mb-0">{{ exception.get_exception_type_display }} | {{ exception.get_status_display }}</p>
+  </div>
+  <div>
+    {% if can_approve %}<a href="{% url 'investment_policy_exception_approve' exception.pk %}" class="btn btn-primary btn-sm">Approve</a>{% endif %}
+    {% if can_reject %}<a href="{% url 'investment_policy_exception_reject' exception.pk %}" class="btn btn-outline-danger btn-sm">Reject</a>{% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <h6 class="card-title">Exception Evidence</h6>
+    <p><strong>Risk check:</strong> <a href="{% url 'investment_risk_check_detail' exception.risk_check.pk %}">{{ exception.risk_check.check_reference }}</a></p>
+    <p><strong>Reason:</strong> {{ exception.reason }}</p>
+    <p><strong>Mitigation:</strong> {{ exception.mitigation_plan|default:"-" }}</p>
+    <p><strong>Expiry:</strong> {{ exception.expiry_date|default:"No expiry" }}</p>
+    {% if exception.linked_governance_decision %}<p class="mb-0"><strong>Governance:</strong> <a href="{% url 'governance_decision_detail' exception.linked_governance_decision.pk %}">{{ exception.linked_governance_decision.title }}</a></p>{% endif %}
+  </div>
+</div>
+{% endblock %}

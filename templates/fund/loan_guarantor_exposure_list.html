@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4>{% if member_view %}My Guarantor Exposure{% else %}Loan Guarantor Exposure{% endif %}</h4><p class="text-muted mb-0">Manual exposure records calculated from accepted guarantees and loan balances.</p></div>
+  {% if not member_view %}<a href="{% url 'loan_risk_dashboard' %}" class="btn btn-outline-secondary btn-sm">Back to Risk</a>{% endif %}
+</div>
+<div class="card"><div class="card-body">
+  <div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th>Reference</th><th>Loan</th><th>Guarantor</th><th>Borrower</th><th>Exposure</th><th>Overdue</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for exposure in exposures %}
+        <tr><td><a href="{% url 'loan_guarantor_exposure_detail' exposure.pk %}">{{ exposure.exposure_reference }}</a></td><td>{{ exposure.loan_account.loan_reference }}</td><td>{{ exposure.guarantor_member.user.email }}</td><td>{{ exposure.borrower_member.user.email }}</td><td>{{ exposure.loan_account.currency.code }} {{ exposure.current_exposure_amount }}</td><td>{{ exposure.loan_account.currency.code }} {{ exposure.borrower_total_overdue }}</td><td>{{ exposure.get_status_display }}</td></tr>
+      {% empty %}<tr><td colspan="7" class="text-muted">No guarantor exposure records.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div></div>
+{% endblock %}

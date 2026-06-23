@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <h4 class="card-title">Production Simulation Reports</h4>
+    <form method="get" class="row g-3 align-items-end">
+      <div class="col-md-6">{{ form.report_type.label_tag }}{{ form.report_type }}</div>
+      <div class="col-md-3"><button class="btn btn-primary" type="submit" name="download" value="1">Download CSV</button></div>
+    </form>
+  </div>
+</div>
+{% endblock %}

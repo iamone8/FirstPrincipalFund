@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">{{ restore_test.test_reference }}</h4>
+    <p class="text-muted mb-0">Restore test - {{ restore_test.get_status_display }}</p>
+  </div>
+  <div>
+    {% if can_manage %}
+      <a href="{% url 'restore_test_mark_passed' restore_test.pk %}" class="btn btn-outline-primary btn-sm">Mark Passed</a>
+      <a href="{% url 'restore_test_mark_failed' restore_test.pk %}" class="btn btn-outline-danger btn-sm">Mark Failed</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <p><strong>Backup:</strong> <a href="{% url 'backup_detail' restore_test.backup_record.pk %}">{{ restore_test.backup_record.backup_reference }}</a></p>
+    <p><strong>Environment:</strong> {{ restore_test.test_environment|default:"-" }}</p>
+    <p><strong>Tested by:</strong> {{ restore_test.tested_by|default:"system" }}</p>
+    <p><strong>Started:</strong> {{ restore_test.started_at|default:"-" }}</p>
+    <p><strong>Completed:</strong> {{ restore_test.completed_at|default:"-" }}</p>
+    <p><strong>Summary:</strong> {{ restore_test.objects_checked_summary|default:"-" }}</p>
+    {% if restore_test.row_counts_summary %}<pre class="bg-light p-3">{{ restore_test.row_counts_summary }}</pre>{% endif %}
+    {% if restore_test.error_message %}<p class="text-danger"><strong>Error:</strong> {{ restore_test.error_message }}</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4 class="mb-3 mb-md-0">Performance Reports</h4></div>
+  <div><a href="?report={{ report }}{% if selected_period %}&period={{ selected_period.pk }}{% endif %}&format=csv" class="btn btn-primary btn-sm">Download CSV</a></div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <div class="btn-group mb-3" role="group">
+      <a class="btn btn-outline-primary btn-sm{% if report == 'portfolio' %} active{% endif %}" href="?report=portfolio">Portfolio</a>
+      <a class="btn btn-outline-primary btn-sm{% if report == 'assets' %} active{% endif %}" href="?report=assets">Assets</a>
+      <a class="btn btn-outline-primary btn-sm{% if report == 'members' %} active{% endif %}" href="?report=members">Members</a>
+      <a class="btn btn-outline-primary btn-sm{% if report == 'unit-price' %} active{% endif %}" href="?report=unit-price">Unit price</a>
+      <a class="btn btn-outline-primary btn-sm{% if report == 'warnings' %} active{% endif %}" href="?report=warnings">Warnings</a>
+      <a class="btn btn-outline-primary btn-sm{% if report == 'published' %} active{% endif %}" href="?report=published">Published</a>
+      <a class="btn btn-outline-primary btn-sm{% if report == 'timeline' %} active{% endif %}" href="?report=timeline">Timeline</a>
+    </div>
+    <form method="get" class="form-inline">
+      <input type="hidden" name="report" value="{{ report }}">
+      <select name="period" class="form-control mr-2">
+        <option value="">Latest period</option>
+        {% for period in periods %}
+          <option value="{{ period.pk }}"{% if selected_period and selected_period.pk == period.pk %} selected{% endif %}>{{ period.period_reference }}</option>
+        {% endfor %}
+      </select>
+      <button class="btn btn-outline-secondary btn-sm" type="submit">Apply</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <div class="table-responsive">
+      {% if report == "assets" %}
+        <table class="table table-hover"><thead><tr><th>Asset</th><th>Quality</th><th class="text-right">Return</th></tr></thead><tbody>{% for item in asset_records %}<tr><td>{{ item.asset.name }}</td><td>{{ item.get_data_quality_display }}</td><td class="text-right">{{ item.total_return_amount }}</td></tr>{% empty %}<tr><td colspan="3" class="text-muted">No rows.</td></tr>{% endfor %}</tbody></table>
+      {% elif report == "members" %}
+        <table class="table table-hover"><thead><tr><th>Member</th><th>Visible</th><th class="text-right">Closing</th></tr></thead><tbody>{% for item in member_summaries %}<tr><td>{{ item.member.user.email }}</td><td>{{ item.member_visible|yesno:"Yes,No" }}</td><td class="text-right">{{ item.closing_value }}</td></tr>{% empty %}<tr><td colspan="3" class="text-muted">No rows.</td></tr>{% endfor %}</tbody></table>
+      {% elif report == "warnings" %}
+        <table class="table table-hover"><thead><tr><th>Warning</th><th>Severity</th><th>Accepted</th></tr></thead><tbody>{% for item in warnings %}<tr><td>{{ item.message }}</td><td>{{ item.get_severity_display }}</td><td>{{ item.is_accepted|yesno:"Yes,No" }}</td></tr>{% empty %}<tr><td colspan="3" class="text-muted">No rows.</td></tr>{% endfor %}</tbody></table>
+      {% elif report == "timeline" %}
+        <table class="table table-hover"><thead><tr><th>Date</th><th>Decision</th><th>Actor</th></tr></thead><tbody>{% for item in decisions %}<tr><td>{{ item.decision_date }}</td><td>{{ item.get_decision_type_display }}</td><td>{{ item.actor.email|default:"System" }}</td></tr>{% empty %}<tr><td colspan="3" class="text-muted">No rows.</td></tr>{% endfor %}</tbody></table>
+      {% else %}
+        <table class="table table-hover"><thead><tr><th>Period</th><th>Status</th><th class="text-right">Opening NAV</th><th class="text-right">Closing NAV</th><th class="text-right">Return</th></tr></thead><tbody>{% for item in periods %}<tr><td><a href="{% url 'performance_period_detail' item.pk %}">{{ item.period_reference }}</a></td><td>{{ item.get_status_display }}</td><td class="text-right">{{ item.opening_nav }}</td><td class="text-right">{{ item.closing_nav }}</td><td class="text-right">{{ item.total_return_amount }}</td></tr>{% empty %}<tr><td colspan="5" class="text-muted">No rows.</td></tr>{% endfor %}</tbody></table>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">{{ period.period_reference }}</h4>
+    <p class="text-muted mb-0">{{ period.get_period_type_display }} performance from {{ period.start_date }} to {{ period.end_date }}</p>
+  </div>
+  <div>
+    <a href="{% url 'performance_asset_list' period.pk %}" class="btn btn-outline-primary btn-sm">Assets</a>
+    <a href="{% url 'performance_member_list' period.pk %}" class="btn btn-outline-primary btn-sm">Members</a>
+    {% if can_calculate %}<a href="{% url 'performance_period_calculate' period.pk %}" class="btn btn-outline-secondary btn-sm">Calculate</a>{% endif %}
+    {% if can_review %}<a href="{% url 'performance_period_review' period.pk %}" class="btn btn-outline-secondary btn-sm">Review</a>{% endif %}
+    {% if can_publish %}<a href="{% url 'performance_period_publish' period.pk %}" class="btn btn-primary btn-sm">Publish</a>{% endif %}
+    {% if can_archive %}<a href="{% url 'performance_period_archive' period.pk %}" class="btn btn-outline-danger btn-sm">Archive</a>{% endif %}
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Status</h6><h4>{{ period.get_status_display }}</h4></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Opening NAV</h6><h4>{{ period.fund.base_currency.code }} {{ period.opening_nav }}</h4></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Closing NAV</h6><h4>{{ period.fund.base_currency.code }} {{ period.closing_nav }}</h4></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Total Return</h6><h4>{{ period.fund.base_currency.code }} {{ period.total_return_amount }}</h4></div></div></div>
+</div>
+
+<div class="row">
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h6 class="card-title">Calculation Basis</h6>
+      <p class="mb-1">Basis: {{ period.get_calculation_basis_display }}</p>
+      <p class="mb-1">Contributions: {{ period.net_contributions }}</p>
+      <p class="mb-1">Withdrawals: {{ period.net_withdrawals }}</p>
+      <p class="mb-1">Investment income: {{ period.investment_income }}</p>
+      <p class="mb-1">Fees and expenses: {{ period.fees_and_expenses }}</p>
+      <p class="mb-1">Unit price: {{ period.unit_price_start|default:"-" }} to {{ period.unit_price_end|default:"-" }}</p>
+      <p class="mb-0">Unit return: {% if period.unit_price_return_percent != None %}{{ period.unit_price_return_percent }}%{% else %}-{% endif %}</p>
+    </div></div>
+  </div>
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h6 class="card-title">Data Quality Warnings</h6>
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead><tr><th>Severity</th><th>Warning</th><th>Accepted</th></tr></thead>
+          <tbody>
+            {% for warning in warnings %}
+              <tr><td>{{ warning.get_severity_display }}</td><td>{{ warning.message }}</td><td>{{ warning.is_accepted|yesno:"Yes,No" }}</td></tr>
+            {% empty %}
+              <tr><td colspan="3" class="text-muted">No warnings for this period.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div></div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h6 class="card-title">Asset Records</h6>
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead><tr><th>Asset</th><th>Quality</th><th class="text-right">Return</th></tr></thead>
+          <tbody>
+            {% for record in asset_records %}
+              <tr><td><a href="{% url 'performance_asset_detail' period.pk record.asset_id %}">{{ record.asset.name }}</a></td><td>{{ record.get_data_quality_display }}</td><td class="text-right">{{ record.total_return_amount }}</td></tr>
+            {% empty %}
+              <tr><td colspan="3" class="text-muted">No asset records yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div></div>
+  </div>
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h6 class="card-title">Timeline</h6>
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead><tr><th>Date</th><th>Decision</th><th>Actor</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for decision in decisions %}
+              <tr><td>{{ decision.decision_date }}</td><td>{{ decision.get_decision_type_display }}</td><td>{{ decision.actor.email|default:"System" }}</td><td>{{ decision.previous_status }} -> {{ decision.new_status }}</td></tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-muted">No timeline records yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

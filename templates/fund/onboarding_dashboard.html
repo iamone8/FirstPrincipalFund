@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">Member Onboarding</h4>
+    <p class="text-muted mb-0">Invite-only applications, approval, conversion, and readiness checks</p>
+  </div>
+  <div>
+    {% if can_invite %}<a href="{% url 'member_invitation_create' %}" class="btn btn-primary btn-sm">Create Invitation</a>{% endif %}
+    {% if can_report %}<a href="{% url 'onboarding_reports' %}" class="btn btn-outline-secondary btn-sm">Reports</a>{% endif %}
+    {% if can_edit_policy %}<a href="{% url 'membership_policy' %}" class="btn btn-outline-primary btn-sm">Policy</a>{% endif %}
+  </div>
+</div>
+
+<div class="row">
+  {% for title, value, caption, icon in cards %}
+    <div class="col-sm-6 col-xl-4 grid-margin stretch-card">
+      <div class="card"><div class="card-body">
+        <div class="d-flex justify-content-between align-items-baseline">
+          <h6 class="card-title mb-0">{{ title }}</h6>
+          <i class="text-muted" data-feather="{{ icon }}"></i>
+        </div>
+        <h3 class="mb-2 mt-3">{{ value }}</h3>
+        <p class="text-muted mb-0">{{ caption }}</p>
+      </div></div>
+    </div>
+  {% endfor %}
+</div>
+
+<div class="row">
+  <div class="col-lg-4 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <div class="d-flex justify-content-between mb-2"><h6 class="card-title mb-0">Invitations</h6><a href="{% url 'member_invitation_list' %}" class="btn btn-sm btn-outline-primary">View</a></div>
+      <div class="table-responsive"><table class="table table-hover">
+        <tbody>{% for invitation in invitations %}<tr><td><a href="{% url 'member_invitation_detail' invitation.pk %}">{{ invitation.full_name }}</a></td><td><span class="badge badge-light">{{ invitation.get_status_display }}</span></td></tr>{% empty %}<tr><td class="text-muted">No invitations.</td></tr>{% endfor %}</tbody>
+      </table></div>
+    </div></div>
+  </div>
+  <div class="col-lg-4 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <div class="d-flex justify-content-between mb-2"><h6 class="card-title mb-0">Applications</h6><a href="{% url 'application_list' %}" class="btn btn-sm btn-outline-primary">View</a></div>
+      <div class="table-responsive"><table class="table table-hover">
+        <tbody>{% for application in applications %}<tr><td><a href="{% url 'application_detail' application.pk %}">{{ application.full_name }}</a></td><td><span class="badge badge-light">{{ application.get_status_display }}</span></td></tr>{% empty %}<tr><td class="text-muted">No applications.</td></tr>{% endfor %}</tbody>
+      </table></div>
+    </div></div>
+  </div>
+  <div class="col-lg-4 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <div class="d-flex justify-content-between mb-2"><h6 class="card-title mb-0">Checklists</h6><a href="{% url 'onboarding_checklist_list' %}" class="btn btn-sm btn-outline-primary">View</a></div>
+      <div class="table-responsive"><table class="table table-hover">
+        <tbody>{% for checklist in checklists %}<tr><td><a href="{% url 'onboarding_checklist_detail' checklist.pk %}">{{ checklist.member.user.get_full_name|default:checklist.member.user.email }}</a></td><td><span class="badge badge-light">{{ checklist.get_onboarding_status_display }}</span></td></tr>{% empty %}<tr><td class="text-muted">No checklists.</td></tr>{% endfor %}</tbody>
+      </table></div>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

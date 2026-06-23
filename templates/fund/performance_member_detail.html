@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4 class="mb-3 mb-md-0">{{ summary.member.user.email }}</h4><p class="text-muted mb-0">{{ period.period_reference }}</p></div>
+  <div><a href="{% url 'performance_member_list' period.pk %}" class="btn btn-outline-secondary btn-sm">Members</a></div>
+</div>
+
+<div class="row">
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Opening Units</h6><h4>{{ summary.opening_units }}</h4></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Closing Units</h6><h4>{{ summary.closing_units }}</h4></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Opening Value</h6><h4>{{ summary.opening_value }}</h4></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Closing Value</h6><h4>{{ summary.closing_value }}</h4></div></div></div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <h6 class="card-title">Member Summary</h6>
+    <p class="mb-1">Contributions: {{ summary.contributions }}</p>
+    <p class="mb-1">Withdrawals: {{ summary.withdrawals }}</p>
+    <p class="mb-1">Net cashflow: {{ summary.net_member_cashflow }}</p>
+    <p class="mb-1">Estimated gain/loss: {{ summary.estimated_member_gain_loss }}</p>
+    <p class="mb-1">Unit price: {{ summary.unit_price_start }} to {{ summary.unit_price_end }}</p>
+    <p class="mb-1">Unit price return: {{ summary.unit_price_return_percent }}%</p>
+    <p class="mb-1">Data quality: {{ summary.get_data_quality_display }}</p>
+    <p class="mb-0 text-muted">{{ summary.notes }}</p>
+  </div>
+</div>
+{% endblock %}

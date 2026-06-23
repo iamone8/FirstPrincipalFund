@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4 class="mb-3 mb-md-0">Scenario Tests</h4></div>
+  <div>
+    {% if can_create %}
+      <a href="{% url 'governance_scenario_create' %}" class="btn btn-primary btn-sm">New Scenario</a>
+      <a href="{% url 'governance_scenario_seed' %}" class="btn btn-outline-secondary btn-sm">Seed Templates</a>
+    {% endif %}
+    <a href="{% url 'governance_reports' %}?report=scenario-gaps" class="btn btn-light btn-sm">Gap Report</a>
+  </div>
+</div>
+<div class="card"><div class="card-body">
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead><tr><th>Title</th><th>Type</th><th>Risk</th><th>Status</th><th>Constitution</th><th>Policy</th></tr></thead>
+      <tbody>
+        {% for scenario in scenarios %}
+          <tr>
+            <td><a href="{% url 'governance_scenario_detail' scenario.pk %}">{{ scenario.title }}</a></td>
+            <td>{{ scenario.get_scenario_type_display }}</td>
+            <td><span class="badge badge-light">{{ scenario.get_risk_rating_display }}</span></td>
+            <td>{{ scenario.get_status_display }}</td>
+            <td>{{ scenario.constitution_update_required|yesno:"Required,-" }}</td>
+            <td>{{ scenario.policy_update_required|yesno:"Required,-" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="text-muted">No scenario tests.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div></div>
+{% endblock %}

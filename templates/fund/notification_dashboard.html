@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">Notifications</h4>
+    <p class="text-muted mb-0">Queued email and in-app message foundation with auditable delivery events.</p>
+  </div>
+  <div>
+    <a href="{% url 'notification_outbox_list' %}" class="btn btn-outline-primary btn-sm">Outbox</a>
+    <a href="{% url 'notification_template_list' %}" class="btn btn-outline-secondary btn-sm">Templates</a>
+    {% if can_edit_policy %}<a href="{% url 'notification_policy' %}" class="btn btn-primary btn-sm">Policy</a>{% endif %}
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-md-3 grid-margin stretch-card"><a href="{% url 'notification_outbox_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Queued</h6><h3>{{ queued_count }}</h3></div></a></div>
+  <div class="col-md-3 grid-margin stretch-card"><a href="{% url 'notification_outbox_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Failed</h6><h3>{{ failed_count }}</h3></div></a></div>
+  <div class="col-md-3 grid-margin stretch-card"><a href="{% url 'notification_outbox_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Sent Today</h6><h3>{{ sent_today_count }}</h3></div></a></div>
+  <div class="col-md-3 grid-margin stretch-card"><a href="{% url 'notification_template_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Active Templates</h6><h3>{{ active_template_count }}/{{ template_count }}</h3></div></a></div>
+</div>
+
+<div class="row">
+  <div class="col-lg-8 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <h6 class="card-title">Recent Outbox</h6>
+        <div class="table-responsive">
+          <table class="table table-hover">
+            <thead><tr><th>Reference</th><th>Event</th><th>Recipient</th><th>Status</th><th>Created</th></tr></thead>
+            <tbody>
+              {% for item in recent_messages %}
+                <tr>
+                  <td><a href="{% url 'notification_outbox_detail' item.pk %}">{{ item.message_reference }}</a></td>
+                  <td>{{ item.get_event_type_display }}</td>
+                  <td>{{ item.recipient_email }}</td>
+                  <td><span class="badge badge-light">{{ item.get_status_display }}</span></td>
+                  <td>{{ item.created_at }}</td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="5" class="text-muted">No notification messages yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <h6 class="card-title">Delivery Policy</h6>
+        <p class="mb-1">Email sending: <strong>{{ policy.email_sending_enabled|yesno:"Enabled,Disabled" }}</strong></p>
+        <p class="mb-1">Development mode: <strong>{{ policy.development_email_mode|yesno:"Yes,No" }}</strong></p>
+        <p class="mb-1">Backend: <code>{{ email_backend }}</code></p>
+        <p class="mb-0">Duplicate window: {{ policy.suppress_duplicate_event_within_minutes }} minutes</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <h6 class="card-title">Recent Events</h6>
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead><tr><th>Reference</th><th>Event</th><th>Status</th><th>Recipient</th><th>Created</th></tr></thead>
+        <tbody>
+          {% for event in recent_events %}
+            <tr>
+              <td>{{ event.event_reference }}</td>
+              <td>{{ event.get_event_type_display }}</td>
+              <td><span class="badge badge-light">{{ event.get_status_display }}</span></td>
+              <td>{{ event.recipient_email }}</td>
+              <td>{{ event.created_at }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="text-muted">No notification events yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

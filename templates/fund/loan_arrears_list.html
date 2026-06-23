@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4>{% if member_view %}My Loan Arrears{% else %}Loan Arrears{% endif %}</h4><p class="text-muted mb-0">Detected overdue repayment schedule rows.</p></div>
+  {% if not member_view %}<a href="{% url 'loan_risk_dashboard' %}" class="btn btn-outline-secondary btn-sm">Back to Risk</a>{% endif %}
+</div>
+<div class="card"><div class="card-body">
+  <div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th>Reference</th><th>Loan</th><th>Member</th><th>Severity</th><th>Stage</th><th>Days</th><th>Total</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for record in records %}
+        <tr>
+          <td><a href="{% url 'loan_arrears_detail' record.pk %}">{{ record.arrears_reference }}</a></td>
+          <td>{{ record.loan_account.loan_reference }}</td>
+          <td>{{ record.member.user.email }}</td>
+          <td>{{ record.get_severity_display }}</td>
+          <td>{{ record.get_arrears_stage_display }}</td>
+          <td>{{ record.days_overdue }}</td>
+          <td>{{ record.loan_account.currency.code }} {{ record.total_overdue }}</td>
+          <td>{{ record.get_status_display }}</td>
+        </tr>
+      {% empty %}<tr><td colspan="8" class="text-muted">No arrears records.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div></div>
+{% endblock %}

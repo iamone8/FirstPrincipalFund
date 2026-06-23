@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">{{ issue.title }}</h4>
+    <p class="text-muted mb-0">{{ issue.issue_reference }} - {{ issue.get_severity_display }} - {{ issue.get_status_display }}</p>
+  </div>
+  <a href="{% url 'phase1_issue_list' %}" class="btn btn-outline-secondary btn-sm">Back</a>
+</div>
+<div class="card"><div class="card-body">
+  {% if can_update %}
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}
+        <div class="form-group"><label>{{ field.label }}</label>{{ field }}{% for error in field.errors %}<small class="text-danger d-block">{{ error }}</small>{% endfor %}</div>
+      {% endfor %}
+      <button type="submit" class="btn btn-primary">Save</button>
+    </form>
+  {% else %}
+    <p><strong>Description:</strong> {{ issue.description }}</p>
+    <p><strong>Impact:</strong> {{ issue.impact }}</p>
+    <p><strong>Resolution:</strong> {{ issue.resolution_notes|default:"-" }}</p>
+  {% endif %}
+</div></div>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <h4 class="card-title">Mark Missed Contributions</h4>
+        <p class="text-muted">Pending or partial schedules with a due date before the as-of date are marked missed.</p>
+        <form method="post">
+          {% csrf_token %}
+          <div class="form-group">
+            <label for="as_of">As-of date</label>
+            <input type="date" class="form-control" id="as_of" name="as_of" value="{{ as_of|date:'Y-m-d' }}">
+          </div>
+          <button type="submit" class="btn btn-warning">Mark Missed</button>
+          <a href="{% url 'contribution_schedule_list' %}" class="btn btn-outline-secondary">Back</a>
+        </form>
+        {% if marked != None %}
+          <div class="alert alert-light border mt-4 mb-0">Marked {{ marked|length }} schedule(s) as missed.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

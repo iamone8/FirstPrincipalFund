@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h4 class="card-title mb-0">Close Checklist</h4>
+      <a href="{% url 'monthly_close_detail' valuation.pk %}" class="btn btn-outline-secondary btn-sm">Back</a>
+    </div>
+    <div class="table-responsive">
+      <table class="table">
+        <thead><tr><th>Check</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Contribution schedules generated</td><td>{{ checklist.contribution_schedules_generated|yesno:"Pass,Fail" }}</td></tr>
+          <tr><td>Contribution schedules reviewed</td><td>{{ checklist.contribution_schedules_reviewed|yesno:"Pass,Fail" }}</td></tr>
+          <tr><td>No pending contribution schedules</td><td>{{ checklist.no_pending_contribution_schedules|yesno:"Pass,Fail" }}</td></tr>
+          <tr><td>Missed contributions reviewed</td><td>{{ checklist.missed_contributions_reviewed|yesno:"Pass,Fail" }}</td></tr>
+          <tr><td>Bank imports reviewed</td><td>{{ checklist.bank_imports_reviewed|yesno:"Pass,Fail" }}</td></tr>
+          <tr><td>Reconciliation exists</td><td>{{ checklist.reconciliation_exists|yesno:"Pass,Fail" }}</td></tr>
+          <tr><td>Reconciliation reconciled</td><td>{{ checklist.reconciliation_reconciled|yesno:"Pass,Fail" }}</td></tr>
+          <tr><td>No unmatched bank lines</td><td>{{ checklist.no_unmatched_bank_lines|yesno:"Pass,Fail" }}</td></tr>
+          <tr><td>Ledger reviewed</td><td>{{ checklist.ledger_reviewed|yesno:"Pass,Fail" }}</td></tr>
+          <tr><td>Audit log reviewed</td><td>{{ checklist.audit_log_reviewed|yesno:"Pass,Fail" }}</td></tr>
+          <tr><td>Member snapshots generated</td><td>{{ checklist.member_snapshots_generated|yesno:"Pass,Fail" }}</td></tr>
+          <tr><td>Investments reviewed</td><td>{{ checklist.investments_reviewed|yesno:"Pass,Fail" }}</td></tr>
+          <tr><td>Active investments valued</td><td>{{ checklist.active_investments_valued|yesno:"Pass,Fail" }}</td></tr>
+          <tr><td>Investment risk review completed</td><td>{{ checklist.investment_risk_review_completed|yesno:"Pass,Fail" }}</td></tr>
+          <tr><td>No blocking critical investment risks</td><td>{{ checklist.investment_no_blocking_critical_risks|yesno:"Pass,Fail" }}</td></tr>
+          <tr><td>Open critical investment risks</td><td>{{ checklist.investment_open_critical_risks }}</td></tr>
+          <tr><td>Open high investment risks</td><td>{{ checklist.investment_open_high_risks }}</td></tr>
+          <tr><td>Missing approved valuations</td><td>{{ checklist.investment_missing_valuations }}</td></tr>
+          <tr><td>Stale valuations</td><td>{{ checklist.investment_stale_valuations }}</td></tr>
+          <tr><td>Unexpired policy exceptions</td><td>{{ checklist.investment_unexpired_exceptions }}</td></tr>
+          <tr><td>Accepted investment risks</td><td>{{ checklist.investment_accepted_risks }}</td></tr>
+          <tr><td>Active loan accounts</td><td>{{ checklist.loan_active_count }}</td></tr>
+          <tr><td>Approved loans not disbursed</td><td>{{ checklist.loan_approved_not_disbursed_count }}</td></tr>
+          <tr><td>Loan outstanding total</td><td>{{ valuation.fund.base_currency.code }} {{ checklist.loan_outstanding_total }}</td></tr>
+          <tr><td>Loan repayments due</td><td>{{ checklist.loan_repayments_due_count }}</td></tr>
+          <tr><td>Loan repayments due total</td><td>{{ valuation.fund.base_currency.code }} {{ checklist.loan_repayments_due_total }}</td></tr>
+          <tr><td>Loan repayments overdue</td><td>{{ checklist.loan_repayments_overdue_count }}</td></tr>
+          <tr><td>Draft/unreconciled loan repayments</td><td>{{ checklist.loan_unreconciled_activity_count }}</td></tr>
+          <tr><td>Distribution declarations not posted</td><td>{{ checklist.distribution_draft_or_approved_not_posted_count }}</td></tr>
+          <tr><td>Posted distributions not completed</td><td>{{ checklist.distribution_posted_not_completed_count }}</td></tr>
+          <tr><td>Pending distribution evidence</td><td>{{ checklist.distribution_pending_payment_evidence_count }}</td></tr>
+          <tr><td>Distribution amount in period</td><td>{{ valuation.fund.base_currency.code }} {{ checklist.distribution_period_amount }}</td></tr>
+          <tr><td>Reversed distributions</td><td>{{ checklist.distribution_reversed_count }}</td></tr>
+          <tr><td>Distribution policy warnings</td><td>{{ checklist.distribution_policy_warning_count }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+    {% if can_prepare and valuation.close_status != "closed" %}
+      <form method="post" class="mt-4">
+        {% csrf_token %}
+        <div class="form-check mb-2">{{ form.ledger_reviewed }} <label class="form-check-label" for="{{ form.ledger_reviewed.id_for_label }}">Ledger reviewed</label></div>
+        <div class="form-check mb-3">{{ form.audit_log_reviewed }} <label class="form-check-label" for="{{ form.audit_log_reviewed.id_for_label }}">Audit log reviewed</label></div>
+        <div class="form-group"><label>{{ form.notes.label }}</label>{{ form.notes }}</div>
+        <button type="submit" class="btn btn-primary">Save Review</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="ie=edge">
+  <title>Login | First Principal Fund</title>
+  <link rel="stylesheet" href="{% static 'nobleui/vendors/core/core.css' %}">
+  <link rel="stylesheet" href="{% static 'nobleui/fonts/feather-font/css/iconfont.css' %}">
+  <link rel="stylesheet" href="{% static 'nobleui/vendors/flag-icon-css/css/flag-icon.min.css' %}">
+  <link rel="stylesheet" href="{% static 'nobleui/css/demo_1/style.css' %}">
+  <link rel="stylesheet" href="{% static 'fund/css/app.css' %}">
+  <link rel="icon" type="image/png" sizes="512x512" href="{% static 'images/brand/favicon-512.png' %}">
+  <link rel="shortcut icon" href="{% static 'images/brand/favicon-512.png' %}">
+</head>
+<body class="fpf-login-body" oncontextmenu="return false">
+  <div class="main-wrapper fpf-login-wrapper">
+    <div class="page-wrapper full-page">
+      <div class="fpf-login-video-bg" aria-hidden="true" oncontextmenu="return false">
+        <video class="fpf-login-video" autoplay muted loop playsinline preload="metadata" controlsList="nodownload noremoteplayback" disablePictureInPicture oncontextmenu="return false">
+          <source src="{% static 'videos/login_background.mp4' %}" type="video/mp4">
+        </video>
+        <div class="fpf-login-video-overlay"></div>
+      </div>
+      <div class="page-content fpf-login-surface d-flex align-items-center justify-content-center">
+        <div class="row w-100 mx-0 auth-page">
+          <div class="col-md-8 col-xl-6 mx-auto">
+            <div class="card fpf-login-card">
+              <div class="row">
+                <div class="col-md-4 pr-md-0">
+                  <div class="auth-left-wrapper fpf-auth-panel"></div>
+                </div>
+                <div class="col-md-8 pl-md-0">
+                  <div class="auth-form-wrapper px-4 py-5">
+                    <a href="{% url 'login' %}" class="noble-ui-logo fpf-auth-brand d-flex align-items-center mb-2">
+                      <img src="{% static 'images/brand/fpf_logo.png' %}" alt="First Principal Fund" class="fpf-auth-logo">
+                      <span class="ml-2">First Principal Fund</span>
+                    </a>
+                    <h5 class="text-muted font-weight-normal mb-4">Welcome back. Log in to your member portal.</h5>
+                    {% for message in messages %}
+                      <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+                    {% endfor %}
+                    {% if form.errors %}
+                      <div class="alert alert-danger">Your email and password did not match. Please try again.</div>
+                    {% endif %}
+                    <form method="post" class="forms-sample" novalidate>
+                      {% csrf_token %}
+                      <div class="form-group">
+                        <label for="{{ form.username.id_for_label }}">Email address</label>
+                        {{ form.username }}
+                      </div>
+                      <div class="form-group">
+                        <label for="{{ form.password.id_for_label }}">Password</label>
+                        {{ form.password }}
+                      </div>
+                      <div class="mt-3">
+                        <button type="submit" class="btn btn-primary mr-2 mb-2 mb-md-0 text-white">Login</button>
+                        <a href="{% url 'password_reset' %}" class="btn btn-outline-primary mb-2 mb-md-0">Reset password</a>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <p class="text-muted text-center mt-3 mb-0 fpf-login-note">
+              Private member savings club system. Returns are not guaranteed.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="{% static 'nobleui/vendors/core/core.js' %}"></script>
+  <script src="{% static 'nobleui/vendors/feather-icons/feather.min.js' %}"></script>
+  <script src="{% static 'nobleui/js/template.js' %}"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <h4 class="card-title">Production Simulation Policy</h4>
+    <form method="post">
+      {% csrf_token %}
+      <fieldset {% if not can_edit %}disabled{% endif %}>
+        {{ form.as_p }}
+      </fieldset>
+      {% if can_edit %}<button class="btn btn-primary" type="submit">Save</button>{% endif %}
+      <a href="{% url 'production_simulation_dashboard' %}" class="btn btn-outline-secondary">Back</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

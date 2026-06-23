@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">{{ risk_check.check_reference }}</h4>
+    <p class="text-muted mb-0">{{ risk_check.get_check_type_display }} | {{ risk_check.get_severity_display }} | {{ risk_check.get_status_display }}</p>
+  </div>
+  <div>
+    {% if can_resolve %}<a href="{% url 'investment_risk_check_resolve' risk_check.pk %}" class="btn btn-outline-primary btn-sm">Resolve</a>{% endif %}
+    {% if can_accept %}<a href="{% url 'investment_risk_check_accept' risk_check.pk %}" class="btn btn-outline-warning btn-sm">Accept exception</a>{% endif %}
+    {% if can_request_exception %}<a href="{% url 'investment_policy_exception_new' risk_check.pk %}" class="btn btn-outline-secondary btn-sm">Request exception</a>{% endif %}
+  </div>
+</div>
+
+<div class="card grid-margin">
+  <div class="card-body">
+    <h6 class="card-title">Details</h6>
+    <p>{{ risk_check.description }}</p>
+    <p class="mb-1">Asset: {% if risk_check.asset %}<a href="{% url 'investment_asset_detail' risk_check.asset.pk %}">{{ risk_check.asset.name }}</a>{% else %}<span class="text-muted">Fund-level</span>{% endif %}</p>
+    <p class="mb-1">Calculated: {{ risk_check.calculated_value|default:"-" }} | Threshold: {{ risk_check.threshold_value|default:"-" }} | Breach: {{ risk_check.breach_amount|default:"-" }}</p>
+    {% if risk_check.linked_governance_decision %}<p class="mb-0">Governance: <a href="{% url 'governance_decision_detail' risk_check.linked_governance_decision.pk %}">{{ risk_check.linked_governance_decision.title }}</a></p>{% endif %}
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card"><div class="card-body"><h6 class="card-title">Exceptions</h6>
+      {% for exception in exceptions %}
+        <p><a href="{% url 'investment_policy_exception_detail' exception.pk %}">{{ exception.exception_reference }}</a> <span class="badge badge-light">{{ exception.get_status_display }}</span></p>
+      {% empty %}<p class="text-muted mb-0">No exceptions linked.</p>{% endfor %}
+    </div></div>
+  </div>
+  <div class="col-lg-6 grid-margin stretch-card">
+    <div class="card"><div class="card-body"><h6 class="card-title">Reviews</h6>
+      {% for review in reviews %}
+        <p><a href="{% url 'investment_risk_review_detail' review.pk %}">{{ review.review_reference }}</a> <span class="badge badge-light">{{ review.get_status_display }}</span></p>
+      {% empty %}<p class="text-muted mb-0">No reviews linked.</p>{% endfor %}
+    </div></div>
+  </div>
+</div>
+{% endblock %}

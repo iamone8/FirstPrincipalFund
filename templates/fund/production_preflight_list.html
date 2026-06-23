@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <h4 class="mb-3 mb-md-0">Production Preflight</h4>
+  {% if can_manage %}<a href="{% url 'production_preflight_new' %}" class="btn btn-primary btn-sm">New Preflight</a>{% endif %}
+</div>
+<div class="card">
+  <div class="card-body table-responsive">
+    <table class="table table-hover">
+      <thead><tr><th>Reference</th><th>Environment</th><th>Status</th><th>Started By</th><th>Started</th><th>Completed</th></tr></thead>
+      <tbody>
+        {% for check in checks %}
+          <tr><td><a href="{% url 'production_preflight_detail' check.pk %}">{{ check.check_reference }}</a></td><td>{{ check.get_environment_name_display }}</td><td>{{ check.get_status_display }}</td><td>{{ check.started_by|default:"-" }}</td><td>{{ check.started_at }}</td><td>{{ check.completed_at|default:"-" }}</td></tr>
+        {% empty %}
+          <tr><td colspan="6" class="text-muted">No production preflight checks exist yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

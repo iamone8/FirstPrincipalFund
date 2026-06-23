@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">Search</h4>
+    <p class="text-muted mb-0">Permission-aware results from First Principal Fund records.</p>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-9 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <form method="get" action="{% url 'global_search' %}" class="mb-4">
+          <div class="input-group">
+            <input type="search" name="q" value="{{ query }}" class="form-control" placeholder="Search by reference, member, title, or description" aria-label="Search fund records">
+            <div class="input-group-append">
+              <button class="btn btn-primary" type="submit">Search</button>
+            </div>
+          </div>
+        </form>
+
+        {% if not query %}
+          <div class="text-muted">Enter a reference, member name, email, title, or description to search records you are allowed to access.</div>
+        {% elif results %}
+          <p class="text-muted mb-3">{{ results|length }} result{{ results|length|pluralize }} for "{{ query }}".</p>
+          {% for result in results %}
+            <div class="fpf-search-result">
+              <div class="d-flex justify-content-between align-items-start">
+                <div>
+                  <span class="badge badge-light mb-2">{{ result.module }}</span>
+                  <h6 class="mb-1"><a href="{{ result.url }}">{{ result.title }}</a></h6>
+                  <p class="text-muted mb-0">{{ result.description }}</p>
+                </div>
+                <a href="{{ result.url }}" class="btn btn-sm btn-outline-primary">Open</a>
+              </div>
+            </div>
+          {% endfor %}
+        {% else %}
+          <div class="text-muted">No permitted results found for "{{ query }}".</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

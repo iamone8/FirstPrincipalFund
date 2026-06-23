@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card"><div class="card-body">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="card-title mb-0">{{ product.name }}</h4>
+    <a href="{% url 'loan_product_list' %}" class="btn btn-outline-secondary btn-sm">Back</a>
+  </div>
+  <table class="table">
+    <tr><th>Reference</th><td>{{ product.product_reference }}</td></tr>
+    <tr><th>Status</th><td>{{ product.get_status_display }}</td></tr>
+    <tr><th>Amount range</th><td>{{ product.currency.code }} {{ product.minimum_amount }} - {{ product.maximum_amount }}</td></tr>
+    <tr><th>Interest</th><td>{{ product.interest_rate_percent }}% {{ product.get_interest_method_display }}</td></tr>
+    <tr><th>Term</th><td>{{ product.minimum_term_months }} to {{ product.maximum_term_months }} months</td></tr>
+    <tr><th>Guarantors</th><td>{{ product.minimum_guarantors }}</td></tr>
+    <tr><th>Notes</th><td>{{ product.notes|linebreaksbr }}</td></tr>
+  </table>
+</div></div>
+{% endblock %}

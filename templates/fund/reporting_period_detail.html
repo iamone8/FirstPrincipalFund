@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">{{ period.title }}</h4>
+    <p class="text-muted mb-0">{{ period.period_reference }} - {{ period.start_date }} to {{ period.end_date }} - {{ period.get_status_display }}</p>
+  </div>
+  <div>
+    <a href="{% url 'reporting_checklist_detail' period.pk %}" class="btn btn-outline-primary btn-sm">Checklist</a>
+    <a href="{% url 'reporting_export_pack_new' period.pk %}" class="btn btn-outline-primary btn-sm">New Pack</a>
+    <form method="post" action="{% url 'member_annual_summary_generate' period.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-outline-secondary btn-sm" type="submit">Generate Summaries</button></form>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-4 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Period Details</h6>
+    <p><strong>Type:</strong> {{ period.get_period_type_display }}</p>
+    <p><strong>Basis:</strong> {{ period.get_reporting_basis_display }}</p>
+    <p><strong>Currency:</strong> {{ period.base_currency.code }}</p>
+    <p><strong>Prepared:</strong> {{ period.prepared_at|default:"-" }}</p>
+    <p><strong>Reviewed:</strong> {{ period.reviewed_at|default:"-" }}</p>
+    <p><strong>Finalised:</strong> {{ period.finalised_at|default:"-" }}</p>
+  </div></div></div>
+  <div class="col-lg-8 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Actions</h6>
+    <a href="{% url 'reporting_period_prepare' period.pk %}" class="btn btn-outline-primary btn-sm">Prepare</a>
+    {% if can_manage %}
+      <a href="{% url 'reporting_period_review' period.pk %}" class="btn btn-outline-secondary btn-sm">Review</a>
+      <a href="{% url 'reporting_period_finalise' period.pk %}" class="btn btn-outline-danger btn-sm">Finalise</a>
+    {% endif %}
+    {% if period.disclaimer_text %}<hr><p class="text-muted mb-0">{{ period.disclaimer_text }}</p>{% endif %}
+  </div></div></div>
+</div>
+
+<div class="row">
+  <div class="col-lg-6 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Export Packs</h6>
+    <table class="table table-sm">
+      <thead><tr><th>Reference</th><th>Type</th><th>Status</th></tr></thead>
+      <tbody>{% for pack in packs %}<tr><td><a href="{% url 'reporting_export_pack_detail' pack.pk %}">{{ pack.pack_reference }}</a></td><td>{{ pack.get_pack_type_display }}</td><td>{{ pack.get_status_display }}</td></tr>{% empty %}<tr><td colspan="3" class="text-muted">No packs.</td></tr>{% endfor %}</tbody>
+    </table>
+  </div></div></div>
+  <div class="col-lg-6 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Member Summaries</h6>
+    <table class="table table-sm">
+      <thead><tr><th>Member</th><th>Closing Value</th><th>Visible</th></tr></thead>
+      <tbody>{% for summary in summaries %}<tr><td><a href="{% url 'member_annual_summary_detail' summary.pk %}">{{ summary.member }}</a></td><td>{{ summary.currency.symbol }}{{ summary.closing_value }}</td><td>{{ summary.member_visible|yesno:"Yes,No" }}</td></tr>{% empty %}<tr><td colspan="3" class="text-muted">No summaries.</td></tr>{% endfor %}</tbody>
+    </table>
+  </div></div></div>
+</div>
+
+<div class="card"><div class="card-body">
+  <h6 class="card-title">Decision Timeline</h6>
+  <table class="table table-sm">
+    <thead><tr><th>Decision</th><th>Actor</th><th>When</th><th>Notes</th></tr></thead>
+    <tbody>{% for decision in decisions %}<tr><td>{{ decision.get_decision_type_display }}</td><td>{{ decision.actor|default:"System" }}</td><td>{{ decision.created_at }}</td><td>{{ decision.decision_notes }}</td></tr>{% empty %}<tr><td colspan="4" class="text-muted">No decisions recorded.</td></tr>{% endfor %}</tbody>
+  </table>
+</div></div>
+{% endblock %}

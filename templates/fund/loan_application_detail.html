@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4>{{ application.application_reference }}</h4>
+    <p class="text-muted mb-0">{{ application.loan_product.name }} | {{ application.currency.code }} {{ application.requested_amount }}</p>
+  </div>
+  <div>
+    <a href="{% url 'loan_application_eligibility' application.pk %}" class="btn btn-outline-primary btn-sm">Check eligibility</a>
+    {% if application.status == "draft" or application.status == "info_requested" %}
+      <a href="{% url 'loan_application_submit' application.pk %}" class="btn btn-primary btn-sm">Submit</a>
+    {% endif %}
+    {% if can_review %}
+      <a href="{% url 'loan_guarantor_add' application.pk %}" class="btn btn-outline-primary btn-sm">Add guarantor</a>
+      <a href="{% url 'loan_application_review' application.pk %}" class="btn btn-outline-primary btn-sm">Review</a>
+      <a href="{% url 'loan_application_request_info' application.pk %}" class="btn btn-outline-warning btn-sm">Request info</a>
+    {% endif %}
+    {% if can_approve %}
+      <a href="{% url 'loan_application_approve' application.pk %}" class="btn btn-success btn-sm">Approve</a>
+      <a href="{% url 'loan_application_reject' application.pk %}" class="btn btn-outline-danger btn-sm">Reject</a>
+      <a href="{% url 'loan_application_convert' application.pk %}" class="btn btn-outline-primary btn-sm">Convert</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-6 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Application</h6>
+    <table class="table">
+      <tr><th>Status</th><td>{{ application.get_status_display }}</td></tr>
+      <tr><th>Eligibility</th><td>{{ application.get_eligibility_status_display }}</td></tr>
+      <tr><th>Summary</th><td>{{ application.eligibility_summary|linebreaksbr }}</td></tr>
+      <tr><th>Purpose</th><td>{{ application.proposed_purpose|linebreaksbr }}</td></tr>
+      <tr><th>Repayment source</th><td>{{ application.repayment_source|linebreaksbr }}</td></tr>
+    </table>
+  </div></div></div>
+  <div class="col-lg-6 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Guarantors</h6>
+    <div class="table-responsive"><table class="table table-hover">
+      <thead><tr><th>Member</th><th>Status</th><th>Amount</th></tr></thead>
+      <tbody>
+        {% for guarantor in guarantors %}
+          <tr><td>{{ guarantor.guarantor_user.email }}</td><td>{{ guarantor.get_status_display }}</td><td>{{ guarantor.guaranteed_amount|default:"-" }}</td></tr>
+        {% empty %}<tr><td colspan="3" class="text-muted">No guarantors requested.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </div></div></div>
+</div>
+
+<div class="card"><div class="card-body">
+  <h6 class="card-title">Decision Timeline</h6>
+  <div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th>Decision</th><th>Actor</th><th>Date</th><th>Reason</th></tr></thead>
+    <tbody>
+      {% for decision in decisions %}
+        <tr><td>{{ decision.get_decision_type_display }}</td><td>{{ decision.actor.email|default:"System" }}</td><td>{{ decision.decision_date }}</td><td>{{ decision.reason|default:decision.notes }}</td></tr>
+      {% empty %}<tr><td colspan="4" class="text-muted">No decisions recorded.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div></div>
+{% endblock %}

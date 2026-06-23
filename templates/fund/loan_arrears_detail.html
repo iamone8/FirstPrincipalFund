@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4>{{ record.arrears_reference }}</h4><p class="text-muted mb-0">{{ record.loan_account.loan_reference }} | {{ record.member.user.email }}</p></div>
+  <div>
+    {% if can_review %}<a href="{% url 'loan_arrears_resolve' record.pk %}" class="btn btn-outline-success btn-sm">Resolve</a>{% endif %}
+    {% if can_approve %}<a href="{% url 'loan_arrears_accept_risk' record.pk %}" class="btn btn-outline-warning btn-sm">Accept Risk</a>{% endif %}
+    {% if can_review %}<a href="{% url 'loan_collection_note_new' record.loan_account.pk %}" class="btn btn-primary btn-sm">Add Note</a>{% endif %}
+  </div>
+</div>
+<div class="row">
+  <div class="col-lg-4 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Arrears Summary</h6>
+    <table class="table">
+      <tr><th>Status</th><td>{{ record.get_status_display }}</td></tr>
+      <tr><th>Severity</th><td>{{ record.get_severity_display }}</td></tr>
+      <tr><th>Stage</th><td>{{ record.get_arrears_stage_display }}</td></tr>
+      <tr><th>Days overdue</th><td>{{ record.days_overdue }}</td></tr>
+      <tr><th>Total overdue</th><td>{{ record.loan_account.currency.code }} {{ record.total_overdue }}</td></tr>
+    </table>
+  </div></div></div>
+  <div class="col-lg-8 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Collection Notes</h6>
+    <div class="table-responsive"><table class="table table-hover">
+      <thead><tr><th>Reference</th><th>Type</th><th>Visibility</th><th>Created</th></tr></thead>
+      <tbody>
+        {% for note in notes %}
+          <tr><td><a href="{% url 'loan_collection_note_detail' note.pk %}">{{ note.note_reference }}</a></td><td>{{ note.get_note_type_display }}</td><td>{{ note.get_visibility_display }}</td><td>{{ note.created_at }}</td></tr>
+        {% empty %}<tr><td colspan="4" class="text-muted">No collection notes.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </div></div></div>
+</div>
+<div class="card"><div class="card-body">
+  <h6 class="card-title">Control Decisions</h6>
+  <div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th>Decision</th><th>Actor</th><th>Date</th><th>Reason</th></tr></thead>
+    <tbody>
+      {% for decision in decisions %}
+        <tr><td>{{ decision.get_decision_type_display }}</td><td>{{ decision.actor.email|default:"System" }}</td><td>{{ decision.decision_date }}</td><td>{{ decision.reason|default:decision.notes }}</td></tr>
+      {% empty %}<tr><td colspan="4" class="text-muted">No decisions recorded.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div></div>
+{% endblock %}

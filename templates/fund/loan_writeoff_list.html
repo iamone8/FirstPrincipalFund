@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4>{% if member_view %}My Loan Write-Offs{% else %}Loan Write-Offs{% endif %}</h4><p class="text-muted mb-0">Approval, posting, and reversal are separate audited steps.</p></div>
+  {% if not member_view %}<a href="{% url 'loan_risk_dashboard' %}" class="btn btn-outline-secondary btn-sm">Back to Risk</a>{% endif %}
+</div>
+<div class="card"><div class="card-body">
+  <div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th>Reference</th><th>Loan</th><th>Member</th><th>Type</th><th>Status</th><th>Total</th><th>Ledger</th></tr></thead>
+    <tbody>
+      {% for writeoff in writeoffs %}
+        <tr><td><a href="{% url 'loan_writeoff_detail' writeoff.pk %}">{{ writeoff.writeoff_reference }}</a></td><td>{{ writeoff.loan_account.loan_reference }}</td><td>{{ writeoff.member.user.email }}</td><td>{{ writeoff.get_writeoff_type_display }}</td><td>{{ writeoff.get_status_display }}</td><td>{{ writeoff.loan_account.currency.code }} {{ writeoff.requested_total_writeoff }}</td><td>{% if writeoff.linked_writeoff_ledger_transaction %}{{ writeoff.linked_writeoff_ledger_transaction.transaction_reference }}{% else %}-{% endif %}</td></tr>
+      {% empty %}<tr><td colspan="7" class="text-muted">No write-off requests.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div></div>
+{% endblock %}

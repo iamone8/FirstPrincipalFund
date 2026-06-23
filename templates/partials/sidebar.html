@@ -1,0 +1,29 @@
+{% load static %}
+<nav class="sidebar">
+  <div class="sidebar-header">
+    <a href="{% url 'dashboard' %}" class="sidebar-brand fpf-sidebar-brand">
+      <img src="{% static 'images/brand/fpf_logo.png' %}" alt="First Principal Fund" class="fpf-brand-logo">
+      <span class="fpf-brand-text">FPFund</span>
+    </a>
+    <div class="sidebar-toggler not-active">
+      <span></span>
+      <span></span>
+      <span></span>
+    </div>
+  </div>
+  <div class="sidebar-body">
+    <ul class="nav">
+      {% for section in sidebar_sections %}
+        <li class="nav-item nav-category">{{ section.title }}</li>
+        {% for item in section.items %}
+          <li class="nav-item{% if item.is_active %} active{% endif %}">
+            <a href="{{ item.url }}" class="nav-link{% if item.is_active %} active{% endif %}" data-route-name="{{ item.route_name }}" data-active-prefixes="{{ item.active_prefixes|join:' ' }}" data-active-priority="{{ item.active_priority|default:0 }}">
+              <i class="link-icon" data-feather="{{ item.icon }}"></i>
+              <span class="link-title">{{ item.label }}</span>
+            </a>
+          </li>
+        {% endfor %}
+      {% endfor %}
+    </ul>
+  </div>
+</nav>

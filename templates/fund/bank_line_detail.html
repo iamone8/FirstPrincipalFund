@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+  <div class="col-lg-8 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h4 class="card-title mb-0">Bank Statement Line</h4>
+          {% if can_manage and line.match_status == "unmatched" %}
+            <div>
+              <a class="btn btn-outline-primary btn-sm" href="{% url 'bank_line_match_ledger' line.pk %}">Match Ledger</a>
+              {% if line.amount > 0 %}<a class="btn btn-outline-success btn-sm" href="{% url 'bank_line_match_schedule' line.pk %}">Create Contribution</a>{% endif %}
+              <a class="btn btn-outline-secondary btn-sm" href="{% url 'bank_line_ignore' line.pk %}">Ignore</a>
+              <a class="btn btn-outline-warning btn-sm" href="{% url 'bank_line_duplicate' line.pk %}">Duplicate</a>
+            </div>
+          {% endif %}
+        </div>
+        <table class="table">
+          <tr><th>Date</th><td>{{ line.transaction_date }}</td></tr>
+          <tr><th>Description</th><td>{{ line.description }}</td></tr>
+          <tr><th>Reference</th><td>{{ line.reference }}</td></tr>
+          <tr><th>Amount</th><td>{{ line.currency.code }} {{ line.amount }}</td></tr>
+          <tr><th>Balance After</th><td>{{ line.balance_after|default:"" }}</td></tr>
+          <tr><th>Status</th><td>{{ line.get_match_status_display }}</td></tr>
+          <tr><th>Ledger</th><td>{% if line.matched_ledger_transaction %}<a href="{% url 'ledger_detail' line.matched_ledger_transaction.pk %}">{{ line.matched_ledger_transaction.transaction_reference }}</a>{% endif %}</td></tr>
+          <tr><th>Schedule</th><td>{% if line.matched_contribution_schedule %}<a href="{% url 'contribution_schedule_detail' line.matched_contribution_schedule.pk %}">{{ line.matched_contribution_schedule }}</a>{% endif %}</td></tr>
+          <tr><th>Duplicate Of</th><td>{% if line.duplicate_of %}<a href="{% url 'bank_line_detail' line.duplicate_of.pk %}">Line {{ line.duplicate_of.pk }}</a>{% endif %}</td></tr>
+          <tr><th>Notes</th><td>{{ line.notes }}</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <h4 class="card-title">Suggestions</h4>
+        <h6>Ledger</h6>
+        <ul class="list-unstyled">
+          {% for transaction in ledger_suggestions %}
+            <li>{{ transaction.transaction_date }} - {{ transaction.transaction_reference }} - {{ transaction.base_amount }}</li>
+          {% empty %}<li class="text-muted">No ledger suggestions.</li>{% endfor %}
+        </ul>
+        <h6>Schedules</h6>
+        <ul class="list-unstyled">
+          {% for schedule in schedule_suggestions %}
+            <li>{{ schedule.member.user.email }} - {{ schedule.due_month|date:"Y-m" }} - {{ schedule.amount_outstanding }}</li>
+          {% empty %}<li class="text-muted">No schedule suggestions.</li>{% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

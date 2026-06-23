@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+  <div class="col-lg-7 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <h4 class="card-title">{{ action_label }} Schedule</h4>
+        <p class="text-muted">{{ schedule.member.user.get_full_name|default:schedule.member.user.email }} - {{ schedule.due_month|date:"F Y" }}</p>
+        <form method="post">
+          {% csrf_token %}
+          <div class="form-group">
+            <label for="{{ form.reason.id_for_label }}">Reason</label>
+            {{ form.reason }}
+            {% for error in form.reason.errors %}<small class="text-danger d-block">{{ error }}</small>{% endfor %}
+          </div>
+          <button type="submit" class="btn btn-primary">{{ action_label }}</button>
+          <a href="{% url 'contribution_schedule_detail' schedule.pk %}" class="btn btn-outline-secondary">Cancel</a>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

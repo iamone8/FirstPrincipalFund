@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">{{ scenario.title }}</h4>
+    <p class="text-muted mb-0">{{ scenario.get_scenario_type_display }} | {{ scenario.get_risk_rating_display }} | {{ scenario.get_status_display }}</p>
+  </div>
+  <div>
+    {% if can_resolve and scenario.status != "resolved" %}<a href="{% url 'governance_scenario_resolve' scenario.pk %}" class="btn btn-outline-success btn-sm">Resolve</a>{% endif %}
+    <a href="{% url 'governance_scenario_list' %}" class="btn btn-light btn-sm">Back</a>
+  </div>
+</div>
+<div class="row">
+  <div class="col-lg-6 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h4 class="card-title">Scenario</h4>
+    <p class="text-muted">{{ scenario.description }}</p>
+    <h6>Expected Rule Outcome</h6>
+    <p class="text-muted">{{ scenario.expected_rule_outcome|default:"-" }}</p>
+  </div></div></div>
+  <div class="col-lg-6 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h4 class="card-title">Outcome</h4>
+    <h6>Actual Decision</h6>
+    <p class="text-muted">{{ scenario.actual_decision|default:"-" }}</p>
+    <h6>Gaps Found</h6>
+    <p class="text-muted">{{ scenario.gaps_found|default:"-" }}</p>
+    <p class="mb-0">Constitution update: {{ scenario.constitution_update_required|yesno:"Yes,No" }} | Policy update: {{ scenario.policy_update_required|yesno:"Yes,No" }}</p>
+  </div></div></div>
+</div>
+{% endblock %}

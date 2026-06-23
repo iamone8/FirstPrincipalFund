@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">Backup Policy</h4>
+    <p class="text-muted mb-0">Environment-controlled backup and export settings.</p>
+  </div>
+  <a href="{% url 'operations_dashboard' %}" class="btn btn-outline-secondary btn-sm">Operations</a>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <tbody>
+          <tr><th>Retention</th><td>{{ backup_retention_days }} days</td></tr>
+          <tr><th>Require verification</th><td>{{ backup_require_verification }}</td></tr>
+          <tr><th>Encryption enabled</th><td>{{ backup_encryption_enabled }}</td></tr>
+          <tr><th>Backup root</th><td>{{ backup_root }}</td></tr>
+          <tr><th>Export root</th><td>{{ export_root }}</td></tr>
+          <tr><th>Media root</th><td>{{ media_root }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="text-muted mb-0">Backups and exports are protected filesystem artifacts and are not served through public media URLs.</p>
+  </div>
+</div>
+{% endblock %}
