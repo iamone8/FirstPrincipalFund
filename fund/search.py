@@ -12,6 +12,7 @@ from .production_simulation import can_view_production_simulation
 from .remediation import can_view_remediation
 from .reporting import can_view_reporting
 from .staging_deployment import can_view_staging_deployment
+from .staging_readiness import can_view_staging_readiness
 from .models import (
     AcceptanceTestCase,
     AcceptanceTestPack,
@@ -46,9 +47,12 @@ from .models import (
     RemediationTask,
     ReportingPeriod,
     SimulationEvidenceArchive,
+    SourceHandoffSnapshot,
     StagingDeploymentDryRun,
     StagingDeploymentStep,
     StagingEnvironmentProfile,
+    StagingReadinessBlocker,
+    StagingReadinessPack,
     StagingReleaseArtifact,
     WithdrawalRequest,
 )
@@ -372,6 +376,11 @@ def search_records(user, query, limit_per_group=5):
         _append(results, StagingDeploymentDryRun.objects.all(), query, ["dry_run_reference", "title", "source_branch", "source_commit", "overall_summary", "failure_summary"], "Staging Deployment", lambda obj: obj.title, lambda obj: obj.get_status_display(), "staging_dry_run_detail", limit=limit_per_group)
         _append(results, StagingDeploymentStep.objects.select_related("dry_run"), query, ["step_reference", "title", "description", "actual_result", "remediation_hint"], "Staging Deployment", lambda obj: obj.title, lambda obj: obj.step_reference, "staging_step_detail", limit=limit_per_group)
         _append(results, StagingReleaseArtifact.objects.all(), query, ["artifact_reference", "title", "filename", "checksum_sha256"], "Staging Deployment", lambda obj: obj.title, lambda obj: obj.artifact_reference, "staging_artifact_detail", limit=limit_per_group)
+
+    if can_view_staging_readiness(user):
+        _append(results, StagingReadinessBlocker.objects.all(), query, ["blocker_reference", "title", "description", "remediation_plan", "remediation_result", "evidence_reference"], "Staging Readiness", lambda obj: obj.title, lambda obj: obj.blocker_reference, "staging_readiness_blocker_detail", limit=limit_per_group)
+        _append(results, SourceHandoffSnapshot.objects.all(), query, ["snapshot_reference", "branch_name", "commit_hash", "source_handoff_summary"], "Staging Readiness", lambda obj: obj.snapshot_reference, lambda obj: obj.get_status_display(), "staging_readiness_source_handoff", args_func=lambda obj: [], limit=limit_per_group)
+        _append(results, StagingReadinessPack.objects.all(), query, ["pack_reference", "title", "blocker_summary", "evidence_archive_filename"], "Staging Readiness", lambda obj: obj.title, lambda obj: obj.pack_reference, "staging_readiness_pack_detail", limit=limit_per_group)
 
     if can_view_operations(user):
         _append(results, Fund.objects.all(), query, ["name"], "Operations", lambda obj: obj.name, lambda obj: "Operational fund record", "operations_dashboard", args_func=lambda obj: [], limit=1)

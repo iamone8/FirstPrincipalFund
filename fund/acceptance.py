@@ -544,6 +544,21 @@ SEEDED_ACCEPTANCE_PACKS = [
             ("Staging evidence archive generated", "staging", "Founder Admin", "Staging evidence archive can be generated as a protected artifact.", "", "python manage.py staging_deployment_dry_run --profile \"Local Staging Dry Run\" --generate-archive", AcceptanceTestCase.Severity.HIGH, True),
         ],
     ),
+    (
+        "Milestone 28 Staging Readiness Acceptance Pack",
+        AcceptanceTestPack.PackType.CUSTOM,
+        "Staging readiness blocker resolution, clean source handoff, large asset decision, protected readiness pack, and route-access checks.",
+        [
+            ("Staging Readiness Center visible", "staging_readiness", "Founder Admin", "Founder Admin can view Staging Readiness Center.", "/staging-readiness/", "", AcceptanceTestCase.Severity.CRITICAL, False),
+            ("Readiness blocker scan", "staging_readiness", "Founder Admin", "Readiness blocker scan completes without mutating financial source data.", "", "python manage.py staging_readiness_scan --format text", AcceptanceTestCase.Severity.CRITICAL, True),
+            ("Source handoff snapshot", "staging_readiness", "Founder Admin", "Source handoff snapshot can be created and reports forbidden tracked files.", "", "python manage.py source_handoff_snapshot --format text", AcceptanceTestCase.Severity.CRITICAL, True),
+            ("Large login video decision", "staging_readiness", "Founder Admin", "Large static asset decision is recorded explicitly without compression/upload/removal.", "", "python manage.py large_static_asset_decision --decision keep_in_git --format text", AcceptanceTestCase.Severity.HIGH, True),
+            ("Readiness pack archive", "staging_readiness", "Founder Admin", "Protected readiness archive can be generated.", "", "python manage.py generate_staging_readiness_pack --generate-archive --format text", AcceptanceTestCase.Severity.CRITICAL, True),
+            ("Readiness gate", "staging_readiness", "Founder Admin", "Readiness gate reports open blockers and can fail on critical.", "", "python manage.py staging_readiness_gate --format text", AcceptanceTestCase.Severity.CRITICAL, True),
+            ("Member blocked from staging readiness pages", "permissions", "Founder Member", "Founder Member cannot view Staging Readiness Center.", "/staging-readiness/", "", AcceptanceTestCase.Severity.CRITICAL, False),
+            ("Auditor read-only staging readiness access", "permissions", "Auditor", "Auditor can view but not mutate staging readiness records.", "/staging-readiness/", "", AcceptanceTestCase.Severity.HIGH, False),
+        ],
+    ),
 ]
 
 
@@ -639,6 +654,12 @@ ROUTE_PERMISSION_MATRIX = [
     ("staging_deployment_dry_runs", "/staging-deployment/dry-runs/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
     ("staging_deployment_reports", "/staging-deployment/reports/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
     ("staging_deployment_runbook", "/staging-deployment/runbook/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
+    ("staging_readiness", "/staging-readiness/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
+    ("staging_readiness_blockers", "/staging-readiness/blockers/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
+    ("staging_readiness_source", "/staging-readiness/source-handoff/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
+    ("staging_readiness_packs", "/staging-readiness/packs/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
+    ("staging_readiness_reports", "/staging-readiness/reports/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
+    ("staging_readiness_runbook", "/staging-readiness/runbook/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
     ("phase1_deprecated", "/phase1/", {"Anonymous": [410], "Founder Admin": [410], "Treasurer": [410], "Secretary": [410], "Auditor": [410], "Founder Member": [410], "Applicant": [410]}),
 ]
 

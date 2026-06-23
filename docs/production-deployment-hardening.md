@@ -90,3 +90,14 @@ python manage.py staging_deployment_status
 ```
 
 Do not commit `.env`, runtime databases, media/protected files, backups, exports, dependency caches, or generated ZIP archives. Real staging/VPS deployment remains a later milestone.
+
+## Milestone 28 Staging Readiness Integration
+
+Staging Readiness consumes production preflight status as one blocker source. Run:
+
+```powershell
+python manage.py staging_readiness_scan
+python manage.py staging_readiness_status
+```
+
+Critical hardening failures become staging readiness blockers until resolved or explicitly accepted through the readiness workflow.

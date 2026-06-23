@@ -7219,6 +7219,230 @@ class StagingDeploymentDecision(models.Model):
         return f"{self.get_decision_type_display()} - {subject}"
 
 
+class StagingReadinessBlocker(models.Model):
+    class Source(models.TextChoices):
+        GIT_SOURCE_HANDOFF = "git_source_handoff", "Git Source Handoff"
+        PRODUCTION_PREFLIGHT = "production_preflight", "Production Preflight"
+        PRODUCTION_SIMULATION = "production_simulation", "Production Simulation"
+        STAGING_DRY_RUN = "staging_dry_run", "Staging Dry Run"
+        BACKUP_RESTORE = "backup_restore", "Backup Restore"
+        SIGNOFF_PACK = "signoff_pack", "Sign-Off Pack"
+        LARGE_STATIC_ASSET = "large_static_asset", "Large Static Asset"
+        PROTECTED_MEDIA = "protected_media", "Protected Media"
+        SMTP = "smtp", "SMTP"
+        REVERSE_PROXY = "reverse_proxy", "Reverse Proxy"
+        ENVIRONMENT = "environment", "Environment"
+        OTHER = "other", "Other"
+
+    class Severity(models.TextChoices):
+        INFO = "info", "Info"
+        WARNING = "warning", "Warning"
+        HIGH = "high", "High"
+        CRITICAL = "critical", "Critical"
+
+    class Status(models.TextChoices):
+        OPEN = "open", "Open"
+        IN_PROGRESS = "in_progress", "In Progress"
+        RESOLVED = "resolved", "Resolved"
+        ACCEPTED_RISK = "accepted_risk", "Accepted Risk"
+        DEFERRED = "deferred", "Deferred"
+        NOT_APPLICABLE = "not_applicable", "Not Applicable"
+        ARCHIVED = "archived", "Archived"
+
+    blocker_reference = models.CharField(max_length=100, unique=True)
+    source = models.CharField(max_length=40, choices=Source.choices, default=Source.OTHER)
+    linked_staging_dry_run = models.ForeignKey(StagingDeploymentDryRun, on_delete=models.SET_NULL, related_name="readiness_blockers", null=True, blank=True)
+    linked_production_preflight = models.ForeignKey(ProductionPreflightCheck, on_delete=models.SET_NULL, related_name="staging_readiness_blockers", null=True, blank=True)
+    linked_production_simulation_run = models.ForeignKey(ProductionSimulationRun, on_delete=models.SET_NULL, related_name="staging_readiness_blockers", null=True, blank=True)
+    title = models.CharField(max_length=240)
+    description = models.TextField(blank=True)
+    severity = models.CharField(max_length=20, choices=Severity.choices, default=Severity.WARNING)
+    status = models.CharField(max_length=30, choices=Status.choices, default=Status.OPEN)
+    remediation_plan = models.TextField(blank=True)
+    remediation_result = models.TextField(blank=True)
+    accepted_risk_reason = models.TextField(blank=True)
+    accepted_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="accepted_staging_readiness_blockers", null=True, blank=True)
+    accepted_at = models.DateTimeField(null=True, blank=True)
+    resolved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="resolved_staging_readiness_blockers", null=True, blank=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+    evidence_reference = models.CharField(max_length=255, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="created_staging_readiness_blockers", null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["status", "severity", "-created_at"]
+        indexes = [
+            models.Index(fields=["source", "status", "severity"]),
+            models.Index(fields=["blocker_reference"]),
+            models.Index(fields=["status", "expires_at"]),
+        ]
+
+    @property
+    def is_open_blocker(self):
+        return self.status in {self.Status.OPEN, self.Status.IN_PROGRESS, self.Status.DEFERRED}
+
+    @property
+    def is_blocking_critical(self):
+        return self.is_open_blocker and self.severity == self.Severity.CRITICAL
+
+    def __str__(self):
+        return f"{self.blocker_reference} - {self.title}"
+
+
+class SourceHandoffSnapshot(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        PASSED = "passed", "Passed"
+        PASSED_WITH_WARNINGS = "passed_with_warnings", "Passed With Warnings"
+        FAILED = "failed", "Failed"
+        ARCHIVED = "archived", "Archived"
+
+    class CheckStatus(models.TextChoices):
+        PASSED = "passed", "Passed"
+        WARNING = "warning", "Warning"
+        FAILED = "failed", "Failed"
+        NOT_CHECKED = "not_checked", "Not Checked"
+
+    snapshot_reference = models.CharField(max_length=100, unique=True)
+    status = models.CharField(max_length=30, choices=Status.choices, default=Status.DRAFT)
+    branch_name = models.CharField(max_length=160, blank=True)
+    commit_hash = models.CharField(max_length=80, blank=True)
+    remote_origin_redacted = models.CharField(max_length=500, blank=True)
+    github_remote_detected = models.BooleanField(default=False)
+    working_tree_clean = models.BooleanField(default=False)
+    forbidden_tracked_files_count = models.PositiveIntegerField(default=0)
+    forbidden_tracked_files_summary = models.TextField(blank=True)
+    large_static_files_count = models.PositiveIntegerField(default=0)
+    large_static_files_summary = models.TextField(blank=True)
+    gitignore_status = models.CharField(max_length=20, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    dockerignore_status = models.CharField(max_length=20, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    env_examples_status = models.CharField(max_length=20, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    source_handoff_summary = models.TextField(blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="created_source_handoff_snapshots", null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["status", "created_at"]),
+            models.Index(fields=["snapshot_reference"]),
+        ]
+
+    def __str__(self):
+        return f"{self.snapshot_reference} - {self.get_status_display()}"
+
+
+class StagingReadinessPack(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        GENERATING = "generating", "Generating"
+        READY_FOR_REVIEW = "ready_for_review", "Ready For Review"
+        APPROVED = "approved", "Approved"
+        REJECTED = "rejected", "Rejected"
+        FAILED = "failed", "Failed"
+        ARCHIVED = "archived", "Archived"
+
+    pack_reference = models.CharField(max_length=100, unique=True)
+    title = models.CharField(max_length=240)
+    status = models.CharField(max_length=30, choices=Status.choices, default=Status.DRAFT)
+    latest_source_snapshot = models.ForeignKey(SourceHandoffSnapshot, on_delete=models.SET_NULL, related_name="readiness_packs", null=True, blank=True)
+    latest_staging_dry_run = models.ForeignKey(StagingDeploymentDryRun, on_delete=models.SET_NULL, related_name="readiness_packs", null=True, blank=True)
+    latest_production_preflight = models.ForeignKey(ProductionPreflightCheck, on_delete=models.SET_NULL, related_name="readiness_packs", null=True, blank=True)
+    latest_production_simulation_run = models.ForeignKey(ProductionSimulationRun, on_delete=models.SET_NULL, related_name="readiness_packs", null=True, blank=True)
+    latest_integrity_run = models.ForeignKey(IntegrityRun, on_delete=models.SET_NULL, related_name="staging_readiness_packs", null=True, blank=True)
+    latest_remediation_signoff = models.ForeignKey(OperationalSignoffChecklist, on_delete=models.SET_NULL, related_name="staging_readiness_packs", null=True, blank=True)
+    blocker_summary = models.TextField(blank=True)
+    open_critical_count = models.PositiveIntegerField(default=0)
+    open_high_count = models.PositiveIntegerField(default=0)
+    accepted_risk_count = models.PositiveIntegerField(default=0)
+    evidence_archive = models.FileField(upload_to="protected/staging_readiness/", null=True, blank=True)
+    evidence_archive_filename = models.CharField(max_length=255, blank=True)
+    evidence_archive_size_bytes = models.PositiveBigIntegerField(null=True, blank=True)
+    evidence_archive_checksum_sha256 = models.CharField(max_length=128, null=True, blank=True)
+    generated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="generated_staging_readiness_packs", null=True, blank=True)
+    generated_at = models.DateTimeField(null=True, blank=True)
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="reviewed_staging_readiness_packs", null=True, blank=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="approved_staging_readiness_packs", null=True, blank=True)
+    approved_at = models.DateTimeField(null=True, blank=True)
+    rejected_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="rejected_staging_readiness_packs", null=True, blank=True)
+    rejected_at = models.DateTimeField(null=True, blank=True)
+    rejection_reason = models.TextField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["status", "created_at"]),
+            models.Index(fields=["pack_reference"]),
+        ]
+
+    def __str__(self):
+        return f"{self.pack_reference} - {self.title}"
+
+
+class StagingReadinessDecision(models.Model):
+    class DecisionType(models.TextChoices):
+        BLOCKER_CREATED = "blocker_created", "Blocker Created"
+        BLOCKER_RESOLVED = "blocker_resolved", "Blocker Resolved"
+        BLOCKER_ACCEPTED_RISK = "blocker_accepted_risk", "Blocker Accepted Risk"
+        BLOCKER_DEFERRED = "blocker_deferred", "Blocker Deferred"
+        SOURCE_SNAPSHOT_CREATED = "source_snapshot_created", "Source Snapshot Created"
+        READINESS_PACK_CREATED = "readiness_pack_created", "Readiness Pack Created"
+        READINESS_PACK_GENERATED = "readiness_pack_generated", "Readiness Pack Generated"
+        READINESS_PACK_APPROVED = "readiness_pack_approved", "Readiness Pack Approved"
+        READINESS_PACK_REJECTED = "readiness_pack_rejected", "Readiness Pack Rejected"
+        EVIDENCE_ARCHIVE_GENERATED = "evidence_archive_generated", "Evidence Archive Generated"
+        EVIDENCE_ARCHIVE_DOWNLOADED = "evidence_archive_downloaded", "Evidence Archive Downloaded"
+        NOTE_ADDED = "note_added", "Note Added"
+
+    blocker = models.ForeignKey(StagingReadinessBlocker, on_delete=models.SET_NULL, related_name="decisions", null=True, blank=True)
+    source_snapshot = models.ForeignKey(SourceHandoffSnapshot, on_delete=models.SET_NULL, related_name="decisions", null=True, blank=True)
+    readiness_pack = models.ForeignKey(StagingReadinessPack, on_delete=models.SET_NULL, related_name="decisions", null=True, blank=True)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="staging_readiness_decisions", null=True, blank=True)
+    decision_type = models.CharField(max_length=60, choices=DecisionType.choices)
+    previous_status = models.CharField(max_length=40, null=True, blank=True)
+    new_status = models.CharField(max_length=40, null=True, blank=True)
+    decision_date = models.DateTimeField(default=timezone.now)
+    reason = models.TextField(blank=True)
+    notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-decision_date", "-created_at"]
+        indexes = [
+            models.Index(fields=["decision_type", "decision_date"]),
+            models.Index(fields=["blocker", "decision_type"]),
+            models.Index(fields=["source_snapshot", "decision_type"]),
+            models.Index(fields=["readiness_pack", "decision_type"]),
+        ]
+
+    @classmethod
+    def from_db(cls, db, field_names, values):
+        instance = super().from_db(db, field_names, values)
+        instance._loaded_values = dict(zip(field_names, values))
+        return instance
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding and hasattr(self, "_loaded_values"):
+            raise ValidationError("Staging readiness decisions are immutable once created.")
+        super().save(*args, **kwargs)
+        self._loaded_values = {field.attname: getattr(self, field.attname) for field in self._meta.concrete_fields}
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Staging readiness decisions cannot be deleted.")
+
+    def __str__(self):
+        subject = self.blocker or self.source_snapshot or self.readiness_pack or self.created_at
+        return f"{self.get_decision_type_display()} - {subject}"
+
+
 class Phase1ReadinessCheck(models.Model):
     class Category(models.TextChoices):
         SETUP = "setup", "Setup"

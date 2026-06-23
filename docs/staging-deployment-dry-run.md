@@ -28,6 +28,14 @@ Allowed placeholder env examples are `.env.example`, `.env.production.example`, 
 
 The local login background video at `static/videos/login_background.mp4` is intentionally checked as a large static asset. If GitHub/browser upload limits become a problem, move it later through an approved static/media strategy before real staging.
 
+Milestone 28 adds a persistent readiness decision for this file. Record it with:
+
+```powershell
+python manage.py large_static_asset_decision --decision keep_in_git
+```
+
+Other supported decisions are `compress_before_staging`, `move_to_lfs_later`, `move_to_deployment_storage_later`, and `external_storage_future_decision`. The command records the decision only; it does not compress, upload, remove, or enable Git LFS.
+
 ## Environment Templates
 
 Use `.env.staging.example` as the staging placeholder template. It must contain placeholders only:
@@ -98,8 +106,11 @@ It excludes `.env`, `.env.production`, `.env.staging`, database dumps, protected
 - `/staging-deployment/dry-runs/`
 - `/staging-deployment/reports/`
 - `/staging-deployment/runbook/`
+- `/staging-readiness/`
 
 Founder Admin can manage. Treasurer, Secretary, and Auditor can view. Auditor remains read-only. Members cannot access.
+
+Use `docs/staging-readiness-blocker-resolution.md` for the Milestone 28 blocker-resolution, source snapshot, protected readiness pack, and readiness gate workflow.
 
 ## Reports
 

@@ -102,10 +102,14 @@ from .models import (
     RoutePermissionCheckRun,
     ScenarioTest,
     SimulationEvidenceArchive,
+    SourceHandoffSnapshot,
     StagingDeploymentDecision,
     StagingDeploymentDryRun,
     StagingDeploymentStep,
     StagingEnvironmentProfile,
+    StagingReadinessBlocker,
+    StagingReadinessDecision,
+    StagingReadinessPack,
     StagingReleaseArtifact,
     UnitTransaction,
     WithdrawalDecision,
@@ -344,6 +348,38 @@ class StagingDeploymentDecisionAdmin(admin.ModelAdmin):
     list_display = ("decision_type", "staging_profile", "dry_run", "step", "artifact", "actor", "decision_date")
     list_filter = ("decision_type",)
     search_fields = ("reason", "notes", "staging_profile__profile_reference", "dry_run__dry_run_reference", "step__step_reference", "artifact__artifact_reference")
+    readonly_fields = ("created_at", "decision_date")
+
+
+@admin.register(StagingReadinessBlocker)
+class StagingReadinessBlockerAdmin(admin.ModelAdmin):
+    list_display = ("blocker_reference", "source", "title", "severity", "status", "created_by", "resolved_at", "accepted_at", "expires_at")
+    list_filter = ("source", "severity", "status")
+    search_fields = ("blocker_reference", "title", "description", "remediation_plan", "remediation_result", "accepted_risk_reason", "evidence_reference")
+    readonly_fields = ("created_at", "updated_at", "resolved_at", "accepted_at")
+
+
+@admin.register(SourceHandoffSnapshot)
+class SourceHandoffSnapshotAdmin(admin.ModelAdmin):
+    list_display = ("snapshot_reference", "status", "branch_name", "commit_hash", "github_remote_detected", "working_tree_clean", "forbidden_tracked_files_count", "large_static_files_count", "created_at")
+    list_filter = ("status", "github_remote_detected", "working_tree_clean", "gitignore_status", "dockerignore_status", "env_examples_status")
+    search_fields = ("snapshot_reference", "branch_name", "commit_hash", "remote_origin_redacted", "source_handoff_summary")
+    readonly_fields = ("created_at",)
+
+
+@admin.register(StagingReadinessPack)
+class StagingReadinessPackAdmin(admin.ModelAdmin):
+    list_display = ("pack_reference", "title", "status", "open_critical_count", "open_high_count", "accepted_risk_count", "generated_at", "approved_at")
+    list_filter = ("status",)
+    search_fields = ("pack_reference", "title", "blocker_summary", "evidence_archive_filename", "evidence_archive_checksum_sha256", "notes")
+    readonly_fields = ("created_at", "updated_at", "generated_at", "approved_at", "rejected_at", "evidence_archive_checksum_sha256")
+
+
+@admin.register(StagingReadinessDecision)
+class StagingReadinessDecisionAdmin(admin.ModelAdmin):
+    list_display = ("decision_type", "blocker", "source_snapshot", "readiness_pack", "actor", "decision_date")
+    list_filter = ("decision_type",)
+    search_fields = ("reason", "notes", "blocker__blocker_reference", "source_snapshot__snapshot_reference", "readiness_pack__pack_reference")
     readonly_fields = ("created_at", "decision_date")
 
 

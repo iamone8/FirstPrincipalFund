@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4 class="mb-1">Staging Readiness Runbook</h4><p class="text-muted mb-0">Local blocker resolution and clean source handoff. This does not deploy anything.</p></div>
+  <div><a href="{% url 'staging_readiness_dashboard' %}" class="btn btn-outline-secondary btn-sm">Dashboard</a></div>
+</div>
+<div class="card"><div class="card-body">
+  <h6 class="card-title">Checklist</h6>
+  <ol class="mb-0">
+    <li>Run source handoff snapshot and confirm forbidden tracked files are zero.</li>
+    <li>Record the login background video decision: keep in Git, compress later, move to Git LFS later, move to deployment storage later, or future external storage decision.</li>
+    <li>Run staging readiness scan and review open critical/high blockers.</li>
+    <li>Resolve, accept risk, or defer blockers through this workflow. Do not mutate financial source records.</li>
+    <li>Generate the readiness pack and protected archive.</li>
+    <li>Approve only when critical blockers are clear and accepted risks are documented.</li>
+  </ol>
+</div></div>
+<div class="card mt-3"><div class="card-body">
+  <h6 class="card-title">Current Gate</h6>
+  <p>Status: {{ summary.readiness_gate.status|title }}</p>
+  <p>Open critical: {{ summary.open_critical_count }}</p>
+  <p>Open high: {{ summary.open_high_count }}</p>
+  <p class="mb-0">{{ summary.recommended_next_action }}</p>
+</div></div>
+{% endblock %}

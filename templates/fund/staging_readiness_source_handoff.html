@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4 class="mb-1">Source Handoff</h4><p class="text-muted mb-0">GitHub source readiness, forbidden tracked files, and large static asset decision.</p></div>
+  <div>{% if can_manage %}<a href="{% url 'staging_readiness_source_handoff_new' %}" class="btn btn-primary btn-sm">New Snapshot</a>{% endif %}</div>
+</div>
+<div class="row">
+  <div class="col-lg-7 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Current Git Source Check</h6>
+    <p>Status: {{ git_status.status|title }}</p>
+    <p>Branch: {{ git_status.branch|default:"-" }}</p>
+    <p>Commit: {{ git_status.commit|default:"-" }}</p>
+    <p>Remote: {{ git_status.remote_origin|default:"-" }}</p>
+    <p>Working tree: {{ git_status.working_tree_summary|default:"-" }}</p>
+    <p>Forbidden tracked files: {{ git_status.forbidden_files|length }}</p>
+    <p class="mb-0">Large static files: {{ git_status.large_files|length }}</p>
+  </div></div></div>
+  <div class="col-lg-5 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Large Login Video Decision</h6>
+    <p class="text-muted">Records the handling decision only. No compression, Git LFS setup, upload, or removal is performed.</p>
+    {% if can_manage %}
+      <form method="post">{% csrf_token %}{{ large_form.as_p }}<button type="submit" class="btn btn-primary btn-sm">Record Decision</button></form>
+    {% else %}
+      <p class="mb-0">Read-only access.</p>
+    {% endif %}
+  </div></div></div>
+</div>
+<div class="card"><div class="card-body">
+  <h6 class="card-title">Snapshots</h6>
+  <div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th>Reference</th><th>Status</th><th>Branch</th><th>Commit</th><th>Forbidden</th><th>Large</th><th>Created</th></tr></thead>
+    <tbody>{% for snapshot in snapshots %}<tr><td>{{ snapshot.snapshot_reference }}</td><td>{{ snapshot.get_status_display }}</td><td>{{ snapshot.branch_name|default:"-" }}</td><td>{{ snapshot.commit_hash|default:"-" }}</td><td>{{ snapshot.forbidden_tracked_files_count }}</td><td>{{ snapshot.large_static_files_count }}</td><td>{{ snapshot.created_at }}</td></tr>{% empty %}<tr><td colspan="7" class="text-muted">No source snapshots exist.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div></div>
+{% endblock %}

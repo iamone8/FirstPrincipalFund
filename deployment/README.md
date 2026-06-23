@@ -31,6 +31,20 @@ python manage.py staging_deployment_status
 
 Keep `.env`, `.env.staging`, `.env.production`, databases, protected media, backups, exports, dependency caches, and ZIP archives out of Git. Use the placeholder-only `.env.staging.example` and `.env.production.example` files for handoff.
 
+## Milestone 28 Staging Readiness
+
+Before a real staging handoff, run the blocker-resolution and clean-source readiness layer:
+
+```powershell
+python manage.py source_handoff_snapshot
+python manage.py staging_readiness_scan --fail-on-critical
+python manage.py large_static_asset_decision --decision keep_in_git
+python manage.py generate_staging_readiness_pack --generate-archive
+python manage.py staging_readiness_gate --fail-on-critical
+```
+
+The readiness archive is a protected app download. It excludes secrets, databases, protected media contents, backups, exports, ZIP archives, dependency caches, and member-sensitive data by default.
+
 Reverse proxy examples:
 
 - `deployment/Caddyfile.example`

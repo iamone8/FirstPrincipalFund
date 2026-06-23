@@ -84,3 +84,14 @@ python manage.py production_simulation_status
 ```
 
 Go/no-go decisions remain internal readiness records, not deployment approvals.
+
+## Milestone 28 Staging Readiness Integration
+
+Staging Readiness consumes production simulation status as one blocker source. Run:
+
+```powershell
+python manage.py staging_readiness_scan
+python manage.py generate_staging_readiness_pack --generate-archive
+```
+
+The readiness layer records blockers and accepted risks only. It does not deploy or mutate financial source records.

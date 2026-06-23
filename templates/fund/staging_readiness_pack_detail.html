@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4 class="mb-1">{{ pack.pack_reference }}</h4><p class="text-muted mb-0">{{ pack.title }}</p></div>
+  <div>
+    <a href="{% url 'staging_readiness_pack_list' %}" class="btn btn-outline-secondary btn-sm">Packs</a>
+    {% if pack.evidence_archive %}<a href="{% url 'staging_readiness_pack_archive_download' pack.pk %}" class="btn btn-outline-primary btn-sm">Download Archive</a>{% endif %}
+    {% if can_manage %}
+      <a href="{% url 'staging_readiness_pack_generate' pack.pk %}" class="btn btn-primary btn-sm">Generate</a>
+      <a href="{% url 'staging_readiness_pack_archive_generate' pack.pk %}" class="btn btn-outline-primary btn-sm">Generate Archive</a>
+      <a href="{% url 'staging_readiness_pack_approve' pack.pk %}" class="btn btn-success btn-sm">Approve</a>
+      <a href="{% url 'staging_readiness_pack_reject' pack.pk %}" class="btn btn-outline-danger btn-sm">Reject</a>
+    {% endif %}
+  </div>
+</div>
+<div class="row">
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Status</h6><h3>{{ pack.get_status_display }}</h3><p class="text-muted mb-0">{{ pack.generated_at|default:"Not generated" }}</p></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Open Critical</h6><h3>{{ pack.open_critical_count }}</h3><p class="text-muted mb-0">High: {{ pack.open_high_count }}</p></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Accepted Risks</h6><h3>{{ pack.accepted_risk_count }}</h3><p class="text-muted mb-0">{{ gate.status|title }}</p></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Archive</h6><h3>{% if pack.evidence_archive %}Ready{% else %}None{% endif %}</h3><p class="text-muted mb-0">{{ pack.evidence_archive_size_bytes|default:0|filesizeformat }}</p></div></div></div>
+</div>
+<div class="card mb-3"><div class="card-body">
+  <h6 class="card-title">Linked Evidence</h6>
+  <p>Source snapshot: {% if pack.latest_source_snapshot %}{{ pack.latest_source_snapshot.snapshot_reference }}{% else %}-{% endif %}</p>
+  <p>Staging dry run: {% if pack.latest_staging_dry_run %}<a href="{% url 'staging_dry_run_detail' pack.latest_staging_dry_run.pk %}">{{ pack.latest_staging_dry_run.dry_run_reference }}</a>{% else %}-{% endif %}</p>
+  <p>Production preflight: {% if pack.latest_production_preflight %}<a href="{% url 'production_preflight_detail' pack.latest_production_preflight.pk %}">{{ pack.latest_production_preflight.check_reference }}</a>{% else %}-{% endif %}</p>
+  <p>Production simulation: {% if pack.latest_production_simulation_run %}<a href="{% url 'production_simulation_run_detail' pack.latest_production_simulation_run.pk %}">{{ pack.latest_production_simulation_run.run_reference }}</a>{% else %}-{% endif %}</p>
+  <p>Integrity run: {% if pack.latest_integrity_run %}{{ pack.latest_integrity_run.run_reference }}{% else %}-{% endif %}</p>
+  <p class="mb-0">Operational sign-off: {% if pack.latest_remediation_signoff %}<a href="{% url 'remediation_signoff_detail' pack.latest_remediation_signoff.pk %}">{{ pack.latest_remediation_signoff.checklist_reference }}</a>{% else %}-{% endif %}</p>
+</div></div>
+<div class="card"><div class="card-body">
+  <h6 class="card-title">Decision Timeline</h6>
+  <div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th>Date</th><th>Type</th><th>Actor</th><th>Previous</th><th>New</th><th>Reason</th></tr></thead>
+    <tbody>{% for decision in decisions %}<tr><td>{{ decision.decision_date }}</td><td>{{ decision.get_decision_type_display }}</td><td>{{ decision.actor.email|default:"System" }}</td><td>{{ decision.previous_status|default:"-" }}</td><td>{{ decision.new_status|default:"-" }}</td><td>{{ decision.reason|truncatechars:120 }}</td></tr>{% empty %}<tr><td colspan="6" class="text-muted">No decisions recorded.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div></div>
+{% endblock %}

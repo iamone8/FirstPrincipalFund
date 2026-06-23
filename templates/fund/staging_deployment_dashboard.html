@@ -9,6 +9,7 @@
   <div>
     <a href="{% url 'staging_reports' %}" class="btn btn-outline-primary btn-sm">Reports</a>
     <a href="{% url 'staging_runbook' %}" class="btn btn-outline-secondary btn-sm">Runbook</a>
+    <a href="{% url 'staging_readiness_dashboard' %}" class="btn btn-outline-secondary btn-sm">Readiness</a>
     {% if can_manage %}<a href="{% url 'staging_dry_run_new' %}" class="btn btn-primary btn-sm">New Dry Run</a>{% endif %}
   </div>
 </div>
@@ -51,6 +52,7 @@
         <p class="mb-2">Dry runs: {{ summary.dry_run_count }}</p>
         <p class="mb-2">Preflight: {% if summary.latest_preflight %}{{ summary.latest_preflight.get_status_display }}{% else %}Not run{% endif %}</p>
         <p class="mb-2">Simulation: {% if summary.latest_simulation %}{{ summary.latest_simulation.get_status_display }}{% else %}Not run{% endif %}</p>
+        <p class="mb-2">Staging readiness: {% if staging_readiness_summary %}<a href="{% url 'staging_readiness_dashboard' %}">{{ staging_readiness_summary.readiness_gate.status|title }}</a>{% else %}Not checked{% endif %}</p>
         <p class="mb-0">{{ summary.recommended_next_action }}</p>
       </div>
     </div>

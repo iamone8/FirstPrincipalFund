@@ -69,8 +69,11 @@ from .models import (
     ProductionPreflightCheck,
     ProductionSimulationPolicy,
     ProductionSimulationRun,
+    SourceHandoffSnapshot,
     StagingDeploymentDryRun,
     StagingEnvironmentProfile,
+    StagingReadinessBlocker,
+    StagingReadinessPack,
     Reconciliation,
     ReportingPeriod,
     OperationalSignoffChecklist,
@@ -907,6 +910,101 @@ class StagingDeploymentReportForm(forms.Form):
             ("decisions", "Staging decision timeline"),
         ],
         initial="dry-runs",
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _style_fields(self)
+
+
+class SourceHandoffSnapshotForm(forms.Form):
+    notes = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 4}))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _style_fields(self)
+
+
+class StagingReadinessBlockerActionForm(forms.Form):
+    remediation_result = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 4}))
+    reason = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 4}))
+    evidence_reference = forms.CharField(required=False, max_length=255)
+    expires_at = forms.DateTimeField(required=False, widget=forms.DateTimeInput(attrs={"type": "datetime-local"}))
+    notes = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 4}))
+
+    def __init__(self, *args, action="resolve", **kwargs):
+        super().__init__(*args, **kwargs)
+        self.action = action
+        _style_fields(self)
+
+    def clean(self):
+        cleaned = super().clean()
+        if self.action == "resolve" and not (cleaned.get("remediation_result") or "").strip():
+            self.add_error("remediation_result", "A remediation result is required.")
+        if self.action in {"accept-risk", "defer"} and not (cleaned.get("reason") or "").strip():
+            self.add_error("reason", "A reason is required.")
+        return cleaned
+
+
+class LargeStaticAssetDecisionForm(forms.Form):
+    decision = forms.ChoiceField(
+        choices=[
+            ("keep_in_git", "Keep in Git for now"),
+            ("compress_before_staging", "Compress before staging"),
+            ("move_to_lfs_later", "Move to Git LFS later"),
+            ("move_to_deployment_storage_later", "Move to deployment storage later"),
+            ("external_storage_future_decision", "External storage future decision"),
+        ]
+    )
+    reason = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 4}))
+    notes = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 4}))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _style_fields(self)
+
+
+class StagingReadinessPackForm(forms.ModelForm):
+    class Meta:
+        model = StagingReadinessPack
+        fields = ["title", "notes"]
+        widgets = {
+            "notes": forms.Textarea(attrs={"rows": 4}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _style_fields(self)
+
+
+class StagingReadinessPackActionForm(forms.Form):
+    reason = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 4}))
+    notes = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 4}))
+
+    def __init__(self, *args, require_reason=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.require_reason = require_reason
+        _style_fields(self)
+
+    def clean(self):
+        cleaned = super().clean()
+        if self.require_reason and not (cleaned.get("reason") or "").strip():
+            self.add_error("reason", "A reason is required.")
+        return cleaned
+
+
+class StagingReadinessReportForm(forms.Form):
+    report_type = forms.ChoiceField(
+        choices=[
+            ("blockers", "Blocker register"),
+            ("open-critical", "Open critical blockers"),
+            ("accepted-risks", "Accepted risk register"),
+            ("source-snapshots", "Source handoff snapshots"),
+            ("large-static-asset", "Large static asset decision"),
+            ("packs", "Readiness pack register"),
+            ("decisions", "Readiness decision timeline"),
+        ],
+        initial="blockers",
     )
 
     def __init__(self, *args, **kwargs):

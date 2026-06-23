@@ -128,11 +128,17 @@ from .forms import (
     ProductionPreflightCheckForm,
     ProductionPreflightReportForm,
     ProductionSimulationReportForm,
+    LargeStaticAssetDecisionForm,
+    SourceHandoffSnapshotForm,
     ProductionSimulationRunForm,
     StagingDeploymentActionForm,
     StagingDeploymentDryRunForm,
     StagingDeploymentReportForm,
     StagingEnvironmentProfileForm,
+    StagingReadinessBlockerActionForm,
+    StagingReadinessPackActionForm,
+    StagingReadinessPackForm,
+    StagingReadinessReportForm,
     WithdrawalActionForm,
     WithdrawalExecutionActionForm,
     WithdrawalExecutionCreateForm,
@@ -252,10 +258,14 @@ from .models import (
     ProductionSimulationCheck,
     ProductionSimulationRun,
     SimulationEvidenceArchive,
+    SourceHandoffSnapshot,
     StagingDeploymentDecision,
     StagingDeploymentDryRun,
     StagingDeploymentStep,
     StagingEnvironmentProfile,
+    StagingReadinessBlocker,
+    StagingReadinessDecision,
+    StagingReadinessPack,
     StagingReleaseArtifact,
     WithdrawalDecision,
     WithdrawalExecution,
@@ -463,6 +473,27 @@ from .staging_deployment import (
     staging_deployment_status_context,
     update_staging_environment_profile,
     validate_git_source_handoff,
+)
+from .staging_readiness import (
+    accept_readiness_blocker_risk,
+    approve_staging_readiness_pack,
+    can_manage_staging_readiness,
+    can_view_staging_readiness,
+    check_large_static_asset_decision,
+    create_source_handoff_snapshot,
+    create_staging_readiness_pack,
+    defer_readiness_blocker,
+    export_staging_readiness_report,
+    generate_staging_readiness_pack,
+    get_staging_readiness_dashboard_summary,
+    protected_staging_readiness_archive_download,
+    reject_staging_readiness_pack,
+    require_staging_readiness_manage,
+    require_staging_readiness_view,
+    resolve_readiness_blocker,
+    run_staging_readiness_gate,
+    scan_staging_readiness_blockers,
+    staging_readiness_status_context,
 )
 from .services import (
     calculate_current_nav,
@@ -1513,6 +1544,32 @@ def dashboard(request):
                         "Staging Artifact",
                         latest_stage_artifact.get_status_display() if latest_stage_artifact else "Not generated",
                         latest_stage_artifact.artifact_reference if latest_stage_artifact else "Generate staging evidence archive",
+                        "archive",
+                    ),
+                ]
+            )
+        if can_view_staging_readiness(request.user):
+            readiness_summary = get_staging_readiness_dashboard_summary()
+            latest_readiness_pack = readiness_summary["latest_pack"]
+            latest_source_snapshot = readiness_summary["latest_source_snapshot"]
+            cards.extend(
+                [
+                    (
+                        "Staging Readiness Blockers",
+                        str(readiness_summary["open_critical_count"]),
+                        f"High: {readiness_summary['open_high_count']}",
+                        "check-circle",
+                    ),
+                    (
+                        "Clean Source Snapshot",
+                        latest_source_snapshot.get_status_display() if latest_source_snapshot else "Not recorded",
+                        latest_source_snapshot.snapshot_reference if latest_source_snapshot else "Run source_handoff_snapshot",
+                        "git-branch",
+                    ),
+                    (
+                        "Readiness Pack",
+                        latest_readiness_pack.get_status_display() if latest_readiness_pack else "Not generated",
+                        latest_readiness_pack.pack_reference if latest_readiness_pack else "Generate staging readiness pack",
                         "archive",
                     ),
                 ]
@@ -3747,6 +3804,8 @@ def pilot_signoff_pack_queryset():
 def production_simulation_dashboard(request):
     require_production_simulation_view(request.user)
     context = production_simulation_status_context()
+    if can_view_staging_readiness(request.user):
+        context["staging_readiness_summary"] = get_staging_readiness_dashboard_summary()
     return render(
         request,
         "fund/production_simulation_dashboard.html",
@@ -4151,6 +4210,8 @@ def health_deep(request):
 def deployment_hardening_dashboard(request):
     require_deployment_hardening_view(request.user)
     context = deployment_hardening_status_context()
+    if can_view_staging_readiness(request.user):
+        context["staging_readiness_summary"] = get_staging_readiness_dashboard_summary()
     return render(
         request,
         "fund/deployment_hardening_dashboard.html",
@@ -4286,6 +4347,8 @@ def staging_dry_run_queryset():
 def staging_deployment_dashboard(request):
     require_staging_deployment_view(request.user)
     context = staging_deployment_status_context()
+    if can_view_staging_readiness(request.user):
+        context["staging_readiness_summary"] = get_staging_readiness_dashboard_summary()
     return render(
         request,
         "fund/staging_deployment_dashboard.html",
@@ -4489,6 +4552,307 @@ def staging_runbook(request):
     return render(request, "fund/staging_runbook.html", {"page_title": "Staging Runbook", "git_status": git_status})
 
 
+def staging_readiness_blocker_queryset():
+    return StagingReadinessBlocker.objects.select_related(
+        "created_by",
+        "accepted_by",
+        "resolved_by",
+        "linked_staging_dry_run",
+        "linked_production_preflight",
+        "linked_production_simulation_run",
+    )
+
+
+def staging_readiness_pack_queryset():
+    return StagingReadinessPack.objects.select_related(
+        "latest_source_snapshot",
+        "latest_staging_dry_run",
+        "latest_production_preflight",
+        "latest_production_simulation_run",
+        "latest_integrity_run",
+        "latest_remediation_signoff",
+        "generated_by",
+        "approved_by",
+        "rejected_by",
+    )
+
+
+@login_required
+def staging_readiness_dashboard(request):
+    require_staging_readiness_view(request.user)
+    context = staging_readiness_status_context()
+    return render(
+        request,
+        "fund/staging_readiness_dashboard.html",
+        {"page_title": "Staging Readiness", **context, "can_manage": can_manage_staging_readiness(request.user)},
+    )
+
+
+@login_required
+def staging_readiness_blocker_list(request):
+    require_staging_readiness_view(request.user)
+    blockers = staging_readiness_blocker_queryset()[:300]
+    return render(
+        request,
+        "fund/staging_readiness_blocker_list.html",
+        {"page_title": "Readiness Blockers", "blockers": blockers, "can_manage": can_manage_staging_readiness(request.user)},
+    )
+
+
+@login_required
+def staging_readiness_blocker_detail(request, pk):
+    require_staging_readiness_view(request.user)
+    blocker = get_object_or_404(staging_readiness_blocker_queryset(), pk=pk)
+    return render(
+        request,
+        "fund/staging_readiness_blocker_detail.html",
+        {
+            "page_title": blocker.blocker_reference,
+            "blocker": blocker,
+            "decisions": blocker.decisions.select_related("actor")[:100],
+            "can_manage": can_manage_staging_readiness(request.user),
+        },
+    )
+
+
+def _staging_readiness_blocker_action(request, pk, action):
+    require_staging_readiness_manage(request.user)
+    blocker = get_object_or_404(StagingReadinessBlocker, pk=pk)
+    form = StagingReadinessBlockerActionForm(request.POST or None, action=action)
+    labels = {
+        "resolve": ("Resolve Readiness Blocker", "Resolve"),
+        "accept-risk": ("Accept Readiness Risk", "Accept risk"),
+        "defer": ("Defer Readiness Blocker", "Defer"),
+    }
+    if request.method == "POST" and form.is_valid():
+        try:
+            if action == "resolve":
+                resolve_readiness_blocker(
+                    blocker,
+                    request.user,
+                    form.cleaned_data["remediation_result"],
+                    evidence_reference=form.cleaned_data.get("evidence_reference", ""),
+                    notes=form.cleaned_data.get("notes", ""),
+                )
+            elif action == "accept-risk":
+                accept_readiness_blocker_risk(
+                    blocker,
+                    request.user,
+                    form.cleaned_data["reason"],
+                    expires_at=form.cleaned_data.get("expires_at"),
+                    evidence_reference=form.cleaned_data.get("evidence_reference", ""),
+                    notes=form.cleaned_data.get("notes", ""),
+                )
+            elif action == "defer":
+                defer_readiness_blocker(
+                    blocker,
+                    request.user,
+                    form.cleaned_data["reason"],
+                    expires_at=form.cleaned_data.get("expires_at"),
+                    notes=form.cleaned_data.get("notes", ""),
+                )
+            messages.success(request, "Readiness blocker updated.")
+            return redirect("staging_readiness_blocker_detail", pk=blocker.pk)
+        except (ValidationError, PermissionDenied) as exc:
+            messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    title, button = labels[action]
+    return render(request, "fund/staging_readiness_action.html", {"page_title": title, "object": blocker, "form": form, "button_label": button})
+
+
+@login_required
+def staging_readiness_blocker_resolve(request, pk):
+    return _staging_readiness_blocker_action(request, pk, "resolve")
+
+
+@login_required
+def staging_readiness_blocker_accept_risk(request, pk):
+    return _staging_readiness_blocker_action(request, pk, "accept-risk")
+
+
+@login_required
+def staging_readiness_blocker_defer(request, pk):
+    return _staging_readiness_blocker_action(request, pk, "defer")
+
+
+@login_required
+def staging_readiness_source_handoff(request):
+    require_staging_readiness_view(request.user)
+    snapshots = SourceHandoffSnapshot.objects.select_related("created_by")[:100]
+    latest = SourceHandoffSnapshot.objects.first()
+    git_status = validate_git_source_handoff()
+    large_form = LargeStaticAssetDecisionForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST":
+        require_staging_readiness_manage(request.user)
+        if large_form.is_valid():
+            try:
+                blocker = check_large_static_asset_decision(
+                    actor=request.user,
+                    decision=large_form.cleaned_data["decision"],
+                    reason=large_form.cleaned_data.get("reason", ""),
+                    notes=large_form.cleaned_data.get("notes", ""),
+                )
+                messages.success(request, "Large static asset decision recorded.")
+                return redirect("staging_readiness_blocker_detail", pk=blocker.pk)
+            except (ValidationError, PermissionDenied) as exc:
+                messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    return render(
+        request,
+        "fund/staging_readiness_source_handoff.html",
+        {
+            "page_title": "Source Handoff",
+            "snapshots": snapshots,
+            "latest": latest,
+            "git_status": git_status,
+            "large_form": large_form,
+            "can_manage": can_manage_staging_readiness(request.user),
+        },
+    )
+
+
+@login_required
+def staging_readiness_source_handoff_new(request):
+    require_staging_readiness_manage(request.user)
+    form = SourceHandoffSnapshotForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            snapshot = create_source_handoff_snapshot(request.user, notes=form.cleaned_data.get("notes", ""))
+            messages.success(request, "Source handoff snapshot created.")
+            return redirect("staging_readiness_source_handoff")
+        except (ValidationError, PermissionDenied) as exc:
+            messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    return render(request, "fund/staging_readiness_action.html", {"page_title": "Create Source Handoff Snapshot", "object": None, "form": form, "button_label": "Create snapshot"})
+
+
+@login_required
+def staging_readiness_pack_list(request):
+    require_staging_readiness_view(request.user)
+    packs = staging_readiness_pack_queryset()[:200]
+    return render(
+        request,
+        "fund/staging_readiness_pack_list.html",
+        {"page_title": "Readiness Packs", "packs": packs, "can_manage": can_manage_staging_readiness(request.user)},
+    )
+
+
+@login_required
+def staging_readiness_pack_new(request):
+    require_staging_readiness_manage(request.user)
+    form = StagingReadinessPackForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            pack = create_staging_readiness_pack(request.user, title=form.cleaned_data["title"], notes=form.cleaned_data.get("notes", ""))
+            messages.success(request, "Staging readiness pack created.")
+            return redirect("staging_readiness_pack_detail", pk=pack.pk)
+        except (ValidationError, PermissionDenied) as exc:
+            messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    return render(request, "fund/staging_readiness_pack_form.html", {"page_title": "New Readiness Pack", "form": form})
+
+
+@login_required
+def staging_readiness_pack_detail(request, pk):
+    require_staging_readiness_view(request.user)
+    pack = get_object_or_404(staging_readiness_pack_queryset(), pk=pk)
+    return render(
+        request,
+        "fund/staging_readiness_pack_detail.html",
+        {
+            "page_title": pack.pack_reference,
+            "pack": pack,
+            "decisions": pack.decisions.select_related("actor", "blocker", "source_snapshot")[:100],
+            "gate": run_staging_readiness_gate(),
+            "can_manage": can_manage_staging_readiness(request.user),
+        },
+    )
+
+
+def _staging_readiness_pack_action(request, pk, action):
+    require_staging_readiness_manage(request.user)
+    pack = get_object_or_404(StagingReadinessPack, pk=pk)
+    form = StagingReadinessPackActionForm(request.POST or None, require_reason=action == "reject")
+    labels = {
+        "generate": ("Generate Readiness Pack", "Generate"),
+        "generate_archive": ("Generate Readiness Archive", "Generate archive"),
+        "approve": ("Approve Readiness Pack", "Approve"),
+        "reject": ("Reject Readiness Pack", "Reject"),
+    }
+    if request.method == "POST" and form.is_valid():
+        try:
+            if action == "generate":
+                generate_staging_readiness_pack(pack, actor=request.user, generate_archive=False)
+            elif action == "generate_archive":
+                generate_staging_readiness_pack(pack, actor=request.user, generate_archive=True)
+            elif action == "approve":
+                approve_staging_readiness_pack(pack, request.user, reason=form.cleaned_data.get("reason", ""), notes=form.cleaned_data.get("notes", ""))
+            elif action == "reject":
+                reject_staging_readiness_pack(pack, request.user, reason=form.cleaned_data["reason"], notes=form.cleaned_data.get("notes", ""))
+            messages.success(request, "Readiness pack updated.")
+            return redirect("staging_readiness_pack_detail", pk=pack.pk)
+        except (ValidationError, PermissionDenied) as exc:
+            messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    title, button = labels[action]
+    return render(request, "fund/staging_readiness_action.html", {"page_title": title, "object": pack, "form": form, "button_label": button})
+
+
+@login_required
+def staging_readiness_pack_generate(request, pk):
+    return _staging_readiness_pack_action(request, pk, "generate")
+
+
+@login_required
+def staging_readiness_pack_archive_generate(request, pk):
+    return _staging_readiness_pack_action(request, pk, "generate_archive")
+
+
+@login_required
+def staging_readiness_pack_approve(request, pk):
+    return _staging_readiness_pack_action(request, pk, "approve")
+
+
+@login_required
+def staging_readiness_pack_reject(request, pk):
+    return _staging_readiness_pack_action(request, pk, "reject")
+
+
+@login_required
+def staging_readiness_pack_archive_download(request, pk):
+    require_staging_readiness_view(request.user)
+    pack = get_object_or_404(StagingReadinessPack, pk=pk)
+    file_field = protected_staging_readiness_archive_download(pack, request.user, request=request)
+    return protected_file_response(file_field, pack.evidence_archive_filename or file_field.name.rsplit("/", 1)[-1])
+
+
+@login_required
+def staging_readiness_reports(request):
+    require_staging_readiness_view(request.user)
+    form = StagingReadinessReportForm(request.GET or None)
+    if form.is_valid() and request.GET.get("download"):
+        return export_staging_readiness_report(form.cleaned_data["report_type"], actor=request.user)
+    return render(request, "fund/staging_readiness_reports.html", {"page_title": "Staging Readiness Reports", "form": form})
+
+
+@login_required
+def staging_readiness_runbook(request):
+    require_staging_readiness_view(request.user)
+    summary = get_staging_readiness_dashboard_summary()
+    return render(
+        request,
+        "fund/staging_readiness_runbook.html",
+        {"page_title": "Staging Readiness Runbook", "summary": summary, "can_manage": can_manage_staging_readiness(request.user)},
+    )
+
+
+@login_required
+def staging_readiness_scan(request):
+    require_staging_readiness_manage(request.user)
+    if request.method == "POST":
+        try:
+            scan_staging_readiness_blockers(actor=request.user)
+            messages.success(request, "Staging readiness scan completed.")
+        except (ValidationError, PermissionDenied) as exc:
+            messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    return redirect("staging_readiness_dashboard")
+
+
 @login_required
 def operations_runbooks(request):
     require_operations_view(request.user)
@@ -4503,7 +4867,7 @@ def operations_runbooks(request):
         ("Emergency rollback/restore reference", "Use backup verification and restore-test records. Do not overwrite active data during tests.", [("Operations", "operations_dashboard"), ("Restore Tests", "restore_test_list")]),
         ("Production simulation checklist", "Run acceptance packs, route matrix, clean pilot status, integrity checks, remediation sign-off, reporting exports, and evidence archive generation.", [("Production Simulation", "production_simulation_dashboard"), ("Acceptance Reports", "acceptance_reports"), ("Reporting", "reporting_dashboard")]),
         ("Production deployment hardening checklist", "Validate production settings, SMTP readiness, protected media, backup scripts, healthcheck, and Docker production compose without deploying.", [("Deployment Hardening", "deployment_hardening_dashboard"), ("Production Preflight", "production_preflight_list"), ("Hardening Runbook", "deployment_hardening_runbook")]),
-        ("Staging deployment dry-run checklist", "Validate GitHub source handoff, staging env templates, production settings import, collectstatic, migration plan, protected media, and evidence archive generation without deploying.", [("Staging Deployment", "staging_deployment_dashboard"), ("Staging Runbook", "staging_runbook"), ("Staging Reports", "staging_reports")]),
+        ("Staging deployment dry-run checklist", "Validate GitHub source handoff, staging env templates, production settings import, collectstatic, migration plan, protected media, and evidence archive generation without deploying.", [("Staging Deployment", "staging_deployment_dashboard"), ("Staging Readiness", "staging_readiness_dashboard"), ("Staging Reports", "staging_reports")]),
     ]
     return render(request, "fund/operations_runbooks.html", {"page_title": "Operational Runbooks", "runbooks": runbooks})
 

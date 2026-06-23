@@ -1,0 +1,76 @@
+# Staging Readiness Blocker Resolution
+
+Milestone 28 adds a local staging readiness layer on top of the Milestone 27 staging dry run. It does not deploy First Principal Fund, provision servers, change DNS, issue certificates, expose external users, or mutate financial source records.
+
+## Purpose
+
+The Staging Readiness Center records source handoff snapshots, readiness blockers, accepted risks, large static asset handling decisions, and protected evidence packs before a later real staging deployment.
+
+Sign-off means internal operational readiness only. It is not legal, tax, accounting, security, or investment advice.
+
+## Commands
+
+```powershell
+python manage.py seed_milestone28_demo
+python manage.py source_handoff_snapshot --format text
+python manage.py staging_readiness_scan --format text --fail-on-critical
+python manage.py large_static_asset_decision --decision keep_in_git --format text
+python manage.py generate_staging_readiness_pack --generate-archive --format text
+python manage.py staging_readiness_gate --fail-on-critical --format text
+python manage.py staging_readiness_status
+```
+
+The commands create operational readiness records only. They do not mutate posted ledger transactions, closed valuations, published statements, protected media contents, backups, exports, or member financial records.
+
+## Large Login Video Decision
+
+`static/videos/login_background.mp4` is intentionally checked as a large static asset. Milestone 28 records the decision only. Accepted decision values are:
+
+- `keep_in_git`
+- `compress_before_staging`
+- `move_to_lfs_later`
+- `move_to_deployment_storage_later`
+- `external_storage_future_decision`
+
+The app does not compress, upload, remove, or enable Git LFS in this milestone.
+
+## Protected Archive
+
+Generated readiness packs are protected downloads under `/staging-readiness/packs/<id>/archive/download/`.
+
+The ZIP includes:
+
+- `README.txt`
+- `manifest.json`
+- `source_handoff_snapshot.json`
+- `forbidden_tracked_files.csv`
+- `large_static_asset_decision.json`
+- `staging_readiness_blockers.csv`
+- `resolved_blockers.csv`
+- `accepted_risks.csv`
+- `production_preflight_summary.csv`
+- `production_simulation_summary.csv`
+- `staging_dry_run_summary.csv`
+- `backup_restore_summary.csv`
+- `integrity_remediation_summary.csv`
+- `signoff_pack_summary.csv`
+- `readiness_gate_result.json`
+- `command_outputs.txt`
+- `docs_index.txt`
+
+The archive excludes `.env`, `.env.production`, `.env.staging`, databases, protected media contents, backups, exports, ZIP archives, dependency caches, and member-sensitive data by default.
+
+## Routes
+
+- `/staging-readiness/`
+- `/staging-readiness/blockers/`
+- `/staging-readiness/source-handoff/`
+- `/staging-readiness/packs/`
+- `/staging-readiness/reports/`
+- `/staging-readiness/runbook/`
+
+Founder Admin can manage. Treasurer, Secretary, and Auditor can view. Auditor remains read-only. Members and applicants cannot access.
+
+## Limitations
+
+This milestone does not perform real staging deployment, source cleanup, Git history rewriting, asset compression, Git LFS setup, external storage upload, destructive cleanup, or automatic repairs. Fixes must happen through the relevant controlled workflow.

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-3 mb-md-0">Staging Readiness</h4>
+    <p class="text-muted mb-0">Blocker resolution and clean source handoff evidence. No deployment is performed here.</p>
+  </div>
+  <div>
+    <a href="{% url 'staging_readiness_reports' %}" class="btn btn-outline-primary btn-sm">Reports</a>
+    <a href="{% url 'staging_readiness_runbook' %}" class="btn btn-outline-secondary btn-sm">Runbook</a>
+    {% if can_manage %}
+      <form method="post" action="{% url 'staging_readiness_scan' %}" class="d-inline">{% csrf_token %}<button type="submit" class="btn btn-primary btn-sm">Run Scan</button></form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'staging_readiness_blocker_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Open Critical</h6><h3>{{ summary.open_critical_count }}</h3><p class="text-muted mb-0">High: {{ summary.open_high_count }}</p></div></a></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'staging_readiness_source_handoff' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Source Snapshot</h6><h3>{% if latest_source_snapshot %}{{ latest_source_snapshot.get_status_display }}{% else %}None{% endif %}</h3><p class="text-muted mb-0">{% if latest_source_snapshot %}{{ latest_source_snapshot.snapshot_reference }}{% else %}Create snapshot{% endif %}</p></div></a></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'staging_readiness_pack_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Readiness Pack</h6><h3>{% if latest_pack %}{{ latest_pack.get_status_display }}{% else %}None{% endif %}</h3><p class="text-muted mb-0">{% if latest_pack %}{{ latest_pack.pack_reference }}{% else %}Create pack{% endif %}</p></div></a></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'staging_readiness_source_handoff' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Login Video</h6><h3>{{ summary.large_static_asset_decision.size_bytes|filesizeformat }}</h3><p class="text-muted mb-0">{{ summary.large_static_asset_decision.decision_status|title }}</p></div></a></div>
+</div>
+
+<div class="row">
+  <div class="col-lg-8 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between mb-2">
+          <h6 class="card-title mb-0">Open Readiness Blockers</h6>
+          <a href="{% url 'staging_readiness_blocker_list' %}" class="btn btn-outline-primary btn-sm">All Blockers</a>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover">
+            <thead><tr><th>Reference</th><th>Source</th><th>Severity</th><th>Status</th><th>Title</th></tr></thead>
+            <tbody>
+              {% for blocker in open_blockers %}
+                <tr><td><a href="{% url 'staging_readiness_blocker_detail' blocker.pk %}">{{ blocker.blocker_reference }}</a></td><td>{{ blocker.get_source_display }}</td><td>{{ blocker.get_severity_display }}</td><td>{{ blocker.get_status_display }}</td><td>{{ blocker.title }}</td></tr>
+              {% empty %}
+                <tr><td colspan="5" class="text-muted">No open staging readiness blockers.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4 grid-margin stretch-card">
+    <div class="card">
+      <div class="card-body">
+        <h6 class="card-title">Readiness Gate</h6>
+        <p class="mb-2">Status: {{ summary.readiness_gate.status|title }}</p>
+        <p class="mb-2">Accepted risks: {{ summary.accepted_risk_count }}</p>
+        <p class="mb-2">Latest open blocker: {% if summary.latest_open_blocker %}<a href="{% url 'staging_readiness_blocker_detail' summary.latest_open_blocker.pk %}">{{ summary.latest_open_blocker.blocker_reference }}</a>{% else %}None{% endif %}</p>
+        <p class="mb-0">{{ summary.recommended_next_action }}</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

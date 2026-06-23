@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4 class="mb-1">{{ blocker.blocker_reference }}</h4><p class="text-muted mb-0">{{ blocker.title }}</p></div>
+  <div>
+    <a href="{% url 'staging_readiness_blocker_list' %}" class="btn btn-outline-secondary btn-sm">Blockers</a>
+    {% if can_manage and blocker.status != "resolved" %}
+      <a href="{% url 'staging_readiness_blocker_resolve' blocker.pk %}" class="btn btn-primary btn-sm">Resolve</a>
+      <a href="{% url 'staging_readiness_blocker_accept_risk' blocker.pk %}" class="btn btn-outline-primary btn-sm">Accept Risk</a>
+      <a href="{% url 'staging_readiness_blocker_defer' blocker.pk %}" class="btn btn-outline-secondary btn-sm">Defer</a>
+    {% endif %}
+  </div>
+</div>
+<div class="row">
+  <div class="col-md-4 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Status</h6><h3>{{ blocker.get_status_display }}</h3><p class="text-muted mb-0">{{ blocker.get_severity_display }} from {{ blocker.get_source_display }}</p></div></div></div>
+  <div class="col-md-4 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Links</h6><p>Staging run: {% if blocker.linked_staging_dry_run %}<a href="{% url 'staging_dry_run_detail' blocker.linked_staging_dry_run.pk %}">{{ blocker.linked_staging_dry_run.dry_run_reference }}</a>{% else %}-{% endif %}</p><p>Preflight: {% if blocker.linked_production_preflight %}<a href="{% url 'production_preflight_detail' blocker.linked_production_preflight.pk %}">{{ blocker.linked_production_preflight.check_reference }}</a>{% else %}-{% endif %}</p><p class="mb-0">Simulation: {% if blocker.linked_production_simulation_run %}<a href="{% url 'production_simulation_run_detail' blocker.linked_production_simulation_run.pk %}">{{ blocker.linked_production_simulation_run.run_reference }}</a>{% else %}-{% endif %}</p></div></div></div>
+  <div class="col-md-4 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Dates</h6><p>Created: {{ blocker.created_at }}</p><p>Resolved: {{ blocker.resolved_at|default:"-" }}</p><p class="mb-0">Expires: {{ blocker.expires_at|default:"-" }}</p></div></div></div>
+</div>
+<div class="card mb-3"><div class="card-body">
+  <h6 class="card-title">Details</h6>
+  <p>{{ blocker.description|linebreaksbr }}</p>
+  <h6>Remediation Plan</h6><p>{{ blocker.remediation_plan|default:"-"|linebreaksbr }}</p>
+  <h6>Remediation Result</h6><p>{{ blocker.remediation_result|default:"-"|linebreaksbr }}</p>
+  <h6>Accepted Risk Reason</h6><p>{{ blocker.accepted_risk_reason|default:"-"|linebreaksbr }}</p>
+  <p class="mb-0">Evidence: {{ blocker.evidence_reference|default:"-" }}</p>
+</div></div>
+<div class="card"><div class="card-body">
+  <h6 class="card-title">Decision Timeline</h6>
+  <div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th>Date</th><th>Type</th><th>Actor</th><th>Previous</th><th>New</th><th>Reason</th></tr></thead>
+    <tbody>{% for decision in decisions %}<tr><td>{{ decision.decision_date }}</td><td>{{ decision.get_decision_type_display }}</td><td>{{ decision.actor.email|default:"System" }}</td><td>{{ decision.previous_status|default:"-" }}</td><td>{{ decision.new_status|default:"-" }}</td><td>{{ decision.reason|truncatechars:120 }}</td></tr>{% empty %}<tr><td colspan="6" class="text-muted">No decisions recorded.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div></div>
+{% endblock %}
