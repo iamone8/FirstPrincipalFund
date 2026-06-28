@@ -114,3 +114,14 @@ python manage.py rerun_readiness_gate --generate-pack
 ```
 
 Missing real staging secrets, SMTP sandbox credentials, reverse-proxy proof, and other local-only/future-staging-only failures may be accepted temporarily only with reason, expiry, and clear conditions. Real code/configuration defects should stay open until fixed. Accepted risks are operational records only and are not security, legal, tax, accounting, or investment assurance.
+
+## Milestone 30 Staging Activation Integration
+
+Deployment hardening status is now referenced by staging activation rehearsal steps and evidence archives. Run:
+
+```powershell
+python manage.py staging_deployment_rehearsal --generate-archive
+python manage.py staging_activation_status
+```
+
+Remote execution remains disabled by default. Real SSH keys, tokens, SMTP passwords, and database credentials must never be stored in the database or repository.

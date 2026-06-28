@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4 class="mb-1">{{ check.check_reference }}</h4><p class="text-muted mb-0">{{ check.staging_server_profile.name }}</p></div>
+  {% if can_manage %}<form method="post" action="{% url 'staging_remote_check_run' check.pk %}">{% csrf_token %}<button class="btn btn-primary btn-sm" type="submit">Run Check</button></form>{% endif %}
+</div>
+<div class="card"><div class="card-body">
+  <h6 class="card-title">Remote Preflight Result</h6>
+  <p>Status: {{ check.get_status_display }}</p>
+  <p>Connection: {{ check.get_connection_status_display }}</p>
+  <p>Git: {{ check.get_git_status_display }}</p>
+  <p>Docker: {{ check.get_docker_status_display }}</p>
+  <p>Compose: {{ check.get_compose_status_display }}</p>
+  <p>Command preview: {{ check.safe_command_preview|default:"-" }}</p>
+  <p class="mb-0">{{ check.overall_summary|default:"No summary yet." }}</p>
+</div></div>
+{% endblock %}

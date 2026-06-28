@@ -107,14 +107,22 @@ from .models import (
     ScenarioTest,
     SimulationEvidenceArchive,
     SourceHandoffSnapshot,
+    StagingBackupRestoreDrill,
+    StagingDeploymentApproval,
     StagingDeploymentDecision,
     StagingDeploymentDryRun,
+    StagingDeploymentRehearsal,
+    StagingDeploymentRehearsalDecision,
+    StagingDeploymentRehearsalStep,
     StagingDeploymentStep,
     StagingEnvironmentProfile,
+    StagingRemoteEnvironmentCheck,
     StagingReadinessBlocker,
     StagingReadinessDecision,
     StagingReadinessPack,
     StagingReleaseArtifact,
+    StagingServerProfile,
+    StagingSmokeTestRun,
     UnitTransaction,
     WithdrawalDecision,
     WithdrawalExecution,
@@ -1173,3 +1181,67 @@ class RemediationDecisionAdmin(admin.ModelAdmin):
     search_fields = ("reason", "notes", "remediation_plan__plan_reference", "remediation_task__task_reference", "integrity_issue__issue_reference")
     readonly_fields = ("created_at", "decision_date")
     CleanPilotDatasetRun,
+
+
+@admin.register(StagingServerProfile)
+class StagingServerProfileAdmin(admin.ModelAdmin):
+    list_display = ("profile_reference", "name", "environment_type", "status", "external_users_allowed", "created_at")
+    list_filter = ("environment_type", "status", "external_users_allowed")
+    search_fields = ("profile_reference", "name", "domain_placeholder", "repo_url_redacted", "notes")
+    readonly_fields = ("created_at", "updated_at")
+
+
+@admin.register(StagingDeploymentRehearsal)
+class StagingDeploymentRehearsalAdmin(admin.ModelAdmin):
+    list_display = ("rehearsal_reference", "title", "staging_server_profile", "mode", "status", "execute_remote", "started_at", "completed_at")
+    list_filter = ("mode", "status", "execute_remote")
+    search_fields = ("rehearsal_reference", "title", "target_branch", "target_commit", "overall_summary")
+    readonly_fields = ("created_at", "updated_at", "started_at", "completed_at", "evidence_archive_checksum_sha256")
+
+
+@admin.register(StagingDeploymentRehearsalStep)
+class StagingDeploymentRehearsalStepAdmin(admin.ModelAdmin):
+    list_display = ("step_reference", "rehearsal", "sequence", "category", "status", "severity", "remote_execution_allowed")
+    list_filter = ("category", "status", "severity", "remote_execution_allowed")
+    search_fields = ("step_reference", "title", "description", "actual_result", "remediation_hint")
+    readonly_fields = ("created_at", "updated_at", "checked_at")
+
+
+@admin.register(StagingRemoteEnvironmentCheck)
+class StagingRemoteEnvironmentCheckAdmin(admin.ModelAdmin):
+    list_display = ("check_reference", "staging_server_profile", "check_mode", "status", "connection_status", "execute_remote", "created_at")
+    list_filter = ("check_mode", "status", "connection_status", "execute_remote")
+    search_fields = ("check_reference", "overall_summary", "safe_command_preview")
+    readonly_fields = ("created_at", "updated_at")
+
+
+@admin.register(StagingSmokeTestRun)
+class StagingSmokeTestRunAdmin(admin.ModelAdmin):
+    list_display = ("smoke_reference", "rehearsal", "run_mode", "status", "base_url", "created_at")
+    list_filter = ("run_mode", "status")
+    search_fields = ("smoke_reference", "base_url", "overall_summary")
+    readonly_fields = ("created_at", "updated_at")
+
+
+@admin.register(StagingBackupRestoreDrill)
+class StagingBackupRestoreDrillAdmin(admin.ModelAdmin):
+    list_display = ("drill_reference", "rehearsal", "drill_mode", "status", "restore_target", "destructive_restore_used", "created_at")
+    list_filter = ("drill_mode", "status", "destructive_restore_used")
+    search_fields = ("drill_reference", "backup_reference", "restore_target", "overall_summary", "evidence_reference")
+    readonly_fields = ("created_at", "updated_at")
+
+
+@admin.register(StagingDeploymentApproval)
+class StagingDeploymentApprovalAdmin(admin.ModelAdmin):
+    list_display = ("approval_reference", "title", "rehearsal", "status", "approval_scope", "open_critical_count", "open_high_count", "created_at")
+    list_filter = ("status", "approval_scope")
+    search_fields = ("approval_reference", "title", "conditions", "blockers_summary", "accepted_risks_summary")
+    readonly_fields = ("created_at", "updated_at", "submitted_at", "approved_at", "rejected_at")
+
+
+@admin.register(StagingDeploymentRehearsalDecision)
+class StagingDeploymentRehearsalDecisionAdmin(admin.ModelAdmin):
+    list_display = ("decision_date", "decision_type", "server_profile", "rehearsal", "step", "approval", "actor")
+    list_filter = ("decision_type", "new_status")
+    search_fields = ("reason", "notes", "server_profile__profile_reference", "rehearsal__rehearsal_reference", "approval__approval_reference")
+    readonly_fields = ("created_at", "decision_date")

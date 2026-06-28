@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4 class="mb-1">{{ profile.name }}</h4><p class="text-muted mb-0">{{ profile.profile_reference }}</p></div>
+  <div><a href="{% url 'staging_rehearsal_new' %}" class="btn btn-outline-primary btn-sm">New Rehearsal</a></div>
+</div>
+<div class="row">
+  <div class="col-lg-5 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Profile</h6>
+    <p>Status: {{ profile.get_status_display }}</p>
+    <p>Host: {{ profile.server_host_redacted|default:"-" }}</p>
+    <p>Domain: {{ profile.staging_domain_placeholder|default:"-" }}</p>
+    <p>Repo: {{ profile.github_repo_url_redacted|default:"-" }}</p>
+    <p class="mb-0">External users: {{ profile.external_users_allowed|yesno:"Allowed,Disabled" }}</p>
+  </div></div></div>
+  <div class="col-lg-7 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Edit Redacted Profile</h6>
+    {% if can_manage %}
+      <form method="post">{% csrf_token %}{{ form.as_p }}<button type="submit" class="btn btn-primary">Save</button></form>
+    {% else %}
+      <p class="text-muted mb-0">Read-only access.</p>
+    {% endif %}
+  </div></div></div>
+</div>
+<div class="card"><div class="card-body">
+  <h6 class="card-title">Rehearsals</h6>
+  <div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th>Reference</th><th>Title</th><th>Status</th><th>Mode</th><th>Archive</th></tr></thead>
+    <tbody>{% for rehearsal in rehearsals %}<tr><td><a href="{% url 'staging_rehearsal_detail' rehearsal.pk %}">{{ rehearsal.rehearsal_reference }}</a></td><td>{{ rehearsal.title }}</td><td>{{ rehearsal.get_status_display }}</td><td>{{ rehearsal.get_mode_display }}</td><td>{{ rehearsal.evidence_archive_filename|default:"-" }}</td></tr>{% empty %}<tr><td colspan="5" class="text-muted">No rehearsals yet.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div></div>
+{% endblock %}

@@ -121,3 +121,9 @@ CSV reports cover profiles, dry runs, steps, failed steps, Git source handoff, a
 ## Limitations
 
 This milestone does not run a real Docker production deployment, perform a real restore, issue SSL certificates, configure DNS, send SMTP test mail unless explicitly requested elsewhere, or invite real external users. Use a private GitHub repository for source handoff. Milestone 29 go/no-go approval is internal readiness approval only and does not deploy anything.
+
+## Milestone 30 Staging Activation
+
+Milestone 30 adds `/staging-activation/` for real staging VPS rehearsal records after the local dry run and readiness closure layers. It records server profile placeholders, rehearsal steps, remote preflight planning, local smoke tests, non-destructive backup/restore drill evidence, protected activation archive, and internal go/no-go approval.
+
+Use `docs/real-staging-vps-deployment-rehearsal.md` for the current workflow.

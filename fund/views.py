@@ -137,14 +137,22 @@ from .forms import (
     ReadinessClosureReportForm,
     ReadinessGoNoGoActionForm,
     ReadinessGoNoGoApprovalForm,
+    StagingActivationActionForm,
+    StagingActivationReportForm,
+    StagingBackupRestoreDrillForm,
+    StagingDeploymentApprovalForm,
     StagingDeploymentActionForm,
     StagingDeploymentDryRunForm,
     StagingDeploymentReportForm,
+    StagingDeploymentRehearsalForm,
     StagingEnvironmentProfileForm,
+    StagingRemoteEnvironmentCheckForm,
     StagingReadinessBlockerActionForm,
     StagingReadinessPackActionForm,
     StagingReadinessPackForm,
     StagingReadinessReportForm,
+    StagingServerProfileForm,
+    StagingSmokeTestRunForm,
     WithdrawalActionForm,
     WithdrawalExecutionActionForm,
     WithdrawalExecutionCreateForm,
@@ -269,14 +277,22 @@ from .models import (
     ProductionSimulationRun,
     SimulationEvidenceArchive,
     SourceHandoffSnapshot,
+    StagingBackupRestoreDrill,
+    StagingDeploymentApproval,
     StagingDeploymentDecision,
     StagingDeploymentDryRun,
+    StagingDeploymentRehearsal,
+    StagingDeploymentRehearsalDecision,
+    StagingDeploymentRehearsalStep,
     StagingDeploymentStep,
     StagingEnvironmentProfile,
+    StagingRemoteEnvironmentCheck,
     StagingReadinessBlocker,
     StagingReadinessDecision,
     StagingReadinessPack,
     StagingReleaseArtifact,
+    StagingServerProfile,
+    StagingSmokeTestRun,
     WithdrawalDecision,
     WithdrawalExecution,
     WithdrawalExecutionDecision,
@@ -530,6 +546,34 @@ from .readiness_closure import (
     seed_blocker_closure_items,
     submit_readiness_go_no_go_approval,
     update_blocker_closure_item,
+)
+from .staging_activation import (
+    approve_staging_deployment,
+    approve_staging_deployment_with_conditions,
+    can_manage_staging_activation,
+    can_view_staging_activation,
+    create_staging_backup_restore_drill,
+    create_staging_deployment_approval,
+    create_staging_deployment_rehearsal,
+    create_staging_remote_environment_check,
+    create_staging_server_profile,
+    create_staging_smoke_test_run,
+    export_staging_activation_report,
+    generate_staging_deployment_evidence_archive,
+    get_staging_activation_dashboard_summary,
+    protected_staging_deployment_archive_download,
+    reject_staging_deployment,
+    require_staging_activation_manage,
+    require_staging_activation_view,
+    run_staging_backup_restore_drill,
+    run_staging_deployment_rehearsal,
+    run_staging_remote_environment_check,
+    run_staging_rehearsal_step,
+    run_staging_smoke_tests,
+    seed_staging_rehearsal_steps,
+    staging_activation_status_context,
+    submit_staging_deployment_approval,
+    update_staging_server_profile,
 )
 from .services import (
     calculate_current_nav,
@@ -1626,6 +1670,26 @@ def dashboard(request):
                         "Readiness Go/No-Go",
                         latest_closure_go.get_status_display() if latest_closure_go else "Not recorded",
                         closure_summary["gate"]["status"].replace("_", " ").title(),
+                        "flag",
+                    ),
+                ]
+            )
+        if can_view_staging_activation(request.user):
+            activation_summary = get_staging_activation_dashboard_summary()
+            latest_activation_rehearsal = activation_summary["latest_rehearsal"]
+            latest_activation_approval = activation_summary["latest_approval"]
+            cards.extend(
+                [
+                    (
+                        "Staging Activation",
+                        latest_activation_rehearsal.get_status_display() if latest_activation_rehearsal else "Not run",
+                        latest_activation_rehearsal.rehearsal_reference if latest_activation_rehearsal else "Create staging activation rehearsal",
+                        "server",
+                    ),
+                    (
+                        "Activation Approval",
+                        latest_activation_approval.get_status_display() if latest_activation_approval else "Not recorded",
+                        f"Critical failed: {activation_summary['failed_critical_steps']}",
                         "flag",
                     ),
                 ]
@@ -3864,6 +3928,8 @@ def production_simulation_dashboard(request):
         context["staging_readiness_summary"] = get_staging_readiness_dashboard_summary()
     if can_view_readiness_closure(request.user):
         context["readiness_closure_summary"] = get_readiness_closure_dashboard_summary()
+    if can_view_staging_activation(request.user):
+        context["staging_activation_summary"] = get_staging_activation_dashboard_summary()
     return render(
         request,
         "fund/production_simulation_dashboard.html",
@@ -4272,6 +4338,8 @@ def deployment_hardening_dashboard(request):
         context["staging_readiness_summary"] = get_staging_readiness_dashboard_summary()
     if can_view_readiness_closure(request.user):
         context["readiness_closure_summary"] = get_readiness_closure_dashboard_summary()
+    if can_view_staging_activation(request.user):
+        context["staging_activation_summary"] = get_staging_activation_dashboard_summary()
     return render(
         request,
         "fund/deployment_hardening_dashboard.html",
@@ -4411,6 +4479,8 @@ def staging_deployment_dashboard(request):
         context["staging_readiness_summary"] = get_staging_readiness_dashboard_summary()
     if can_view_readiness_closure(request.user):
         context["readiness_closure_summary"] = get_readiness_closure_dashboard_summary()
+    if can_view_staging_activation(request.user):
+        context["staging_activation_summary"] = get_staging_activation_dashboard_summary()
     return render(
         request,
         "fund/staging_deployment_dashboard.html",
@@ -4645,6 +4715,8 @@ def staging_readiness_dashboard(request):
     context = staging_readiness_status_context()
     if can_view_readiness_closure(request.user):
         context["readiness_closure_summary"] = get_readiness_closure_dashboard_summary()
+    if can_view_staging_activation(request.user):
+        context["staging_activation_summary"] = get_staging_activation_dashboard_summary()
     return render(
         request,
         "fund/staging_readiness_dashboard.html",
@@ -4944,6 +5016,8 @@ def readiness_go_no_go_queryset():
 def readiness_closure_dashboard(request):
     require_readiness_closure_view(request.user)
     context = readiness_closure_status_context()
+    if can_view_staging_activation(request.user):
+        context["staging_activation_summary"] = get_staging_activation_dashboard_summary()
     return render(request, "fund/readiness_closure_dashboard.html", {"page_title": "Readiness Closure", **context, "can_manage": can_manage_readiness_closure(request.user)})
 
 
@@ -5250,6 +5324,434 @@ def readiness_closure_rerun_gate(request):
 
 
 @login_required
+def staging_activation_dashboard(request):
+    require_staging_activation_view(request.user)
+    context = staging_activation_status_context()
+    return render(
+        request,
+        "fund/staging_activation_dashboard.html",
+        {"page_title": "Staging Activation", **context, "can_manage": can_manage_staging_activation(request.user)},
+    )
+
+
+@login_required
+def staging_server_profile_list(request):
+    require_staging_activation_view(request.user)
+    return render(
+        request,
+        "fund/staging_server_profile_list.html",
+        {
+            "page_title": "Staging Server Profiles",
+            "profiles": StagingServerProfile.objects.select_related("created_by")[:200],
+            "can_manage": can_manage_staging_activation(request.user),
+        },
+    )
+
+
+@login_required
+def staging_server_profile_new(request):
+    require_staging_activation_manage(request.user)
+    form = StagingServerProfileForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            profile = create_staging_server_profile(request.user, form.cleaned_data)
+            messages.success(request, "Staging server profile created.")
+            return redirect("staging_server_profile_detail", pk=profile.pk)
+        except (ValidationError, PermissionDenied) as exc:
+            messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    return render(request, "fund/staging_server_profile_form.html", {"page_title": "New Staging Server Profile", "form": form})
+
+
+@login_required
+def staging_server_profile_detail(request, pk):
+    require_staging_activation_view(request.user)
+    profile = get_object_or_404(StagingServerProfile.objects.select_related("created_by"), pk=pk)
+    can_manage = can_manage_staging_activation(request.user)
+    form = StagingServerProfileForm(request.POST or None, instance=profile)
+    if request.method == "POST":
+        require_staging_activation_manage(request.user)
+        if form.is_valid():
+            try:
+                update_staging_server_profile(profile, request.user, form.cleaned_data)
+                messages.success(request, "Staging server profile updated.")
+                return redirect("staging_server_profile_detail", pk=profile.pk)
+            except (ValidationError, PermissionDenied) as exc:
+                messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    return render(
+        request,
+        "fund/staging_server_profile_detail.html",
+        {
+            "page_title": profile.name,
+            "profile": profile,
+            "form": form,
+            "rehearsals": profile.rehearsals.select_related("started_by")[:50],
+            "remote_checks": profile.remote_checks.select_related("created_by")[:20],
+            "decisions": profile.activation_decisions.select_related("actor", "rehearsal", "step", "approval")[:80],
+            "can_manage": can_manage,
+        },
+    )
+
+
+@login_required
+def staging_rehearsal_list(request):
+    require_staging_activation_view(request.user)
+    return render(
+        request,
+        "fund/staging_rehearsal_list.html",
+        {
+            "page_title": "Staging Activation Rehearsals",
+            "rehearsals": StagingDeploymentRehearsal.objects.select_related("staging_server_profile", "started_by")[:200],
+            "can_manage": can_manage_staging_activation(request.user),
+        },
+    )
+
+
+@login_required
+def staging_rehearsal_new(request):
+    require_staging_activation_manage(request.user)
+    form = StagingDeploymentRehearsalForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            rehearsal = create_staging_deployment_rehearsal(request.user, form.cleaned_data["staging_server_profile"], form.cleaned_data)
+            seed_staging_rehearsal_steps(rehearsal, actor=request.user)
+            messages.success(request, "Staging activation rehearsal created.")
+            return redirect("staging_rehearsal_detail", pk=rehearsal.pk)
+        except (ValidationError, PermissionDenied) as exc:
+            messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    return render(request, "fund/staging_rehearsal_form.html", {"page_title": "New Staging Activation Rehearsal", "form": form})
+
+
+@login_required
+def staging_rehearsal_detail(request, pk):
+    require_staging_activation_view(request.user)
+    rehearsal = get_object_or_404(StagingDeploymentRehearsal.objects.select_related("staging_server_profile", "started_by"), pk=pk)
+    return render(
+        request,
+        "fund/staging_rehearsal_detail.html",
+        {
+            "page_title": rehearsal.rehearsal_reference,
+            "rehearsal": rehearsal,
+            "steps": rehearsal.steps.select_related("checked_by")[:300],
+            "remote_checks": rehearsal.remote_checks.select_related("created_by")[:30],
+            "smoke_tests": rehearsal.smoke_tests.select_related("created_by")[:30],
+            "backup_drills": rehearsal.backup_drills.select_related("created_by")[:30],
+            "approvals": rehearsal.approvals.select_related("created_by", "submitted_by", "approved_by", "rejected_by")[:30],
+            "decisions": rehearsal.activation_decisions.select_related("actor", "step", "approval")[:120],
+            "can_manage": can_manage_staging_activation(request.user),
+        },
+    )
+
+
+def _staging_rehearsal_action(request, pk, action):
+    require_staging_activation_manage(request.user)
+    rehearsal = get_object_or_404(StagingDeploymentRehearsal, pk=pk)
+    form = StagingActivationActionForm(request.POST or None, action=action)
+    labels = {
+        "run": ("Run Staging Activation Rehearsal", "Run rehearsal"),
+        "archive": ("Generate Staging Activation Evidence Archive", "Generate archive"),
+    }
+    if request.method == "POST" and form.is_valid():
+        try:
+            if action == "run":
+                run_staging_deployment_rehearsal(rehearsal, actor=request.user)
+            elif action == "archive":
+                generate_staging_deployment_evidence_archive(rehearsal, actor=request.user)
+            messages.success(request, "Staging activation rehearsal updated.")
+            return redirect("staging_rehearsal_detail", pk=rehearsal.pk)
+        except (ValidationError, PermissionDenied) as exc:
+            messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    title, button = labels[action]
+    return render(request, "fund/staging_activation_action.html", {"page_title": title, "object": rehearsal, "form": form, "button_label": button})
+
+
+@login_required
+def staging_rehearsal_run(request, pk):
+    return _staging_rehearsal_action(request, pk, "run")
+
+
+@login_required
+def staging_rehearsal_archive_generate(request, pk):
+    return _staging_rehearsal_action(request, pk, "archive")
+
+
+@login_required
+def staging_rehearsal_archive_download(request, pk):
+    require_staging_activation_view(request.user)
+    rehearsal = get_object_or_404(StagingDeploymentRehearsal, pk=pk)
+    archive_file = protected_staging_deployment_archive_download(rehearsal, request.user)
+    return FileResponse(archive_file.open("rb"), as_attachment=True, filename=rehearsal.evidence_archive_filename or archive_file.name.split("/")[-1])
+
+
+@login_required
+def staging_rehearsal_steps(request, pk):
+    require_staging_activation_view(request.user)
+    rehearsal = get_object_or_404(StagingDeploymentRehearsal.objects.select_related("staging_server_profile"), pk=pk)
+    return render(
+        request,
+        "fund/staging_rehearsal_steps.html",
+        {"page_title": f"{rehearsal.rehearsal_reference} Steps", "rehearsal": rehearsal, "steps": rehearsal.steps.all(), "can_manage": can_manage_staging_activation(request.user)},
+    )
+
+
+@login_required
+def staging_rehearsal_step_detail(request, pk):
+    require_staging_activation_view(request.user)
+    step = get_object_or_404(StagingDeploymentRehearsalStep.objects.select_related("rehearsal", "checked_by"), pk=pk)
+    return render(
+        request,
+        "fund/staging_rehearsal_step_detail.html",
+        {"page_title": step.title, "step": step, "decisions": step.activation_decisions.select_related("actor")[:80], "can_manage": can_manage_staging_activation(request.user)},
+    )
+
+
+@login_required
+def staging_rehearsal_step_run(request, pk):
+    require_staging_activation_manage(request.user)
+    step = get_object_or_404(StagingDeploymentRehearsalStep.objects.select_related("rehearsal"), pk=pk)
+    if request.method == "POST":
+        try:
+            run_staging_rehearsal_step(step, actor=request.user)
+            messages.success(request, "Staging rehearsal step run.")
+        except (ValidationError, PermissionDenied) as exc:
+            messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    return redirect("staging_rehearsal_step_detail", pk=step.pk)
+
+
+@login_required
+def staging_remote_check_list(request):
+    require_staging_activation_view(request.user)
+    return render(
+        request,
+        "fund/staging_remote_check_list.html",
+        {"page_title": "Remote Environment Checks", "checks": StagingRemoteEnvironmentCheck.objects.select_related("staging_server_profile", "rehearsal", "created_by")[:200], "can_manage": can_manage_staging_activation(request.user)},
+    )
+
+
+@login_required
+def staging_remote_check_new(request):
+    require_staging_activation_manage(request.user)
+    form = StagingRemoteEnvironmentCheckForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            check = create_staging_remote_environment_check(request.user, form.cleaned_data["staging_server_profile"], form.cleaned_data)
+            messages.success(request, "Remote environment check created.")
+            return redirect("staging_remote_check_detail", pk=check.pk)
+        except (ValidationError, PermissionDenied) as exc:
+            messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    return render(request, "fund/staging_remote_check_form.html", {"page_title": "New Remote Environment Check", "form": form})
+
+
+@login_required
+def staging_remote_check_detail(request, pk):
+    require_staging_activation_view(request.user)
+    check = get_object_or_404(StagingRemoteEnvironmentCheck.objects.select_related("staging_server_profile", "rehearsal", "created_by"), pk=pk)
+    return render(request, "fund/staging_remote_check_detail.html", {"page_title": check.check_reference, "check": check, "can_manage": can_manage_staging_activation(request.user)})
+
+
+@login_required
+def staging_remote_check_run(request, pk):
+    require_staging_activation_manage(request.user)
+    check = get_object_or_404(StagingRemoteEnvironmentCheck, pk=pk)
+    if request.method == "POST":
+        try:
+            run_staging_remote_environment_check(check, actor=request.user, execute_remote=check.execute_remote)
+            messages.success(request, "Remote environment check run.")
+        except (ValidationError, PermissionDenied) as exc:
+            messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    return redirect("staging_remote_check_detail", pk=check.pk)
+
+
+@login_required
+def staging_smoke_test_list(request):
+    require_staging_activation_view(request.user)
+    return render(
+        request,
+        "fund/staging_smoke_test_list.html",
+        {"page_title": "Staging Smoke Tests", "smoke_tests": StagingSmokeTestRun.objects.select_related("rehearsal", "created_by")[:200], "can_manage": can_manage_staging_activation(request.user)},
+    )
+
+
+@login_required
+def staging_smoke_test_new(request):
+    require_staging_activation_manage(request.user)
+    form = StagingSmokeTestRunForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            smoke = create_staging_smoke_test_run(request.user, form.cleaned_data["rehearsal"], form.cleaned_data)
+            messages.success(request, "Smoke test run created.")
+            return redirect("staging_smoke_test_detail", pk=smoke.pk)
+        except (ValidationError, PermissionDenied) as exc:
+            messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    return render(request, "fund/staging_smoke_test_form.html", {"page_title": "New Staging Smoke Test", "form": form})
+
+
+@login_required
+def staging_smoke_test_detail(request, pk):
+    require_staging_activation_view(request.user)
+    smoke = get_object_or_404(StagingSmokeTestRun.objects.select_related("rehearsal", "created_by"), pk=pk)
+    return render(request, "fund/staging_smoke_test_detail.html", {"page_title": smoke.smoke_reference, "smoke": smoke, "can_manage": can_manage_staging_activation(request.user)})
+
+
+@login_required
+def staging_smoke_test_run(request, pk):
+    require_staging_activation_manage(request.user)
+    smoke = get_object_or_404(StagingSmokeTestRun, pk=pk)
+    if request.method == "POST":
+        try:
+            run_staging_smoke_tests(smoke, actor=request.user)
+            messages.success(request, "Smoke tests run.")
+        except (ValidationError, PermissionDenied) as exc:
+            messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    return redirect("staging_smoke_test_detail", pk=smoke.pk)
+
+
+@login_required
+def staging_backup_restore_list(request):
+    require_staging_activation_view(request.user)
+    return render(
+        request,
+        "fund/staging_backup_restore_list.html",
+        {"page_title": "Staging Backup/Restore Drills", "drills": StagingBackupRestoreDrill.objects.select_related("rehearsal", "created_by")[:200], "can_manage": can_manage_staging_activation(request.user)},
+    )
+
+
+@login_required
+def staging_backup_restore_new(request):
+    require_staging_activation_manage(request.user)
+    form = StagingBackupRestoreDrillForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            drill = create_staging_backup_restore_drill(request.user, form.cleaned_data["rehearsal"], form.cleaned_data)
+            messages.success(request, "Backup/restore drill created.")
+            return redirect("staging_backup_restore_detail", pk=drill.pk)
+        except (ValidationError, PermissionDenied) as exc:
+            messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    return render(request, "fund/staging_backup_restore_form.html", {"page_title": "New Backup/Restore Drill", "form": form})
+
+
+@login_required
+def staging_backup_restore_detail(request, pk):
+    require_staging_activation_view(request.user)
+    drill = get_object_or_404(StagingBackupRestoreDrill.objects.select_related("rehearsal", "created_by"), pk=pk)
+    return render(request, "fund/staging_backup_restore_detail.html", {"page_title": drill.drill_reference, "drill": drill, "can_manage": can_manage_staging_activation(request.user)})
+
+
+@login_required
+def staging_backup_restore_run(request, pk):
+    require_staging_activation_manage(request.user)
+    drill = get_object_or_404(StagingBackupRestoreDrill, pk=pk)
+    if request.method == "POST":
+        try:
+            run_staging_backup_restore_drill(drill, actor=request.user)
+            messages.success(request, "Backup/restore drill run.")
+        except (ValidationError, PermissionDenied) as exc:
+            messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    return redirect("staging_backup_restore_detail", pk=drill.pk)
+
+
+@login_required
+def staging_approval_list(request):
+    require_staging_activation_view(request.user)
+    return render(
+        request,
+        "fund/staging_approval_list.html",
+        {"page_title": "Staging Activation Approvals", "approvals": StagingDeploymentApproval.objects.select_related("rehearsal", "created_by")[:200], "can_manage": can_manage_staging_activation(request.user)},
+    )
+
+
+@login_required
+def staging_approval_new(request):
+    require_staging_activation_manage(request.user)
+    form = StagingDeploymentApprovalForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            approval = create_staging_deployment_approval(request.user, form.cleaned_data["rehearsal"], form.cleaned_data)
+            messages.success(request, "Staging activation approval created.")
+            return redirect("staging_approval_detail", pk=approval.pk)
+        except (ValidationError, PermissionDenied) as exc:
+            messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    return render(request, "fund/staging_approval_form.html", {"page_title": "New Staging Activation Approval", "form": form})
+
+
+@login_required
+def staging_approval_detail(request, pk):
+    require_staging_activation_view(request.user)
+    approval = get_object_or_404(StagingDeploymentApproval.objects.select_related("rehearsal", "created_by", "submitted_by", "approved_by", "rejected_by"), pk=pk)
+    return render(
+        request,
+        "fund/staging_approval_detail.html",
+        {"page_title": approval.approval_reference, "approval": approval, "decisions": approval.activation_decisions.select_related("actor", "rehearsal", "step")[:100], "can_manage": can_manage_staging_activation(request.user)},
+    )
+
+
+def _staging_approval_action(request, pk, action):
+    require_staging_activation_manage(request.user)
+    approval = get_object_or_404(StagingDeploymentApproval, pk=pk)
+    form = StagingActivationActionForm(request.POST or None, action=action, initial={"conditions": approval.conditions})
+    labels = {
+        "submit": ("Submit Staging Activation Approval", "Submit"),
+        "approve": ("Approve Staging Activation", "Approve"),
+        "approve-conditional": ("Approve Staging Activation With Conditions", "Approve with conditions"),
+        "reject": ("Reject Staging Activation", "Reject"),
+    }
+    if request.method == "POST" and form.is_valid():
+        try:
+            if action == "submit":
+                submit_staging_deployment_approval(approval, request.user)
+            elif action == "approve":
+                approve_staging_deployment(approval, request.user, reason=form.cleaned_data.get("reason", ""))
+            elif action == "approve-conditional":
+                approve_staging_deployment_with_conditions(approval, request.user, conditions=form.cleaned_data["conditions"])
+            elif action == "reject":
+                reject_staging_deployment(approval, request.user, reason=form.cleaned_data["reason"])
+            messages.success(request, "Staging activation approval updated.")
+            return redirect("staging_approval_detail", pk=approval.pk)
+        except (ValidationError, PermissionDenied) as exc:
+            messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    title, button = labels[action]
+    return render(request, "fund/staging_activation_action.html", {"page_title": title, "object": approval, "form": form, "button_label": button})
+
+
+@login_required
+def staging_approval_submit(request, pk):
+    return _staging_approval_action(request, pk, "submit")
+
+
+@login_required
+def staging_approval_approve(request, pk):
+    return _staging_approval_action(request, pk, "approve")
+
+
+@login_required
+def staging_approval_approve_conditional(request, pk):
+    return _staging_approval_action(request, pk, "approve-conditional")
+
+
+@login_required
+def staging_approval_reject(request, pk):
+    return _staging_approval_action(request, pk, "reject")
+
+
+@login_required
+def staging_activation_reports(request):
+    require_staging_activation_view(request.user)
+    form = StagingActivationReportForm(request.GET or None)
+    if form.is_valid() and request.GET.get("download"):
+        return export_staging_activation_report(request.user, filters=form.cleaned_data)
+    return render(request, "fund/staging_activation_reports.html", {"page_title": "Staging Activation Reports", "form": form})
+
+
+@login_required
+def staging_activation_runbook(request):
+    require_staging_activation_view(request.user)
+    return render(
+        request,
+        "fund/staging_activation_runbook.html",
+        {"page_title": "Staging Activation Runbook", "summary": get_staging_activation_dashboard_summary(), "can_manage": can_manage_staging_activation(request.user)},
+    )
+
+
+@login_required
 def operations_runbooks(request):
     require_operations_view(request.user)
     runbooks = [
@@ -5265,6 +5767,7 @@ def operations_runbooks(request):
         ("Production deployment hardening checklist", "Validate production settings, SMTP readiness, protected media, backup scripts, healthcheck, and Docker production compose without deploying.", [("Deployment Hardening", "deployment_hardening_dashboard"), ("Production Preflight", "production_preflight_list"), ("Hardening Runbook", "deployment_hardening_runbook")]),
         ("Staging deployment dry-run checklist", "Validate GitHub source handoff, staging env templates, production settings import, collectstatic, migration plan, protected media, and evidence archive generation without deploying.", [("Staging Deployment", "staging_deployment_dashboard"), ("Staging Readiness", "staging_readiness_dashboard"), ("Staging Reports", "staging_reports")]),
         ("Critical readiness closure checklist", "Classify critical/high readiness blockers, close evidence-based items, accept only local-only risks with expiry, and record internal go/no-go without deploying.", [("Readiness Closure", "readiness_closure_dashboard"), ("Closure Plans", "readiness_closure_plan_list"), ("Readiness Go/No-Go", "readiness_go_no_go_list")]),
+        ("Real staging VPS rehearsal checklist", "Create redacted staging server profiles, run plan-only/local rehearsals, remote preflight, smoke tests, backup drills, and protected activation archive generation without production deployment.", [("Staging Activation", "staging_activation_dashboard"), ("Server Profiles", "staging_server_profile_list"), ("Activation Approvals", "staging_approval_list")]),
     ]
     return render(request, "fund/operations_runbooks.html", {"page_title": "Operational Runbooks", "runbooks": runbooks})
 

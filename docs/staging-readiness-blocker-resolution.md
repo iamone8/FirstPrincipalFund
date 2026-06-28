@@ -91,3 +91,18 @@ Accepted risks are readiness evidence only. They do not prove security, complian
 ## Limitations
 
 This milestone does not perform real staging deployment, source cleanup, Git history rewriting, asset compression, Git LFS setup, external storage upload, destructive cleanup, or automatic repairs. Fixes must happen through the relevant controlled workflow. Milestone 29 closure records do not deploy anything or mutate financial source records.
+
+## Milestone 30 Staging Activation Layer
+
+After blocker resolution and readiness closure, use `/staging-activation/` to record plan-only/local staging VPS rehearsal evidence:
+
+```powershell
+python manage.py seed_milestone30_demo --generate-archive
+python manage.py staging_deployment_rehearsal --generate-archive
+python manage.py staging_remote_preflight
+python manage.py staging_smoke_test --base-url http://localhost:8000
+python manage.py staging_backup_restore_drill
+python manage.py create_staging_activation_approval --conditional
+```
+
+Real secrets, databases, protected media contents, backups, exports, and member-sensitive data remain excluded.

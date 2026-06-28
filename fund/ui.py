@@ -8,6 +8,7 @@ from .production_simulation import can_view_production_simulation
 from .readiness_closure import can_view_readiness_closure
 from .remediation import can_view_remediation
 from .reporting import can_view_reporting
+from .staging_activation import can_view_staging_activation
 from .staging_deployment import can_view_staging_deployment
 from .staging_readiness import can_view_staging_readiness
 from .services import (
@@ -139,6 +140,15 @@ def can_access_route(user, route_name):
         "readiness_go_no_go_list": can_view_readiness_closure,
         "readiness_closure_reports": can_view_readiness_closure,
         "readiness_closure_runbook": can_view_readiness_closure,
+        "staging_activation_dashboard": can_view_staging_activation,
+        "staging_server_profile_list": can_view_staging_activation,
+        "staging_rehearsal_list": can_view_staging_activation,
+        "staging_remote_check_list": can_view_staging_activation,
+        "staging_smoke_test_list": can_view_staging_activation,
+        "staging_backup_restore_list": can_view_staging_activation,
+        "staging_approval_list": can_view_staging_activation,
+        "staging_activation_reports": can_view_staging_activation,
+        "staging_activation_runbook": can_view_staging_activation,
         "operations_dashboard": can_view_operations,
         "operations_runbooks": can_view_operations,
         "notification_dashboard": can_view_notifications,
@@ -259,6 +269,7 @@ def build_sidebar_sections(user, current_path=""):
                 ("Staging Deployment", "staging_deployment_dashboard", "upload-cloud"),
                 ("Staging Readiness", "staging_readiness_dashboard", "check-circle"),
                 ("Readiness Closure", "readiness_closure_dashboard", "shield"),
+                ("Staging Activation", "staging_activation_dashboard", "server"),
                 ("Security", "security_dashboard", "shield"),
                 ("Operations", "operations_dashboard", "hard-drive"),
                 ("Runbooks", "operations_runbooks", "list"),
@@ -339,6 +350,8 @@ def metric_target_url(user, title):
         route_name = "production_simulation_dashboard"
     elif any(term in normalized for term in ["production preflight", "deployment hardening", "smtp readiness", "protected media", "healthcheck"]):
         route_name = "deployment_hardening_dashboard"
+    elif any(term in normalized for term in ["staging activation", "vps", "remote preflight", "backup restore drill", "activation approval"]):
+        route_name = "staging_activation_dashboard"
     elif any(term in normalized for term in ["staging readiness", "readiness blocker", "readiness pack", "source handoff", "clean source"]):
         route_name = "staging_readiness_dashboard"
     elif any(term in normalized for term in ["staging", "github source"]):

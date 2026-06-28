@@ -1854,6 +1854,43 @@ Accepted readiness risks require reason and expiry. They are internal operationa
 
 See `docs/critical-readiness-blocker-closure.md`.
 
+## Milestone 30: Real Staging VPS Deployment Rehearsal
+
+Milestone 30 adds the Staging Activation Center for real staging VPS rehearsal records, remote preflight planning, local smoke tests, non-destructive backup/restore drill evidence, protected activation archive generation, and internal staging activation go/no-go approval. It does not deploy production, change DNS, issue SSL certificates, expose external users, or store real secrets.
+
+Key routes:
+
+```text
+/staging-activation/
+/staging-activation/profiles/
+/staging-activation/rehearsals/
+/staging-activation/remote-checks/
+/staging-activation/smoke-tests/
+/staging-activation/backup-restore/
+/staging-activation/approvals/
+/staging-activation/reports/
+/staging-activation/runbook/
+```
+
+Docker/PostgreSQL commands:
+
+```powershell
+docker compose exec web python manage.py migrate
+docker compose exec web python manage.py seed_milestone30_demo --generate-archive
+docker compose exec web python manage.py staging_deployment_rehearsal --generate-archive
+docker compose exec web python manage.py staging_remote_preflight
+docker compose exec web python manage.py staging_smoke_test --base-url http://localhost:8000
+docker compose exec web python manage.py staging_backup_restore_drill
+docker compose exec web python manage.py generate_staging_activation_archive
+docker compose exec web python manage.py create_staging_activation_approval --conditional
+docker compose exec web python manage.py staging_activation_status
+docker compose exec web python manage.py test fund.tests_milestone30
+```
+
+Real `.env.staging`, SSH keys, passwords, tokens, SMTP passwords, database passwords, protected media, backups, exports, and generated ZIP files must stay out of the repository and evidence archives. External users remain disabled.
+
+See `docs/real-staging-vps-deployment-rehearsal.md`.
+
 ## Recommended Phase 2 Options
 
 Recommended Phase 2 options:

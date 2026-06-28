@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4 class="mb-1">{{ rehearsal.rehearsal_reference }}</h4><p class="text-muted mb-0">{{ rehearsal.title }}</p></div>
+  <div>
+    <a href="{% url 'staging_rehearsal_steps' rehearsal.pk %}" class="btn btn-outline-primary btn-sm">Steps</a>
+    {% if rehearsal.evidence_archive %}<a href="{% url 'staging_rehearsal_archive_download' rehearsal.pk %}" class="btn btn-outline-secondary btn-sm">Download Archive</a>{% endif %}
+    {% if can_manage %}<a href="{% url 'staging_rehearsal_run' rehearsal.pk %}" class="btn btn-primary btn-sm">Run</a><a href="{% url 'staging_rehearsal_archive_generate' rehearsal.pk %}" class="btn btn-outline-primary btn-sm">Generate Archive</a>{% endif %}
+  </div>
+</div>
+<div class="row">
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Status</h6><h3>{{ rehearsal.get_status_display }}</h3><p class="text-muted mb-0">{{ rehearsal.get_mode_display }}</p></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Critical</h6><h3>{{ rehearsal.steps_failed_critical }}</h3><p class="text-muted mb-0">Failed: {{ rehearsal.steps_failed }}</p></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Remote</h6><h3>{{ rehearsal.execute_remote|yesno:"On,Off" }}</h3><p class="text-muted mb-0">Enabled only by explicit flag</p></div></div></div>
+  <div class="col-md-3 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Archive</h6><h3>{% if rehearsal.evidence_archive %}Ready{% else %}None{% endif %}</h3><p class="text-muted mb-0">{{ rehearsal.evidence_archive_filename|default:"Generate after run" }}</p></div></div></div>
+</div>
+<div class="card mb-3"><div class="card-body"><h6 class="card-title">Summary</h6><p>{{ rehearsal.overall_summary|default:"No summary yet." }}</p><p class="mb-0 text-muted">{{ rehearsal.warning_summary|default:"No warnings recorded." }}</p></div></div>
+<div class="card"><div class="card-body"><h6 class="card-title">Steps</h6><div class="table-responsive"><table class="table table-hover">
+  <thead><tr><th>Reference</th><th>Category</th><th>Title</th><th>Status</th><th>Severity</th></tr></thead>
+  <tbody>{% for step in steps %}<tr><td><a href="{% url 'staging_rehearsal_step_detail' step.pk %}">{{ step.step_reference }}</a></td><td>{{ step.get_category_display }}</td><td>{{ step.title }}</td><td>{{ step.get_status_display }}</td><td>{{ step.get_severity_display }}</td></tr>{% empty %}<tr><td colspan="5" class="text-muted">No steps seeded.</td></tr>{% endfor %}</tbody>
+</table></div></div></div>
+{% endblock %}

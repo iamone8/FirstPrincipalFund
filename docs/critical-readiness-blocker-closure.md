@@ -128,3 +128,14 @@ The archive excludes `.env`, `.env.production`, `.env.staging`, database dumps, 
 ## Limitations
 
 This milestone closes local readiness blockers only. Real staging VPS/cloud deployment, external SMTP setup, DNS, SSL, monitored infrastructure backup validation, external user access, and real security validation remain future work.
+
+## Milestone 30 Staging Activation Layer
+
+Milestone 30 consumes the closure evidence and records staging activation rehearsals under `/staging-activation/`. Run:
+
+```powershell
+python manage.py seed_milestone30_demo --generate-archive
+python manage.py staging_activation_status
+```
+
+The staging activation approval is still internal readiness evidence only. It does not deploy production, enable external users, or prove security/legal/tax/accounting readiness.

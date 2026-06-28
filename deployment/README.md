@@ -66,3 +66,18 @@ Reverse proxy examples:
 - `deployment/nginx.conf.example`
 
 Production-like settings expect `SECURE_PROXY_SSL_HEADER=("HTTP_X_FORWARDED_PROTO", "https")` behind the later HTTPS reverse proxy. Validate `/health/` through the proxy in the later real staging milestone.
+
+## Milestone 30 Staging Activation Rehearsal
+
+Milestone 30 records real staging VPS rehearsal evidence without deploying production:
+
+```powershell
+python manage.py seed_milestone30_demo --generate-archive
+python manage.py staging_deployment_rehearsal --generate-archive
+python manage.py staging_remote_preflight
+python manage.py staging_smoke_test --base-url http://localhost:8000
+python manage.py staging_backup_restore_drill
+python manage.py create_staging_activation_approval --conditional
+```
+
+`staging_remote_preflight --execute` records an explicit execute flag, but the app still does not run automated remote shell deployment commands. Store real `.env.staging`, SSH keys, passwords, tokens, SMTP secrets, and database passwords outside the repository and outside the database.

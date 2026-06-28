@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4 class="mb-1">{{ step.title }}</h4><p class="text-muted mb-0">{{ step.step_reference }}</p></div>
+  <div>
+    <a href="{% url 'staging_rehearsal_detail' step.rehearsal.pk %}" class="btn btn-outline-secondary btn-sm">Rehearsal</a>
+    {% if can_manage %}<form method="post" action="{% url 'staging_rehearsal_step_run' step.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-primary btn-sm" type="submit">Run Step</button></form>{% endif %}
+  </div>
+</div>
+<div class="row">
+  <div class="col-md-4 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Status</h6><h3>{{ step.get_status_display }}</h3><p class="text-muted mb-0">{{ step.get_severity_display }}</p></div></div></div>
+  <div class="col-md-8 grid-margin stretch-card"><div class="card"><div class="card-body"><h6 class="card-title">Expected Result</h6><p>{{ step.expected_result|default:"No expected result recorded." }}</p><h6 class="card-title mt-3">Actual Result</h6><p class="mb-0">{{ step.actual_result|default:"Not checked yet." }}</p></div></div></div>
+</div>
+<div class="card"><div class="card-body"><h6 class="card-title">Remediation Hint</h6><p class="mb-0">{{ step.remediation_hint|default:"No remediation hint recorded." }}</p></div></div>
+{% endblock %}

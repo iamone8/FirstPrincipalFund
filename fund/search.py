@@ -12,6 +12,7 @@ from .production_simulation import can_view_production_simulation
 from .readiness_closure import can_view_readiness_closure
 from .remediation import can_view_remediation
 from .reporting import can_view_reporting
+from .staging_activation import can_view_staging_activation
 from .staging_deployment import can_view_staging_deployment
 from .staging_readiness import can_view_staging_readiness
 from .models import (
@@ -52,12 +53,19 @@ from .models import (
     ReportingPeriod,
     SimulationEvidenceArchive,
     SourceHandoffSnapshot,
+    StagingBackupRestoreDrill,
+    StagingDeploymentApproval,
     StagingDeploymentDryRun,
+    StagingDeploymentRehearsal,
+    StagingDeploymentRehearsalStep,
     StagingDeploymentStep,
     StagingEnvironmentProfile,
+    StagingRemoteEnvironmentCheck,
     StagingReadinessBlocker,
     StagingReadinessPack,
     StagingReleaseArtifact,
+    StagingServerProfile,
+    StagingSmokeTestRun,
     WithdrawalRequest,
 )
 from .services import (
@@ -390,6 +398,15 @@ def search_records(user, query, limit_per_group=5):
         _append(results, ReadinessBlockerClosurePlan.objects.all(), query, ["plan_reference", "title", "notes", "evidence_archive_filename"], "Readiness Closure", lambda obj: obj.title, lambda obj: obj.plan_reference, "readiness_closure_plan_detail", limit=limit_per_group)
         _append(results, ReadinessBlockerClosureItem.objects.select_related("closure_plan", "blocker"), query, ["item_reference", "blocker_reference_snapshot", "proposed_action", "action_result", "accepted_risk_reason"], "Readiness Closure", lambda obj: obj.blocker_reference_snapshot, lambda obj: obj.item_reference, "readiness_closure_item_detail", limit=limit_per_group)
         _append(results, ReadinessGoNoGoApproval.objects.all(), query, ["approval_reference", "title", "conditions", "blockers_summary", "accepted_risks_summary"], "Readiness Go/No-Go", lambda obj: obj.title, lambda obj: obj.approval_reference, "readiness_go_no_go_detail", limit=limit_per_group)
+
+    if can_view_staging_activation(user):
+        _append(results, StagingServerProfile.objects.all(), query, ["profile_reference", "name", "domain_placeholder", "region", "notes"], "Staging Activation", lambda obj: obj.name, lambda obj: obj.profile_reference, "staging_server_profile_detail", limit=limit_per_group)
+        _append(results, StagingDeploymentRehearsal.objects.all(), query, ["rehearsal_reference", "title", "target_branch", "target_commit", "overall_summary"], "Staging Activation", lambda obj: obj.title, lambda obj: obj.rehearsal_reference, "staging_rehearsal_detail", limit=limit_per_group)
+        _append(results, StagingDeploymentRehearsalStep.objects.select_related("rehearsal"), query, ["step_reference", "title", "description", "actual_result", "remediation_hint"], "Staging Activation", lambda obj: obj.title, lambda obj: obj.step_reference, "staging_rehearsal_step_detail", limit=limit_per_group)
+        _append(results, StagingRemoteEnvironmentCheck.objects.all(), query, ["check_reference", "overall_summary", "network_result", "ssh_plan_result"], "Staging Activation", lambda obj: obj.check_reference, lambda obj: obj.get_status_display(), "staging_remote_check_detail", limit=limit_per_group)
+        _append(results, StagingSmokeTestRun.objects.all(), query, ["smoke_reference", "base_url", "overall_summary"], "Staging Activation", lambda obj: obj.smoke_reference, lambda obj: obj.get_status_display(), "staging_smoke_test_detail", limit=limit_per_group)
+        _append(results, StagingBackupRestoreDrill.objects.all(), query, ["drill_reference", "backup_source", "restore_target", "overall_summary"], "Staging Activation", lambda obj: obj.drill_reference, lambda obj: obj.get_status_display(), "staging_backup_restore_detail", limit=limit_per_group)
+        _append(results, StagingDeploymentApproval.objects.all(), query, ["approval_reference", "title", "conditions", "blockers_summary", "accepted_risks_summary"], "Staging Activation", lambda obj: obj.title, lambda obj: obj.approval_reference, "staging_approval_detail", limit=limit_per_group)
 
     if can_view_operations(user):
         _append(results, Fund.objects.all(), query, ["name"], "Operations", lambda obj: obj.name, lambda obj: "Operational fund record", "operations_dashboard", args_func=lambda obj: [], limit=1)

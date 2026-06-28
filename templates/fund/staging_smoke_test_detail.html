@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4 class="mb-1">{{ smoke.smoke_reference }}</h4><p class="text-muted mb-0">{{ smoke.base_url }}</p></div>
+  {% if can_manage %}<form method="post" action="{% url 'staging_smoke_test_run' smoke.pk %}">{% csrf_token %}<button class="btn btn-primary btn-sm" type="submit">Run Smoke Tests</button></form>{% endif %}
+</div>
+<div class="card"><div class="card-body">
+  <h6 class="card-title">Smoke Test Result</h6>
+  <p>Status: {{ smoke.get_status_display }}</p>
+  <p>Health: {{ smoke.health_url_status|default:"-" }}</p>
+  <p>Login: {{ smoke.login_page_status|default:"-" }}</p>
+  <p>Static assets: {{ smoke.get_static_assets_status_display }}</p>
+  <p>Protected media: {{ smoke.protected_media_status|default:"-" }}</p>
+  <p class="mb-0">{{ smoke.overall_summary|default:"No summary yet." }}</p>
+</div></div>
+{% endblock %}

@@ -574,6 +574,23 @@ SEEDED_ACCEPTANCE_PACKS = [
             ("Auditor read-only readiness closure access", "permissions", "Auditor", "Auditor can view readiness closure records but cannot mutate them.", "/readiness-closure/", "", AcceptanceTestCase.Severity.HIGH, False),
         ],
     ),
+    (
+        "Milestone 30 Real Staging VPS Activation Acceptance Pack",
+        AcceptanceTestPack.PackType.CUSTOM,
+        "Plan-only/local staging VPS rehearsal, remote preflight, smoke tests, backup/restore drill, protected evidence archive, and staging approval checks.",
+        [
+            ("Staging Activation Center visible", "staging_activation", "Founder Admin", "Founder Admin can view Staging Activation Center.", "/staging-activation/", "", AcceptanceTestCase.Severity.CRITICAL, False),
+            ("Staging server profile command", "staging_activation", "Founder Admin", "Profile can be created with placeholders and no secrets.", "", "python manage.py create_staging_server_profile --name \"Local VPS Rehearsal\" --format text", AcceptanceTestCase.Severity.CRITICAL, True),
+            ("Staging deployment rehearsal command", "staging_activation", "Founder Admin", "Plan-only rehearsal runs without deploying.", "", "python manage.py staging_deployment_rehearsal --format text", AcceptanceTestCase.Severity.CRITICAL, True),
+            ("Remote preflight command", "staging_activation", "Founder Admin", "Remote preflight remains plan-only unless explicitly executed.", "", "python manage.py staging_remote_preflight --format text", AcceptanceTestCase.Severity.CRITICAL, True),
+            ("Smoke test command", "staging_activation", "Founder Admin", "Staging smoke test command validates configured URLs.", "", "python manage.py staging_smoke_test --format text", AcceptanceTestCase.Severity.HIGH, True),
+            ("Backup restore drill command", "staging_activation", "Founder Admin", "Backup/restore drill is non-destructive.", "", "python manage.py staging_backup_restore_drill --format text", AcceptanceTestCase.Severity.CRITICAL, True),
+            ("Evidence archive command", "staging_activation", "Founder Admin", "Protected staging activation evidence archive is generated without secrets.", "", "python manage.py generate_staging_activation_archive --format text", AcceptanceTestCase.Severity.CRITICAL, True),
+            ("Staging activation approval command", "staging_activation", "Founder Admin", "Internal staging approval records go/no-go without deploying or enabling external users.", "", "python manage.py create_staging_activation_approval --conditional --format text", AcceptanceTestCase.Severity.CRITICAL, True),
+            ("Member blocked from staging activation pages", "permissions", "Founder Member", "Founder Member cannot view Staging Activation Center.", "/staging-activation/", "", AcceptanceTestCase.Severity.CRITICAL, False),
+            ("Auditor read-only staging activation access", "permissions", "Auditor", "Auditor can view but not mutate staging activation records.", "/staging-activation/", "", AcceptanceTestCase.Severity.HIGH, False),
+        ],
+    ),
 ]
 
 
@@ -680,6 +697,15 @@ ROUTE_PERMISSION_MATRIX = [
     ("readiness_closure_go_no_go", "/readiness-closure/go-no-go/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
     ("readiness_closure_reports", "/readiness-closure/reports/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
     ("readiness_closure_runbook", "/readiness-closure/runbook/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
+    ("staging_activation", "/staging-activation/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
+    ("staging_activation_profiles", "/staging-activation/profiles/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
+    ("staging_activation_rehearsals", "/staging-activation/rehearsals/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
+    ("staging_activation_remote_checks", "/staging-activation/remote-checks/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
+    ("staging_activation_smoke_tests", "/staging-activation/smoke-tests/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
+    ("staging_activation_backup_restore", "/staging-activation/backup-restore/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
+    ("staging_activation_approvals", "/staging-activation/approvals/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
+    ("staging_activation_reports", "/staging-activation/reports/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
+    ("staging_activation_runbook", "/staging-activation/runbook/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
     ("phase1_deprecated", "/phase1/", {"Anonymous": [410], "Founder Admin": [410], "Treasurer": [410], "Secretary": [410], "Auditor": [410], "Founder Member": [410], "Applicant": [410]}),
 ]
 

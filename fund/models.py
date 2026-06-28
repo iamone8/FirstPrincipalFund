@@ -7688,6 +7688,552 @@ class ReadinessClosureDecision(models.Model):
         return f"{self.get_decision_type_display()} - {subject}"
 
 
+class StagingServerProfile(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        READY_FOR_REHEARSAL = "ready_for_rehearsal", "Ready For Rehearsal"
+        REMOTE_PREFLIGHT_PASSED = "remote_preflight_passed", "Remote Preflight Passed"
+        DEPLOYMENT_REHEARSED = "deployment_rehearsed", "Deployment Rehearsed"
+        FAILED = "failed", "Failed"
+        ARCHIVED = "archived", "Archived"
+
+    class EnvironmentType(models.TextChoices):
+        LOCAL_REHEARSAL = "local_rehearsal", "Local Rehearsal"
+        STAGING_VPS = "staging_vps", "Staging VPS"
+        STAGING_VPS_PLANNED = "staging_vps_planned", "Staging VPS Planned"
+        STAGING_MANUAL = "staging_manual", "Staging Manual"
+        CUSTOM = "custom", "Custom"
+
+    class ReverseProxyType(models.TextChoices):
+        CADDY = "caddy", "Caddy"
+        NGINX = "nginx", "Nginx"
+        NONE = "none", "None"
+        OTHER = "other", "Other"
+
+    class DatabaseMode(models.TextChoices):
+        DOCKER_POSTGRES = "docker_postgres", "Docker PostgreSQL"
+        MANAGED_POSTGRES = "managed_postgres", "Managed PostgreSQL"
+        LOCAL_REHEARSAL = "local_rehearsal", "Local Rehearsal"
+        UNKNOWN = "unknown", "Unknown"
+
+    class SmtpMode(models.TextChoices):
+        SANDBOX = "sandbox", "Sandbox"
+        REAL_SMTP_STAGING = "real_smtp_staging", "Real SMTP Staging"
+        CONSOLE_INVALID = "console_invalid", "Console Invalid"
+        NOT_CONFIGURED = "not_configured", "Not Configured"
+
+    class ProtectedMediaMode(models.TextChoices):
+        DOCKER_VOLUME = "docker_volume", "Docker Volume"
+        BIND_MOUNT = "bind_mount", "Bind Mount"
+        MANAGED_STORAGE_FUTURE = "managed_storage_future", "Managed Storage Future"
+        LOCAL_REHEARSAL = "local_rehearsal", "Local Rehearsal"
+
+    class BackupMode(models.TextChoices):
+        LOCAL_VOLUME = "local_volume", "Local Volume"
+        SERVER_FILESYSTEM = "server_filesystem", "Server Filesystem"
+        OBJECT_STORAGE_FUTURE = "object_storage_future", "Object Storage Future"
+        MANUAL = "manual", "Manual"
+        NOT_CONFIGURED = "not_configured", "Not Configured"
+
+    profile_reference = models.CharField(max_length=100, unique=True)
+    name = models.CharField(max_length=180, unique=True)
+    status = models.CharField(max_length=40, choices=Status.choices, default=Status.DRAFT)
+    environment_type = models.CharField(max_length=40, choices=EnvironmentType.choices, default=EnvironmentType.LOCAL_REHEARSAL)
+    github_repo_url_redacted = models.CharField(max_length=500, blank=True)
+    branch_name = models.CharField(max_length=160, default="main")
+    expected_commit_hash = models.CharField(max_length=80, null=True, blank=True)
+    staging_domain_placeholder = models.CharField(max_length=255, blank=True)
+    staging_base_url = models.URLField(max_length=500, null=True, blank=True)
+    server_host_redacted = models.CharField(max_length=255, null=True, blank=True)
+    ssh_user_redacted = models.CharField(max_length=120, null=True, blank=True)
+    ssh_port = models.PositiveIntegerField(null=True, blank=True)
+    remote_app_path = models.CharField(max_length=500, null=True, blank=True)
+    reverse_proxy_type = models.CharField(max_length=20, choices=ReverseProxyType.choices, default=ReverseProxyType.CADDY)
+    database_mode = models.CharField(max_length=40, choices=DatabaseMode.choices, default=DatabaseMode.LOCAL_REHEARSAL)
+    smtp_mode = models.CharField(max_length=40, choices=SmtpMode.choices, default=SmtpMode.SANDBOX)
+    protected_media_mode = models.CharField(max_length=40, choices=ProtectedMediaMode.choices, default=ProtectedMediaMode.LOCAL_REHEARSAL)
+    backup_mode = models.CharField(max_length=40, choices=BackupMode.choices, default=BackupMode.LOCAL_VOLUME)
+    https_expected = models.BooleanField(default=True)
+    external_users_allowed = models.BooleanField(default=False)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="created_staging_server_profiles", null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["profile_reference"]),
+            models.Index(fields=["environment_type", "status"]),
+            models.Index(fields=["external_users_allowed"]),
+        ]
+
+    def clean(self):
+        sensitive_fragments = ["PRIVATE KEY", "BEGIN OPENSSH", "PASSWORD=", "SECRET_KEY=", "TOKEN=", "DATABASE_URL=", "EMAIL_HOST_PASSWORD"]
+        values = [
+            self.github_repo_url_redacted,
+            self.server_host_redacted,
+            self.ssh_user_redacted,
+            self.remote_app_path,
+            self.notes,
+        ]
+        combined = "\n".join(str(value or "") for value in values).upper()
+        if any(fragment in combined for fragment in sensitive_fragments):
+            raise ValidationError("Staging server profiles must store redacted summaries only, not secrets or private keys.")
+        if self.external_users_allowed:
+            raise ValidationError({"external_users_allowed": "Milestone 30 does not permit external users."})
+
+    def save(self, *args, **kwargs):
+        self.clean()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.profile_reference} - {self.name}"
+
+
+class StagingDeploymentRehearsal(models.Model):
+    class Mode(models.TextChoices):
+        PLAN_ONLY = "plan_only", "Plan Only"
+        LOCAL_REHEARSAL = "local_rehearsal", "Local Rehearsal"
+        REMOTE_PREFLIGHT_ONLY = "remote_preflight_only", "Remote Preflight Only"
+        MANUAL_REMOTE_REHEARSAL_RECORD = "manual_remote_rehearsal_record", "Manual Remote Rehearsal Record"
+        CONTROLLED_REMOTE_REHEARSAL = "controlled_remote_rehearsal", "Controlled Remote Rehearsal"
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        PLANNED = "planned", "Planned"
+        RUNNING = "running", "Running"
+        PASSED = "passed", "Passed"
+        PASSED_WITH_WARNINGS = "passed_with_warnings", "Passed With Warnings"
+        FAILED = "failed", "Failed"
+        CANCELLED = "cancelled", "Cancelled"
+        ARCHIVED = "archived", "Archived"
+
+    class CheckStatus(models.TextChoices):
+        NOT_CHECKED = "not_checked", "Not Checked"
+        PASSED = "passed", "Passed"
+        WARNING = "warning", "Warning"
+        FAILED = "failed", "Failed"
+
+    rehearsal_reference = models.CharField(max_length=100, unique=True)
+    staging_server_profile = models.ForeignKey(StagingServerProfile, on_delete=models.PROTECT, related_name="rehearsals")
+    title = models.CharField(max_length=240)
+    mode = models.CharField(max_length=50, choices=Mode.choices, default=Mode.PLAN_ONLY)
+    status = models.CharField(max_length=30, choices=Status.choices, default=Status.DRAFT)
+    source_branch = models.CharField(max_length=160, blank=True)
+    source_commit = models.CharField(max_length=80, blank=True)
+    source_remote_redacted = models.CharField(max_length=500, blank=True)
+    execute_remote = models.BooleanField(default=False)
+    started_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="started_staging_activation_rehearsals", null=True, blank=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    source_handoff_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    env_file_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    docker_compose_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    build_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    migration_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    collectstatic_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    reverse_proxy_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    https_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    healthcheck_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    smtp_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    protected_media_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    backup_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    restore_drill_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    smoke_test_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    accepted_risk_review_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    overall_summary = models.TextField(blank=True)
+    warning_summary = models.TextField(blank=True)
+    failure_summary = models.TextField(blank=True)
+    evidence_archive = models.FileField(upload_to="protected/staging_activation/", null=True, blank=True)
+    evidence_archive_filename = models.CharField(max_length=255, blank=True)
+    evidence_archive_size_bytes = models.PositiveBigIntegerField(null=True, blank=True)
+    evidence_archive_checksum_sha256 = models.CharField(max_length=128, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["rehearsal_reference"]),
+            models.Index(fields=["mode", "status"]),
+            models.Index(fields=["staging_server_profile", "status"]),
+        ]
+
+    def __str__(self):
+        return f"{self.rehearsal_reference} - {self.title}"
+
+
+class StagingDeploymentRehearsalStep(models.Model):
+    class Category(models.TextChoices):
+        SOURCE_HANDOFF = "source_handoff", "Source Handoff"
+        SERVER_ACCESS = "server_access", "Server Access"
+        ENVIRONMENT_FILE = "environment_file", "Environment File"
+        DOCKER = "docker", "Docker"
+        DATABASE = "database", "Database"
+        MIGRATIONS = "migrations", "Migrations"
+        STATIC_FILES = "static_files", "Static Files"
+        REVERSE_PROXY = "reverse_proxy", "Reverse Proxy"
+        HTTPS = "https", "HTTPS"
+        HEALTHCHECK = "healthcheck", "Healthcheck"
+        SMTP = "smtp", "SMTP"
+        PROTECTED_MEDIA = "protected_media", "Protected Media"
+        BACKUP = "backup", "Backup"
+        RESTORE_DRILL = "restore_drill", "Restore Drill"
+        SMOKE_TESTS = "smoke_tests", "Smoke Tests"
+        SECURITY = "security", "Security"
+        ACCEPTED_RISKS = "accepted_risks", "Accepted Risks"
+        ROLLBACK = "rollback", "Rollback"
+        DOCUMENTATION = "documentation", "Documentation"
+        OTHER = "other", "Other"
+
+    class Status(models.TextChoices):
+        NOT_STARTED = "not_started", "Not Started"
+        PASSED = "passed", "Passed"
+        WARNING = "warning", "Warning"
+        FAILED = "failed", "Failed"
+        SKIPPED = "skipped", "Skipped"
+        NOT_APPLICABLE = "not_applicable", "Not Applicable"
+
+    class Severity(models.TextChoices):
+        INFO = "info", "Info"
+        WARNING = "warning", "Warning"
+        HIGH = "high", "High"
+        CRITICAL = "critical", "Critical"
+
+    rehearsal = models.ForeignKey(StagingDeploymentRehearsal, on_delete=models.CASCADE, related_name="steps")
+    step_reference = models.CharField(max_length=100, unique=True)
+    sequence = models.PositiveIntegerField()
+    category = models.CharField(max_length=40, choices=Category.choices)
+    title = models.CharField(max_length=240)
+    description = models.TextField(blank=True)
+    command_preview = models.TextField(blank=True)
+    expected_result = models.TextField(blank=True)
+    actual_result = models.TextField(blank=True)
+    status = models.CharField(max_length=30, choices=Status.choices, default=Status.NOT_STARTED)
+    severity = models.CharField(max_length=20, choices=Severity.choices, default=Severity.INFO)
+    requires_manual_execution = models.BooleanField(default=True)
+    remote_execution_allowed = models.BooleanField(default=False)
+    checked_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="checked_staging_activation_steps", null=True, blank=True)
+    checked_at = models.DateTimeField(null=True, blank=True)
+    remediation_hint = models.TextField(blank=True)
+    evidence_reference = models.CharField(max_length=255, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["rehearsal", "sequence", "id"]
+        constraints = [
+            models.UniqueConstraint(fields=["rehearsal", "sequence"], name="unique_staging_activation_step_sequence"),
+        ]
+        indexes = [
+            models.Index(fields=["rehearsal", "status", "severity"]),
+            models.Index(fields=["category", "status"]),
+            models.Index(fields=["step_reference"]),
+        ]
+
+    def __str__(self):
+        return f"{self.step_reference} - {self.title}"
+
+
+class StagingRemoteEnvironmentCheck(models.Model):
+    class CheckMode(models.TextChoices):
+        PLAN_ONLY = "plan_only", "Plan Only"
+        LOCAL_REHEARSAL = "local_rehearsal", "Local Rehearsal"
+        MANUAL_REMOTE = "manual_remote", "Manual Remote"
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        RUNNING = "running", "Running"
+        PASSED = "passed", "Passed"
+        PASSED_WITH_WARNINGS = "passed_with_warnings", "Passed With Warnings"
+        FAILED = "failed", "Failed"
+        CANCELLED = "cancelled", "Cancelled"
+        ARCHIVED = "archived", "Archived"
+
+    class CheckStatus(models.TextChoices):
+        NOT_CHECKED = "not_checked", "Not Checked"
+        PASSED = "passed", "Passed"
+        WARNING = "warning", "Warning"
+        FAILED = "failed", "Failed"
+
+    check_reference = models.CharField(max_length=100, unique=True)
+    staging_server_profile = models.ForeignKey(StagingServerProfile, on_delete=models.PROTECT, related_name="remote_checks")
+    rehearsal = models.ForeignKey(StagingDeploymentRehearsal, on_delete=models.SET_NULL, related_name="remote_checks", null=True, blank=True)
+    check_mode = models.CharField(max_length=40, choices=CheckMode.choices, default=CheckMode.PLAN_ONLY)
+    execute_remote = models.BooleanField(default=False)
+    status = models.CharField(max_length=30, choices=Status.choices, default=Status.DRAFT)
+    connection_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    git_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    docker_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    compose_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    disk_space_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    env_file_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    firewall_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    reverse_proxy_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    overall_summary = models.TextField(blank=True)
+    safe_command_preview = models.TextField(blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="created_staging_remote_checks", null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["check_reference"]),
+            models.Index(fields=["staging_server_profile", "status"]),
+        ]
+
+    def __str__(self):
+        return f"{self.check_reference} - {self.get_status_display()}"
+
+
+class StagingSmokeTestRun(models.Model):
+    class RunMode(models.TextChoices):
+        LOCAL = "local", "Local"
+        STAGING_URL = "staging_url", "Staging URL"
+        PLAN_ONLY = "plan_only", "Plan Only"
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        RUNNING = "running", "Running"
+        PASSED = "passed", "Passed"
+        PASSED_WITH_WARNINGS = "passed_with_warnings", "Passed With Warnings"
+        FAILED = "failed", "Failed"
+        CANCELLED = "cancelled", "Cancelled"
+        ARCHIVED = "archived", "Archived"
+
+    class CheckStatus(models.TextChoices):
+        NOT_CHECKED = "not_checked", "Not Checked"
+        PASSED = "passed", "Passed"
+        WARNING = "warning", "Warning"
+        FAILED = "failed", "Failed"
+
+    smoke_reference = models.CharField(max_length=100, unique=True)
+    rehearsal = models.ForeignKey(StagingDeploymentRehearsal, on_delete=models.SET_NULL, related_name="smoke_tests", null=True, blank=True)
+    base_url = models.URLField(max_length=500, blank=True)
+    run_mode = models.CharField(max_length=40, choices=RunMode.choices, default=RunMode.LOCAL)
+    status = models.CharField(max_length=30, choices=Status.choices, default=Status.DRAFT)
+    health_url_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    login_page_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    static_assets_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    csrf_cookie_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    secure_cookie_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    protected_media_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    admin_access_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    member_blocking_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    overall_summary = models.TextField(blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="created_staging_smoke_tests", null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["smoke_reference"]),
+            models.Index(fields=["rehearsal", "status"]),
+        ]
+
+    def __str__(self):
+        return f"{self.smoke_reference} - {self.get_status_display()}"
+
+
+class StagingBackupRestoreDrill(models.Model):
+    class DrillMode(models.TextChoices):
+        PLAN_ONLY = "plan_only", "Plan Only"
+        LOCAL_REHEARSAL = "local_rehearsal", "Local Rehearsal"
+        STAGING_CLONE = "staging_clone", "Staging Clone"
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        RUNNING = "running", "Running"
+        PASSED = "passed", "Passed"
+        PASSED_WITH_WARNINGS = "passed_with_warnings", "Passed With Warnings"
+        FAILED = "failed", "Failed"
+        CANCELLED = "cancelled", "Cancelled"
+        ARCHIVED = "archived", "Archived"
+
+    class CheckStatus(models.TextChoices):
+        NOT_CHECKED = "not_checked", "Not Checked"
+        PASSED = "passed", "Passed"
+        WARNING = "warning", "Warning"
+        FAILED = "failed", "Failed"
+
+    class RestoreTarget(models.TextChoices):
+        DISPOSABLE_DATABASE = "disposable_database", "Disposable Database"
+        LOCAL_REHEARSAL_DATABASE = "local_rehearsal_database", "Local Rehearsal Database"
+        STAGING_CLONE_DATABASE = "staging_clone_database", "Staging Clone Database"
+        NOT_CONFIGURED = "not_configured", "Not Configured"
+
+    drill_reference = models.CharField(max_length=100, unique=True)
+    rehearsal = models.ForeignKey(StagingDeploymentRehearsal, on_delete=models.SET_NULL, related_name="backup_restore_drills", null=True, blank=True)
+    drill_mode = models.CharField(max_length=40, choices=DrillMode.choices, default=DrillMode.PLAN_ONLY)
+    status = models.CharField(max_length=30, choices=Status.choices, default=Status.DRAFT)
+    backup_created_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    backup_verified_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    restore_target = models.CharField(max_length=40, choices=RestoreTarget.choices, default=RestoreTarget.NOT_CONFIGURED)
+    restore_dry_run_status = models.CharField(max_length=30, choices=CheckStatus.choices, default=CheckStatus.NOT_CHECKED)
+    destructive_restore_used = models.BooleanField(default=False)
+    backup_reference = models.CharField(max_length=120, null=True, blank=True)
+    checksum_sha256 = models.CharField(max_length=128, null=True, blank=True)
+    evidence_reference = models.CharField(max_length=255, null=True, blank=True)
+    overall_summary = models.TextField(blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="created_staging_backup_drills", null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["drill_reference"]),
+            models.Index(fields=["rehearsal", "status"]),
+            models.Index(fields=["restore_target", "status"]),
+        ]
+
+    def clean(self):
+        if self.destructive_restore_used:
+            raise ValidationError({"destructive_restore_used": "Milestone 30 restore drills must not use destructive restore."})
+
+    def save(self, *args, **kwargs):
+        self.clean()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.drill_reference} - {self.get_status_display()}"
+
+
+class StagingDeploymentApproval(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        SUBMITTED = "submitted", "Submitted"
+        APPROVED_FOR_STAGING = "approved_for_staging", "Approved For Staging"
+        APPROVED_WITH_CONDITIONS = "approved_with_conditions", "Approved With Conditions"
+        REJECTED_NO_GO = "rejected_no_go", "Rejected No-Go"
+        CANCELLED = "cancelled", "Cancelled"
+        ARCHIVED = "archived", "Archived"
+
+    class ApprovalScope(models.TextChoices):
+        STAGING_VPS_REHEARSAL = "staging_vps_rehearsal", "Staging VPS Rehearsal"
+        STAGING_ENVIRONMENT_ACTIVATION = "staging_environment_activation", "Staging Environment Activation"
+        STAGING_VALIDATION_ONLY = "staging_validation_only", "Staging Validation Only"
+        CUSTOM = "custom", "Custom"
+
+    approval_reference = models.CharField(max_length=100, unique=True)
+    rehearsal = models.ForeignKey(StagingDeploymentRehearsal, on_delete=models.PROTECT, related_name="approvals")
+    title = models.CharField(max_length=240, default="Staging Activation Go/No-Go")
+    status = models.CharField(max_length=40, choices=Status.choices, default=Status.DRAFT)
+    approval_scope = models.CharField(max_length=60, choices=ApprovalScope.choices, default=ApprovalScope.STAGING_VALIDATION_ONLY)
+    open_critical_count = models.PositiveIntegerField(default=0)
+    open_high_count = models.PositiveIntegerField(default=0)
+    accepted_risk_count = models.PositiveIntegerField(default=0)
+    expired_accepted_risk_count = models.PositiveIntegerField(default=0)
+    external_users_allowed = models.BooleanField(default=False)
+    conditions = models.TextField(blank=True)
+    blockers_summary = models.TextField(blank=True)
+    accepted_risks_summary = models.TextField(blank=True)
+    submitted_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="submitted_staging_activation_approvals", null=True, blank=True)
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="approved_staging_activation_approvals", null=True, blank=True)
+    approved_at = models.DateTimeField(null=True, blank=True)
+    rejected_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="rejected_staging_activation_approvals", null=True, blank=True)
+    rejected_at = models.DateTimeField(null=True, blank=True)
+    rejection_reason = models.TextField(null=True, blank=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="created_staging_activation_approvals", null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["approval_reference"]),
+            models.Index(fields=["status", "approval_scope"]),
+            models.Index(fields=["rehearsal", "status"]),
+        ]
+
+    def __str__(self):
+        return f"{self.approval_reference} - {self.get_status_display()}"
+
+
+class StagingDeploymentRehearsalDecision(models.Model):
+    class DecisionType(models.TextChoices):
+        SERVER_PROFILE_CREATED = "server_profile_created", "Server Profile Created"
+        SERVER_PROFILE_UPDATED = "server_profile_updated", "Server Profile Updated"
+        REHEARSAL_CREATED = "rehearsal_created", "Rehearsal Created"
+        REHEARSAL_STARTED = "rehearsal_started", "Rehearsal Started"
+        REHEARSAL_PASSED = "rehearsal_passed", "Rehearsal Passed"
+        REHEARSAL_WARNING = "rehearsal_warning", "Rehearsal Warning"
+        REHEARSAL_FAILED = "rehearsal_failed", "Rehearsal Failed"
+        STEP_PASSED = "step_passed", "Step Passed"
+        STEP_WARNING = "step_warning", "Step Warning"
+        STEP_FAILED = "step_failed", "Step Failed"
+        REMOTE_CHECK_CREATED = "remote_check_created", "Remote Check Created"
+        REMOTE_CHECK_COMPLETED = "remote_check_completed", "Remote Check Completed"
+        SMOKE_TEST_CREATED = "smoke_test_created", "Smoke Test Created"
+        SMOKE_TEST_COMPLETED = "smoke_test_completed", "Smoke Test Completed"
+        BACKUP_RESTORE_DRILL_CREATED = "backup_restore_drill_created", "Backup Restore Drill Created"
+        BACKUP_RESTORE_DRILL_COMPLETED = "backup_restore_drill_completed", "Backup Restore Drill Completed"
+        APPROVAL_CREATED = "approval_created", "Approval Created"
+        APPROVAL_SUBMITTED = "approval_submitted", "Approval Submitted"
+        APPROVAL_APPROVED = "approval_approved", "Approval Approved"
+        APPROVAL_APPROVED_WITH_CONDITIONS = "approval_approved_with_conditions", "Approval Approved With Conditions"
+        APPROVAL_REJECTED = "approval_rejected", "Approval Rejected"
+        EVIDENCE_ARCHIVE_GENERATED = "evidence_archive_generated", "Evidence Archive Generated"
+        EVIDENCE_ARCHIVE_DOWNLOADED = "evidence_archive_downloaded", "Evidence Archive Downloaded"
+        NOTE_ADDED = "note_added", "Note Added"
+
+    server_profile = models.ForeignKey(StagingServerProfile, on_delete=models.SET_NULL, related_name="decisions", null=True, blank=True)
+    rehearsal = models.ForeignKey(StagingDeploymentRehearsal, on_delete=models.SET_NULL, related_name="decisions", null=True, blank=True)
+    step = models.ForeignKey(StagingDeploymentRehearsalStep, on_delete=models.SET_NULL, related_name="decisions", null=True, blank=True)
+    remote_check = models.ForeignKey(StagingRemoteEnvironmentCheck, on_delete=models.SET_NULL, related_name="decisions", null=True, blank=True)
+    smoke_test = models.ForeignKey(StagingSmokeTestRun, on_delete=models.SET_NULL, related_name="decisions", null=True, blank=True)
+    backup_restore_drill = models.ForeignKey(StagingBackupRestoreDrill, on_delete=models.SET_NULL, related_name="decisions", null=True, blank=True)
+    approval = models.ForeignKey(StagingDeploymentApproval, on_delete=models.SET_NULL, related_name="decisions", null=True, blank=True)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="staging_activation_decisions", null=True, blank=True)
+    decision_type = models.CharField(max_length=80, choices=DecisionType.choices)
+    previous_status = models.CharField(max_length=40, null=True, blank=True)
+    new_status = models.CharField(max_length=40, null=True, blank=True)
+    decision_date = models.DateTimeField(default=timezone.now)
+    reason = models.TextField(blank=True)
+    notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-decision_date", "-created_at"]
+        indexes = [
+            models.Index(fields=["decision_type", "decision_date"]),
+            models.Index(fields=["server_profile", "decision_type"]),
+            models.Index(fields=["rehearsal", "decision_type"]),
+            models.Index(fields=["step", "decision_type"]),
+            models.Index(fields=["approval", "decision_type"]),
+        ]
+
+    @classmethod
+    def from_db(cls, db, field_names, values):
+        instance = super().from_db(db, field_names, values)
+        instance._loaded_values = dict(zip(field_names, values))
+        return instance
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding and hasattr(self, "_loaded_values"):
+            raise ValidationError("Staging rehearsal decisions are immutable once created.")
+        super().save(*args, **kwargs)
+        self._loaded_values = {field.attname: getattr(self, field.attname) for field in self._meta.concrete_fields}
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Staging rehearsal decisions cannot be deleted.")
+
+    def __str__(self):
+        subject = self.rehearsal or self.server_profile or self.approval or self.created_at
+        return f"{self.get_decision_type_display()} - {subject}"
+
+
 class Phase1ReadinessCheck(models.Model):
     class Category(models.TextChoices):
         SETUP = "setup", "Setup"

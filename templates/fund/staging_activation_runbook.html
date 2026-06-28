@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card"><div class="card-body">
+  <h4 class="card-title">Real Staging VPS Rehearsal Runbook</h4>
+  <ol>
+    <li>Create a staging server profile with placeholders and redacted repository details only.</li>
+    <li>Create and run a plan-only or local rehearsal. Remote execution remains off unless explicitly enabled.</li>
+    <li>Run remote preflight, smoke tests, and non-destructive backup/restore drill records.</li>
+    <li>Generate the protected evidence archive and review accepted risks before approval.</li>
+    <li>Record go/no-go as an internal readiness decision. Do not permit external users in this milestone.</li>
+  </ol>
+  <p class="mb-0">Current next action: {{ summary.recommended_next_action }}</p>
+</div></div>
+{% endblock %}

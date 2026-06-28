@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <h4 class="mb-0">Staging Backup/Restore Drills</h4>
+  {% if can_manage %}<a href="{% url 'staging_backup_restore_new' %}" class="btn btn-primary btn-sm">New Drill</a>{% endif %}
+</div>
+<div class="card"><div class="card-body"><div class="table-responsive"><table class="table table-hover">
+  <thead><tr><th>Reference</th><th>Rehearsal</th><th>Mode</th><th>Status</th><th>Target</th><th>Destructive</th></tr></thead>
+  <tbody>{% for drill in drills %}<tr><td><a href="{% url 'staging_backup_restore_detail' drill.pk %}">{{ drill.drill_reference }}</a></td><td>{{ drill.rehearsal.rehearsal_reference }}</td><td>{{ drill.get_drill_mode_display }}</td><td>{{ drill.get_status_display }}</td><td>{{ drill.restore_target }}</td><td>{{ drill.destructive_restore_used|yesno:"Yes,No" }}</td></tr>{% empty %}<tr><td colspan="6" class="text-muted">No backup/restore drills recorded.</td></tr>{% endfor %}</tbody>
+</table></div></div></div>
+{% endblock %}

@@ -73,6 +73,12 @@ from .models import (
     ReadinessBlockerClosurePlan,
     ReadinessGoNoGoApproval,
     SourceHandoffSnapshot,
+    StagingBackupRestoreDrill,
+    StagingDeploymentApproval,
+    StagingDeploymentRehearsal,
+    StagingRemoteEnvironmentCheck,
+    StagingServerProfile,
+    StagingSmokeTestRun,
     StagingDeploymentDryRun,
     StagingEnvironmentProfile,
     StagingReadinessBlocker,
@@ -1124,6 +1130,191 @@ class ReadinessClosureReportForm(forms.Form):
             ("decisions", "Readiness closure decision timeline"),
         ],
         initial="plans",
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _style_fields(self)
+
+
+class StagingServerProfileForm(forms.ModelForm):
+    class Meta:
+        model = StagingServerProfile
+        fields = [
+            "name",
+            "environment_type",
+            "status",
+            "github_repo_url_redacted",
+            "branch_name",
+            "expected_commit_hash",
+            "staging_domain_placeholder",
+            "staging_base_url",
+            "server_host_redacted",
+            "ssh_user_redacted",
+            "ssh_port",
+            "remote_app_path",
+            "reverse_proxy_type",
+            "database_mode",
+            "smtp_mode",
+            "protected_media_mode",
+            "backup_mode",
+            "https_expected",
+            "external_users_allowed",
+            "notes",
+        ]
+        widgets = {
+            "notes": forms.Textarea(attrs={"rows": 4}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _style_fields(self)
+
+    def clean(self):
+        cleaned = super().clean()
+        for field in ["github_repo_url_redacted", "server_host_redacted", "ssh_user_redacted", "remote_app_path", "notes"]:
+            value = cleaned.get(field) or ""
+            lowered = value.lower()
+            if any(token in lowered for token in ["password=", "secret_key=", "token=", "private key", "database_url="]):
+                self.add_error(field, "Store placeholders or redacted summaries only. Do not store secrets.")
+        if cleaned.get("external_users_allowed"):
+            self.add_error("external_users_allowed", "External users are not allowed during Milestone 30 staging activation.")
+        return cleaned
+
+
+class StagingDeploymentRehearsalForm(forms.ModelForm):
+    class Meta:
+        model = StagingDeploymentRehearsal
+        fields = ["staging_server_profile", "title", "mode", "source_branch", "source_commit", "execute_remote", "notes"]
+        widgets = {
+            "notes": forms.Textarea(attrs={"rows": 4}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["staging_server_profile"].queryset = StagingServerProfile.objects.exclude(
+            status=StagingServerProfile.Status.ARCHIVED
+        )
+        _style_fields(self)
+
+
+class StagingRemoteEnvironmentCheckForm(forms.ModelForm):
+    class Meta:
+        model = StagingRemoteEnvironmentCheck
+        fields = ["staging_server_profile", "check_mode", "execute_remote", "notes"]
+        widgets = {
+            "notes": forms.Textarea(attrs={"rows": 4}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["staging_server_profile"].queryset = StagingServerProfile.objects.exclude(
+            status=StagingServerProfile.Status.ARCHIVED
+        )
+        _style_fields(self)
+
+
+class StagingSmokeTestRunForm(forms.ModelForm):
+    class Meta:
+        model = StagingSmokeTestRun
+        fields = ["rehearsal", "base_url", "run_mode", "notes"]
+        widgets = {
+            "notes": forms.Textarea(attrs={"rows": 4}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["rehearsal"].queryset = StagingDeploymentRehearsal.objects.select_related("staging_server_profile")
+        _style_fields(self)
+
+
+class StagingBackupRestoreDrillForm(forms.ModelForm):
+    class Meta:
+        model = StagingBackupRestoreDrill
+        fields = [
+            "rehearsal",
+            "backup_reference",
+            "restore_target",
+            "drill_mode",
+            "destructive_restore_used",
+            "notes",
+        ]
+        widgets = {
+            "notes": forms.Textarea(attrs={"rows": 4}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["rehearsal"].queryset = StagingDeploymentRehearsal.objects.select_related("staging_server_profile")
+        _style_fields(self)
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("destructive_restore_used"):
+            self.add_error("destructive_restore_used", "Destructive restore is not allowed in Milestone 30.")
+        return cleaned
+
+
+class StagingDeploymentApprovalForm(forms.ModelForm):
+    class Meta:
+        model = StagingDeploymentApproval
+        fields = [
+            "rehearsal",
+            "title",
+            "approval_scope",
+            "conditions",
+            "blockers_summary",
+            "accepted_risks_summary",
+            "expires_at",
+            "notes",
+        ]
+        widgets = {
+            "conditions": forms.Textarea(attrs={"rows": 4}),
+            "blockers_summary": forms.Textarea(attrs={"rows": 4}),
+            "accepted_risks_summary": forms.Textarea(attrs={"rows": 4}),
+            "expires_at": forms.DateTimeInput(attrs={"type": "datetime-local"}),
+            "notes": forms.Textarea(attrs={"rows": 3}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["rehearsal"].queryset = StagingDeploymentRehearsal.objects.select_related("staging_server_profile")
+        _style_fields(self)
+
+
+class StagingActivationActionForm(forms.Form):
+    reason = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 4}))
+    conditions = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 4}))
+    notes = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 3}))
+
+    def __init__(self, *args, action="run", **kwargs):
+        super().__init__(*args, **kwargs)
+        self.action = action
+        _style_fields(self)
+
+    def clean(self):
+        cleaned = super().clean()
+        if self.action in {"reject"} and not (cleaned.get("reason") or "").strip():
+            self.add_error("reason", "A reason is required.")
+        if self.action in {"approve-conditional"} and not (cleaned.get("conditions") or "").strip():
+            self.add_error("conditions", "Conditional approval requires conditions.")
+        return cleaned
+
+
+class StagingActivationReportForm(forms.Form):
+    report_type = forms.ChoiceField(
+        choices=[
+            ("rehearsals", "Staging activation rehearsals"),
+            ("profiles", "Staging server profiles"),
+            ("steps", "Rehearsal steps"),
+            ("failed_steps", "Failed rehearsal steps"),
+            ("remote_checks", "Remote environment checks"),
+            ("smoke_tests", "Smoke test runs"),
+            ("backup_restore", "Backup/restore drills"),
+            ("approvals", "Staging approvals"),
+            ("decisions", "Decision timeline"),
+        ],
+        initial="rehearsals",
     )
 
     def __init__(self, *args, **kwargs):

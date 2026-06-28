@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-1">Staging Activation</h4>
+    <p class="text-muted mb-0">Real staging VPS rehearsal records. Remote execution is disabled unless explicitly flagged.</p>
+  </div>
+  <div>
+    <a href="{% url 'staging_activation_reports' %}" class="btn btn-outline-primary btn-sm">Reports</a>
+    <a href="{% url 'staging_activation_runbook' %}" class="btn btn-outline-secondary btn-sm">Runbook</a>
+    {% if can_manage %}<a href="{% url 'staging_rehearsal_new' %}" class="btn btn-primary btn-sm">New Rehearsal</a>{% endif %}
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'staging_server_profile_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Server Profile</h6><h3>{% if latest_profile %}{{ latest_profile.get_status_display }}{% else %}None{% endif %}</h3><p class="text-muted mb-0">{% if latest_profile %}{{ latest_profile.name }}{% else %}Create a plan-only profile{% endif %}</p></div></a></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'staging_rehearsal_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Latest Rehearsal</h6><h3>{% if latest_rehearsal %}{{ latest_rehearsal.get_status_display }}{% else %}Not run{% endif %}</h3><p class="text-muted mb-0">Critical failed: {{ summary.failed_critical_steps }}</p></div></a></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'staging_remote_check_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Remote Preflight</h6><h3>{% if latest_remote_check %}{{ latest_remote_check.get_status_display }}{% else %}None{% endif %}</h3><p class="text-muted mb-0">{% if latest_remote_check %}{{ latest_remote_check.get_connection_status_display }}{% else %}Plan-only by default{% endif %}</p></div></a></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'staging_approval_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Go/No-Go</h6><h3>{% if latest_approval %}{{ latest_approval.get_status_display }}{% else %}None{% endif %}</h3><p class="text-muted mb-0">Accepted risks: {{ summary.accepted_risks }}</p></div></a></div>
+</div>
+
+<div class="row">
+  <div class="col-lg-8 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <div class="d-flex justify-content-between mb-2">
+        <h6 class="card-title mb-0">Decision Timeline</h6>
+        <a href="{% url 'staging_rehearsal_list' %}" class="btn btn-outline-primary btn-sm">Rehearsals</a>
+      </div>
+      <div class="table-responsive"><table class="table table-hover">
+        <thead><tr><th>Date</th><th>Decision</th><th>Actor</th><th>Object</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for decision in latest_decisions %}
+            <tr><td>{{ decision.decision_date }}</td><td>{{ decision.get_decision_type_display }}</td><td>{{ decision.actor.email|default:"System" }}</td><td>{% if decision.rehearsal %}<a href="{% url 'staging_rehearsal_detail' decision.rehearsal.pk %}">{{ decision.rehearsal.rehearsal_reference }}</a>{% elif decision.server_profile %}<a href="{% url 'staging_server_profile_detail' decision.server_profile.pk %}">{{ decision.server_profile.profile_reference }}</a>{% elif decision.approval %}<a href="{% url 'staging_approval_detail' decision.approval.pk %}">{{ decision.approval.approval_reference }}</a>{% else %}-{% endif %}</td><td>{{ decision.new_status|default:"-" }}</td></tr>
+          {% empty %}
+            <tr><td colspan="5" class="text-muted">No staging activation decisions have been recorded.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    </div></div>
+  </div>
+  <div class="col-lg-4 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h6 class="card-title">Next Action</h6>
+      <p>{{ summary.recommended_next_action }}</p>
+      <p class="mb-2">Smoke tests: {% if latest_smoke_test %}<a href="{% url 'staging_smoke_test_detail' latest_smoke_test.pk %}">{{ latest_smoke_test.get_status_display }}</a>{% else %}Not run{% endif %}</p>
+      <p class="mb-2">Backup/restore drill: {% if latest_backup_drill %}<a href="{% url 'staging_backup_restore_detail' latest_backup_drill.pk %}">{{ latest_backup_drill.get_status_display }}</a>{% else %}Not run{% endif %}</p>
+      <p class="mb-0">External users remain disabled for this milestone.</p>
+    </div></div>
+  </div>
+</div>
+{% endblock %}
