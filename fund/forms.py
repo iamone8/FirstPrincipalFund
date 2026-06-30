@@ -50,6 +50,14 @@ from .models import (
     LoanRepaymentSchedule,
     LoanRestructureRequest,
     LoanWriteOffRequest,
+    CloudflareAccessEvidence,
+    LocalAccessWindow,
+    LocalAccessWindowAllowedUser,
+    LocalAccessWindowBackupEvidence,
+    LocalAccessWindowIncident,
+    LocalAccessWindowNotification,
+    LocalAccessWindowPreflightRun,
+    LocalHostingProfile,
     MemberInvitation,
     MemberMonthlyStatement,
     MembershipApplication,
@@ -1315,6 +1323,193 @@ class StagingActivationReportForm(forms.Form):
             ("decisions", "Decision timeline"),
         ],
         initial="rehearsals",
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _style_fields(self)
+
+
+class LocalHostingProfileForm(forms.ModelForm):
+    class Meta:
+        model = LocalHostingProfile
+        fields = [
+            "name",
+            "hostname",
+            "local_service_url",
+            "tunnel_name",
+            "access_application_name",
+            "access_method",
+            "reverse_proxy_mode",
+            "local_machine_label",
+            "operating_system_label",
+            "docker_mode",
+            "database_mode",
+            "protected_media_mode",
+            "backup_mode",
+            "is_active",
+            "notes",
+        ]
+        widgets = {"notes": forms.Textarea(attrs={"rows": 4})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _style_fields(self)
+
+
+class CloudflareAccessEvidenceForm(forms.ModelForm):
+    class Meta:
+        model = CloudflareAccessEvidence
+        fields = [
+            "profile",
+            "application_name",
+            "application_domain",
+            "policy_name",
+            "access_method",
+            "approved_user_count",
+            "exact_email_allowlist_confirmed",
+            "wildcard_email_rule_confirmed_absent",
+            "otp_required_confirmed",
+            "session_duration",
+            "evidence_file",
+            "evidence_notes",
+            "status",
+        ]
+        widgets = {"evidence_notes": forms.Textarea(attrs={"rows": 4})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["profile"].queryset = LocalHostingProfile.objects.all()
+        _style_fields(self)
+
+
+class LocalAccessWindowForm(forms.ModelForm):
+    class Meta:
+        model = LocalAccessWindow
+        fields = [
+            "title",
+            "profile",
+            "planned_start_at",
+            "planned_end_at",
+            "mode",
+            "cloudflare_access_evidence",
+            "pre_window_backup_required",
+            "post_window_backup_required",
+            "emergency_shutdown_required",
+            "notes",
+        ]
+        widgets = {
+            "planned_start_at": forms.DateTimeInput(attrs={"type": "datetime-local"}),
+            "planned_end_at": forms.DateTimeInput(attrs={"type": "datetime-local"}),
+            "notes": forms.Textarea(attrs={"rows": 4}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["profile"].queryset = LocalHostingProfile.objects.all()
+        self.fields["cloudflare_access_evidence"].queryset = CloudflareAccessEvidence.objects.select_related("profile")
+        _style_fields(self)
+
+
+class LocalAllowedUserForm(forms.ModelForm):
+    class Meta:
+        model = LocalAccessWindowAllowedUser
+        fields = [
+            "window",
+            "user",
+            "member",
+            "email",
+            "role",
+            "status",
+            "can_access_member_portal",
+            "can_submit_requests",
+            "can_download_statements",
+            "notes",
+        ]
+        widgets = {"notes": forms.Textarea(attrs={"rows": 3})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["window"].queryset = LocalAccessWindow.objects.all()
+        self.fields["member"].queryset = MemberProfile.objects.select_related("user", "role")
+        _style_fields(self)
+
+
+class LocalBackupEvidenceForm(forms.ModelForm):
+    class Meta:
+        model = LocalAccessWindowBackupEvidence
+        fields = ["window", "phase", "backup_record", "backup_file_reference", "checksum", "size_bytes", "status", "notes"]
+        widgets = {"notes": forms.Textarea(attrs={"rows": 3})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["window"].queryset = LocalAccessWindow.objects.all()
+        self.fields["backup_record"].queryset = BackupRecord.objects.all()
+        _style_fields(self)
+
+
+class LocalNotificationForm(forms.ModelForm):
+    class Meta:
+        model = LocalAccessWindowNotification
+        fields = ["window", "notification_type", "audience", "subject", "body", "status", "notes"]
+        widgets = {"body": forms.Textarea(attrs={"rows": 5}), "notes": forms.Textarea(attrs={"rows": 3})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["window"].queryset = LocalAccessWindow.objects.all()
+        _style_fields(self)
+
+
+class LocalIncidentForm(forms.ModelForm):
+    class Meta:
+        model = LocalAccessWindowIncident
+        fields = ["window", "severity", "title", "description", "status", "impact_summary", "action_taken"]
+        widgets = {
+            "description": forms.Textarea(attrs={"rows": 4}),
+            "impact_summary": forms.Textarea(attrs={"rows": 3}),
+            "action_taken": forms.Textarea(attrs={"rows": 3}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["window"].queryset = LocalAccessWindow.objects.all()
+        _style_fields(self)
+
+
+class LocalAccessWindowActionForm(forms.Form):
+    reason = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 4}))
+    confirm_tunnel_running = forms.BooleanField(required=False)
+    confirm_tunnel_stopped = forms.BooleanField(required=False)
+    incidents_reviewed = forms.BooleanField(required=False)
+
+    def __init__(self, *args, action="", **kwargs):
+        super().__init__(*args, **kwargs)
+        self.action = action
+        _style_fields(self)
+
+    def clean(self):
+        cleaned = super().clean()
+        if self.action in {"cancel"} and not (cleaned.get("reason") or "").strip():
+            self.add_error("reason", "A reason is required.")
+        if self.action == "open" and not cleaned.get("confirm_tunnel_running"):
+            self.add_error("confirm_tunnel_running", "Manual tunnel running confirmation is required.")
+        if self.action == "close" and not cleaned.get("confirm_tunnel_stopped"):
+            self.add_error("confirm_tunnel_stopped", "Manual tunnel stopped confirmation is required.")
+        if self.action == "close" and not cleaned.get("incidents_reviewed"):
+            self.add_error("incidents_reviewed", "Incident review confirmation is required.")
+        return cleaned
+
+
+class LocalAccessWindowReportForm(forms.Form):
+    report_type = forms.ChoiceField(
+        choices=[
+            ("windows", "Access windows"),
+            ("profiles", "Local hosting profiles"),
+            ("preflight", "Preflight runs"),
+            ("incidents", "Incidents"),
+            ("decisions", "Decision timeline"),
+        ],
+        initial="windows",
     )
 
     def __init__(self, *args, **kwargs):

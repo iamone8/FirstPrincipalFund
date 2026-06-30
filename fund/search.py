@@ -7,6 +7,7 @@ from django.urls import NoReverseMatch, reverse
 from .acceptance import can_view_acceptance
 from .deployment_hardening import can_view_deployment_hardening
 from .integrity import can_view_integrity
+from .local_access_windows import can_view_local_access_windows
 from .operations import can_view_operations
 from .production_simulation import can_view_production_simulation
 from .readiness_closure import can_view_readiness_closure
@@ -32,6 +33,13 @@ from .models import (
     InvestmentAsset,
     InvestmentTransaction,
     LedgerTransaction,
+    CloudflareAccessEvidence,
+    LocalAccessWindow,
+    LocalAccessWindowBackupEvidence,
+    LocalAccessWindowDecision,
+    LocalAccessWindowIncident,
+    LocalAccessWindowPreflightRun,
+    LocalHostingProfile,
     LoanAccount,
     LoanApplication,
     MemberAccount,
@@ -407,6 +415,15 @@ def search_records(user, query, limit_per_group=5):
         _append(results, StagingSmokeTestRun.objects.all(), query, ["smoke_reference", "base_url", "overall_summary"], "Staging Activation", lambda obj: obj.smoke_reference, lambda obj: obj.get_status_display(), "staging_smoke_test_detail", limit=limit_per_group)
         _append(results, StagingBackupRestoreDrill.objects.all(), query, ["drill_reference", "backup_source", "restore_target", "overall_summary"], "Staging Activation", lambda obj: obj.drill_reference, lambda obj: obj.get_status_display(), "staging_backup_restore_detail", limit=limit_per_group)
         _append(results, StagingDeploymentApproval.objects.all(), query, ["approval_reference", "title", "conditions", "blockers_summary", "accepted_risks_summary"], "Staging Activation", lambda obj: obj.title, lambda obj: obj.approval_reference, "staging_approval_detail", limit=limit_per_group)
+
+    if can_view_local_access_windows(user):
+        _append(results, LocalHostingProfile.objects.all(), query, ["profile_reference", "name", "hostname", "tunnel_name", "access_application_name", "notes"], "Local Access Windows", lambda obj: obj.name, lambda obj: obj.profile_reference, "local_access_profile_detail", limit=limit_per_group)
+        _append(results, CloudflareAccessEvidence.objects.select_related("profile"), query, ["evidence_reference", "application_name", "application_domain", "policy_name", "evidence_notes"], "Local Access Windows", lambda obj: obj.application_name, lambda obj: obj.evidence_reference, "local_access_allowed_user_list", args_func=lambda obj: [], limit=limit_per_group)
+        _append(results, LocalAccessWindow.objects.select_related("profile"), query, ["window_reference", "title", "notes"], "Local Access Windows", lambda obj: obj.title, lambda obj: obj.window_reference, "local_access_window_detail", limit=limit_per_group)
+        _append(results, LocalAccessWindowPreflightRun.objects.select_related("window"), query, ["run_reference", "command_output"], "Local Access Windows", lambda obj: obj.run_reference, lambda obj: obj.get_status_display(), "local_access_preflight_list", args_func=lambda obj: [], limit=limit_per_group)
+        _append(results, LocalAccessWindowBackupEvidence.objects.select_related("window"), query, ["evidence_reference", "backup_file_reference", "checksum", "notes"], "Local Access Windows", lambda obj: obj.evidence_reference, lambda obj: obj.get_phase_display(), "local_access_backup_list", args_func=lambda obj: [], limit=limit_per_group)
+        _append(results, LocalAccessWindowIncident.objects.select_related("window"), query, ["incident_reference", "title", "description", "impact_summary", "action_taken"], "Local Access Windows", lambda obj: obj.title, lambda obj: obj.incident_reference, "local_access_incident_list", args_func=lambda obj: [], limit=limit_per_group)
+        _append(results, LocalAccessWindowDecision.objects.select_related("window"), query, ["decision_reference", "rationale"], "Local Access Windows", lambda obj: obj.decision_reference, lambda obj: obj.get_decision_type_display(), "local_access_window_detail", args_func=lambda obj: [obj.window_id], limit=limit_per_group)
 
     if can_view_operations(user):
         _append(results, Fund.objects.all(), query, ["name"], "Operations", lambda obj: obj.name, lambda obj: "Operational fund record", "operations_dashboard", args_func=lambda obj: [], limit=1)

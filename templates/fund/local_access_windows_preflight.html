@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card"><div class="card-body">
+  <h4 class="card-title">Local Access Preflight Runs</h4>
+  <div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th>Reference</th><th>Window</th><th>Status</th><th>Critical</th><th>High</th><th>Created</th></tr></thead>
+    <tbody>{% for run in preflights %}<tr><td>{{ run.run_reference }}</td><td><a href="{% url 'local_access_window_detail' run.window.pk %}">{{ run.window.window_reference }}</a></td><td>{{ run.get_status_display }}</td><td>{{ run.critical_failures }}</td><td>{{ run.high_warnings }}</td><td>{{ run.created_at }}</td></tr>{% empty %}<tr><td colspan="6" class="text-muted">No preflight runs recorded.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div></div>
+{% endblock %}

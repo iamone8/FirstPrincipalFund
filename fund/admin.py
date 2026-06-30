@@ -54,6 +54,17 @@ from .models import (
     LoanRepaymentSchedule,
     LoanRestructureRequest,
     LoanWriteOffRequest,
+    CloudflareAccessEvidence,
+    LocalAccessWindow,
+    LocalAccessWindowAllowedUser,
+    LocalAccessWindowBackupEvidence,
+    LocalAccessWindowChecklistItem,
+    LocalAccessWindowDecision,
+    LocalAccessWindowEvidenceArchive,
+    LocalAccessWindowIncident,
+    LocalAccessWindowNotification,
+    LocalAccessWindowPreflightRun,
+    LocalHostingProfile,
     MemberAccount,
     MemberInvitation,
     MemberMonthlyStatement,
@@ -1245,3 +1256,81 @@ class StagingDeploymentRehearsalDecisionAdmin(admin.ModelAdmin):
     list_filter = ("decision_type", "new_status")
     search_fields = ("reason", "notes", "server_profile__profile_reference", "rehearsal__rehearsal_reference", "approval__approval_reference")
     readonly_fields = ("created_at", "decision_date")
+
+
+@admin.register(LocalHostingProfile)
+class LocalHostingProfileAdmin(admin.ModelAdmin):
+    list_display = ("profile_reference", "name", "hostname", "tunnel_name", "is_active", "created_at")
+    list_filter = ("is_active", "access_method", "docker_mode", "database_mode")
+    search_fields = ("profile_reference", "name", "hostname", "tunnel_name", "access_application_name")
+
+
+@admin.register(CloudflareAccessEvidence)
+class CloudflareAccessEvidenceAdmin(admin.ModelAdmin):
+    list_display = ("evidence_reference", "profile", "application_domain", "status", "approved_user_count", "verified_at")
+    list_filter = ("status", "exact_email_allowlist_confirmed", "wildcard_email_rule_confirmed_absent", "otp_required_confirmed")
+    search_fields = ("evidence_reference", "application_name", "application_domain", "policy_name")
+
+
+@admin.register(LocalAccessWindow)
+class LocalAccessWindowAdmin(admin.ModelAdmin):
+    list_display = ("window_reference", "title", "profile", "status", "mode", "planned_start_at", "planned_end_at")
+    list_filter = ("status", "mode", "external_users_allowed_during_window")
+    search_fields = ("window_reference", "title", "profile__profile_reference")
+
+
+@admin.register(LocalAccessWindowAllowedUser)
+class LocalAccessWindowAllowedUserAdmin(admin.ModelAdmin):
+    list_display = ("allowed_reference", "window", "email", "role", "status", "approved_at")
+    list_filter = ("status", "can_access_member_portal", "can_submit_requests", "can_download_statements")
+    search_fields = ("allowed_reference", "email", "role", "window__window_reference")
+
+
+@admin.register(LocalAccessWindowChecklistItem)
+class LocalAccessWindowChecklistItemAdmin(admin.ModelAdmin):
+    list_display = ("item_reference", "window", "phase", "title", "severity", "required", "status")
+    list_filter = ("phase", "severity", "required", "status")
+    search_fields = ("item_reference", "title", "window__window_reference")
+
+
+@admin.register(LocalAccessWindowPreflightRun)
+class LocalAccessWindowPreflightRunAdmin(admin.ModelAdmin):
+    list_display = ("run_reference", "window", "status", "critical_failures", "high_warnings", "created_at")
+    list_filter = ("status",)
+    search_fields = ("run_reference", "window__window_reference", "command_output")
+
+
+@admin.register(LocalAccessWindowBackupEvidence)
+class LocalAccessWindowBackupEvidenceAdmin(admin.ModelAdmin):
+    list_display = ("evidence_reference", "window", "phase", "status", "backup_file_reference", "created_at")
+    list_filter = ("phase", "status")
+    search_fields = ("evidence_reference", "window__window_reference", "backup_file_reference", "checksum")
+
+
+@admin.register(LocalAccessWindowNotification)
+class LocalAccessWindowNotificationAdmin(admin.ModelAdmin):
+    list_display = ("notification_reference", "window", "notification_type", "audience", "status", "sent_at")
+    list_filter = ("notification_type", "status")
+    search_fields = ("notification_reference", "window__window_reference", "subject", "audience")
+
+
+@admin.register(LocalAccessWindowIncident)
+class LocalAccessWindowIncidentAdmin(admin.ModelAdmin):
+    list_display = ("incident_reference", "window", "severity", "title", "status", "reported_at")
+    list_filter = ("severity", "status")
+    search_fields = ("incident_reference", "window__window_reference", "title", "description")
+
+
+@admin.register(LocalAccessWindowDecision)
+class LocalAccessWindowDecisionAdmin(admin.ModelAdmin):
+    list_display = ("decision_reference", "window", "decision_type", "old_status", "new_status", "created_by", "created_at")
+    list_filter = ("decision_type", "created_at")
+    search_fields = ("decision_reference", "window__window_reference", "rationale")
+    readonly_fields = ("created_at",)
+
+
+@admin.register(LocalAccessWindowEvidenceArchive)
+class LocalAccessWindowEvidenceArchiveAdmin(admin.ModelAdmin):
+    list_display = ("archive_reference", "window", "archive_filename", "status", "size_bytes", "generated_at")
+    list_filter = ("status", "generated_at")
+    search_fields = ("archive_reference", "window__window_reference", "archive_filename", "checksum")

@@ -5,6 +5,7 @@
 !.env.example
 !.env.production.example
 !.env.staging.example
+!.env.local_online.example
 
 # Virtual environments / local dependency folders
 

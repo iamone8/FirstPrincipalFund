@@ -3,6 +3,7 @@ from django.urls import NoReverseMatch, reverse
 from .acceptance import can_view_acceptance
 from .deployment_hardening import can_view_deployment_hardening
 from .integrity import can_view_integrity
+from .local_access_windows import can_view_local_access_windows
 from .operations import can_view_operations
 from .production_simulation import can_view_production_simulation
 from .readiness_closure import can_view_readiness_closure
@@ -149,6 +150,16 @@ def can_access_route(user, route_name):
         "staging_approval_list": can_view_staging_activation,
         "staging_activation_reports": can_view_staging_activation,
         "staging_activation_runbook": can_view_staging_activation,
+        "local_access_windows_dashboard": can_view_local_access_windows,
+        "local_access_profile_list": can_view_local_access_windows,
+        "local_access_window_list": can_view_local_access_windows,
+        "local_access_allowed_user_list": can_view_local_access_windows,
+        "local_access_preflight_list": can_view_local_access_windows,
+        "local_access_backup_list": can_view_local_access_windows,
+        "local_access_notification_list": can_view_local_access_windows,
+        "local_access_incident_list": can_view_local_access_windows,
+        "local_access_reports": can_view_local_access_windows,
+        "local_access_runbook": can_view_local_access_windows,
         "operations_dashboard": can_view_operations,
         "operations_runbooks": can_view_operations,
         "notification_dashboard": can_view_notifications,
@@ -270,6 +281,7 @@ def build_sidebar_sections(user, current_path=""):
                 ("Staging Readiness", "staging_readiness_dashboard", "check-circle"),
                 ("Readiness Closure", "readiness_closure_dashboard", "shield"),
                 ("Staging Activation", "staging_activation_dashboard", "server"),
+                ("Local Access Windows", "local_access_windows_dashboard", "globe"),
                 ("Security", "security_dashboard", "shield"),
                 ("Operations", "operations_dashboard", "hard-drive"),
                 ("Runbooks", "operations_runbooks", "list"),
@@ -352,6 +364,8 @@ def metric_target_url(user, title):
         route_name = "deployment_hardening_dashboard"
     elif any(term in normalized for term in ["staging activation", "vps", "remote preflight", "backup restore drill", "activation approval"]):
         route_name = "staging_activation_dashboard"
+    elif any(term in normalized for term in ["local access", "cloudflare", "tunnel", "portal window"]):
+        route_name = "local_access_windows_dashboard"
     elif any(term in normalized for term in ["staging readiness", "readiness blocker", "readiness pack", "source handoff", "clean source"]):
         route_name = "staging_readiness_dashboard"
     elif any(term in normalized for term in ["staging", "github source"]):

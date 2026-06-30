@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card"><div class="card-body">
+  <h4 class="card-title">Cloudflare Tunnel Local Access Window Runbook</h4>
+  <ol>
+    <li>Prepare the local hosting profile for portal.firstprincipalfund.co.uk and fpf-local-access-window.</li>
+    <li>Record Cloudflare Access evidence confirming exact approved users, no wildcard rules, and OTP or equivalent authentication.</li>
+    <li>Schedule the window, add allowed users, record pre-window backup evidence, and run preflight.</li>
+    <li>Manually start Cloudflare Tunnel outside the app, then mark the window open only after confirmation.</li>
+    <li>Monitor the window, log incidents, notify users, then manually stop Cloudflare Tunnel before closing.</li>
+    <li>Record post-window backup evidence, review incidents, generate the protected archive, and finalise.</li>
+  </ol>
+  <p class="mb-0">Current next action: {{ summary.recommended_next_action }}</p>
+</div></div>
+{% endblock %}

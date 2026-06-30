@@ -1,5 +1,6 @@
 from accounts.models import UserPreference
 
+from .local_access_windows import portal_availability_banner_for_user
 from .models import Fund
 from .ui import build_sidebar_sections
 
@@ -14,6 +15,7 @@ def current_fund(request):
                 "ui_theme": preference.theme,
                 "ui_compact_density": preference.compact_density,
                 "sidebar_sections": build_sidebar_sections(user, current_path=request.path),
+                "portal_availability_banner": portal_availability_banner_for_user(user),
             }
         )
     else:

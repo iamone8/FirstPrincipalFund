@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <h4 class="mb-0">Allowed Users</h4>
+  {% if can_manage %}<a href="{% url 'local_access_access_evidence_new' %}" class="btn btn-outline-primary btn-sm">Add Access Evidence</a>{% endif %}
+</div>
+{% if can_manage %}<div class="card mb-3"><div class="card-body"><h6 class="card-title">Add Allowed User</h6><form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary">Add</button></form></div></div>{% endif %}
+<div class="card"><div class="card-body"><div class="table-responsive"><table class="table table-hover">
+  <thead><tr><th>Window</th><th>Email</th><th>Role</th><th>Status</th><th>Portal</th><th>Requests</th><th>Statements</th></tr></thead>
+  <tbody>{% for item in allowed_users %}<tr><td><a href="{% url 'local_access_window_detail' item.window.pk %}">{{ item.window.window_reference }}</a></td><td>{{ item.email }}</td><td>{{ item.role }}</td><td>{{ item.get_status_display }}</td><td>{{ item.can_access_member_portal|yesno:"Yes,No" }}</td><td>{{ item.can_submit_requests|yesno:"Yes,No" }}</td><td>{{ item.can_download_statements|yesno:"Yes,No" }}</td></tr>{% empty %}<tr><td colspan="7" class="text-muted">No allowed users recorded.</td></tr>{% endfor %}</tbody>
+</table></div></div></div>
+{% endblock %}

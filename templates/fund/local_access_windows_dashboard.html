@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div>
+    <h4 class="mb-1">Local Access Windows</h4>
+    <p class="text-muted mb-0">Cloudflare Tunnel local access-window operations. Tunnel start/stop remains manual.</p>
+  </div>
+  <div>
+    <a href="{% url 'local_access_reports' %}" class="btn btn-outline-primary btn-sm">Reports</a>
+    <a href="{% url 'local_access_runbook' %}" class="btn btn-outline-secondary btn-sm">Runbook</a>
+    {% if can_manage %}<a href="{% url 'local_access_window_new' %}" class="btn btn-primary btn-sm">New Window</a>{% endif %}
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'local_access_profile_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Hosting Profile</h6><h3>{% if profile %}{{ profile.hostname }}{% else %}None{% endif %}</h3><p class="text-muted mb-0">{% if profile %}{{ profile.tunnel_name }}{% else %}Create profile{% endif %}</p></div></a></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'local_access_window_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Current Window</h6><h3>{% if open_window %}Open{% elif latest_window %}{{ latest_window.get_status_display }}{% else %}Closed{% endif %}</h3><p class="text-muted mb-0">{% if latest_window %}{{ latest_window.window_reference }}{% else %}No window scheduled{% endif %}</p></div></a></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'local_access_preflight_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Preflight</h6><h3>{% if latest_preflight %}{{ latest_preflight.get_status_display }}{% else %}Not run{% endif %}</h3><p class="text-muted mb-0">Critical blockers: {{ summary.critical_blockers }}</p></div></a></div>
+  <div class="col-sm-6 col-xl-3 grid-margin stretch-card"><a href="{% url 'local_access_allowed_user_list' %}" class="card fpf-metric-card"><div class="card-body"><h6 class="card-title">Cloudflare Access</h6><h3>{% if latest_access_evidence %}{{ latest_access_evidence.get_status_display }}{% else %}Missing{% endif %}</h3><p class="text-muted mb-0">External users disabled: {{ summary.external_users_allowed|yesno:"No,Yes" }}</p></div></a></div>
+</div>
+
+<div class="row">
+  <div class="col-lg-8 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <div class="d-flex justify-content-between mb-2">
+        <h6 class="card-title mb-0">Decision Timeline</h6>
+        <a href="{% url 'local_access_window_list' %}" class="btn btn-outline-primary btn-sm">Windows</a>
+      </div>
+      <div class="table-responsive"><table class="table table-hover">
+        <thead><tr><th>Date</th><th>Decision</th><th>Window</th><th>Status</th><th>Actor</th></tr></thead>
+        <tbody>
+          {% for decision in latest_decisions %}
+            <tr><td>{{ decision.created_at }}</td><td>{{ decision.get_decision_type_display }}</td><td><a href="{% url 'local_access_window_detail' decision.window.pk %}">{{ decision.window.window_reference }}</a></td><td>{{ decision.new_status|default:"-" }}</td><td>{{ decision.created_by.email|default:"System" }}</td></tr>
+          {% empty %}
+            <tr><td colspan="5" class="text-muted">No local access window decisions recorded.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    </div></div>
+  </div>
+  <div class="col-lg-4 grid-margin stretch-card">
+    <div class="card"><div class="card-body">
+      <h6 class="card-title">Next Action</h6>
+      <p>{{ summary.recommended_next_action }}</p>
+      <p class="mb-2">Pre-window backup: {% if summary.pre_window_backup %}{{ summary.pre_window_backup.get_status_display }}{% else %}Not recorded{% endif %}</p>
+      <p class="mb-2">Post-window backup: {% if summary.post_window_backup %}{{ summary.post_window_backup.get_status_display }}{% else %}Not recorded{% endif %}</p>
+      <p class="mb-0">No Cloudflare API action is performed by the app.</p>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

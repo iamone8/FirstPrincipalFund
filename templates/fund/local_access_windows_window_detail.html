@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4 class="mb-1">{{ window.title }}</h4><p class="text-muted mb-0">{{ window.window_reference }} - {{ window.get_status_display }}</p></div>
+  {% if can_manage %}
+    <div class="btn-group">
+      <a href="{% url 'local_access_window_preflight_run' window.pk %}" class="btn btn-outline-primary btn-sm">Preflight</a>
+      <a href="{% url 'local_access_window_approve' window.pk %}" class="btn btn-outline-primary btn-sm">Approve</a>
+      <a href="{% url 'local_access_window_open' window.pk %}" class="btn btn-outline-success btn-sm">Open</a>
+      <a href="{% url 'local_access_window_close' window.pk %}" class="btn btn-outline-warning btn-sm">Close</a>
+      <a href="{% url 'local_access_window_archive_generate' window.pk %}" class="btn btn-outline-secondary btn-sm">Archive</a>
+      <a href="{% url 'local_access_window_finalise' window.pk %}" class="btn btn-outline-dark btn-sm">Finalise</a>
+    </div>
+  {% endif %}
+</div>
+<div class="row">
+  <div class="col-lg-4 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Window</h6>
+    <p><strong>Hostname:</strong> {{ window.profile.hostname }}</p>
+    <p><strong>Tunnel:</strong> {{ window.profile.tunnel_name }}</p>
+    <p><strong>Mode:</strong> {{ window.get_mode_display }}</p>
+    <p><strong>Opened:</strong> {{ window.actual_opened_at|default:"-" }}</p>
+    <p class="mb-0"><strong>Closed:</strong> {{ window.actual_closed_at|default:"-" }}</p>
+  </div></div></div>
+  <div class="col-lg-8 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Checklist</h6>
+    <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Phase</th><th>Item</th><th>Severity</th><th>Status</th></tr></thead><tbody>
+      {% for item in checklist %}<tr><td>{{ item.get_phase_display }}</td><td>{{ item.title }}</td><td>{{ item.get_severity_display }}</td><td>{{ item.get_status_display }}</td></tr>{% empty %}<tr><td colspan="4" class="text-muted">No checklist items.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </div></div></div>
+</div>
+<div class="row">
+  <div class="col-lg-6 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Allowed Users</h6>
+    <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Email</th><th>Role</th><th>Status</th></tr></thead><tbody>
+      {% for user in allowed_users %}<tr><td>{{ user.email }}</td><td>{{ user.role }}</td><td>{{ user.get_status_display }}</td></tr>{% empty %}<tr><td colspan="3" class="text-muted">No allowed users.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </div></div></div>
+  <div class="col-lg-6 grid-margin stretch-card"><div class="card"><div class="card-body">
+    <h6 class="card-title">Archives</h6>
+    <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Reference</th><th>Status</th><th>Download</th></tr></thead><tbody>
+      {% for archive in archives %}<tr><td>{{ archive.archive_reference }}</td><td>{{ archive.get_status_display }}</td><td><a href="{% url 'local_access_window_archive_download' archive.pk %}">Download</a></td></tr>{% empty %}<tr><td colspan="3" class="text-muted">No archives generated.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </div></div></div>
+</div>
+{% endblock %}

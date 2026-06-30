@@ -591,6 +591,23 @@ SEEDED_ACCEPTANCE_PACKS = [
             ("Auditor read-only staging activation access", "permissions", "Auditor", "Auditor can view but not mutate staging activation records.", "/staging-activation/", "", AcceptanceTestCase.Severity.HIGH, False),
         ],
     ),
+    (
+        "Milestone 31 Cloudflare Tunnel Local Access Window Acceptance Pack",
+        AcceptanceTestPack.PackType.CUSTOM,
+        "Local hosting access windows, Cloudflare Access evidence, preflight checks, manual tunnel confirmation, protected archive, and route-access checks.",
+        [
+            ("Local Access Windows Center visible", "local_access_windows", "Founder Admin", "Founder Admin can view Local Access Windows Center.", "/local-access-windows/", "", AcceptanceTestCase.Severity.CRITICAL, False),
+            ("Local online settings check", "local_access_windows", "Founder Admin", "Local-online settings check reports safe/unsafe settings without storing secrets.", "", "python manage.py local_online_settings_check --format text", AcceptanceTestCase.Severity.CRITICAL, True),
+            ("Local access preflight command", "local_access_windows", "Founder Admin", "Preflight validates Cloudflare Access evidence, allowed users, backup evidence, settings, health, and database readiness without starting the tunnel.", "", "python manage.py local_access_window_preflight --format text", AcceptanceTestCase.Severity.CRITICAL, True),
+            ("Create local access window", "local_access_windows", "Founder Admin", "A scheduled local access window can be created without enabling external users.", "", "python manage.py create_local_access_window --format text", AcceptanceTestCase.Severity.CRITICAL, True),
+            ("Approve local access window", "local_access_windows", "Founder Admin", "A local access window can be approved only after prerequisites are recorded.", "", "python manage.py approve_local_access_window --format text", AcceptanceTestCase.Severity.CRITICAL, True),
+            ("Open local access window", "local_access_windows", "Founder Admin", "Opening records manual Cloudflare Tunnel running confirmation and never starts the tunnel automatically.", "", "python manage.py open_local_access_window --confirm-tunnel-running --format text", AcceptanceTestCase.Severity.CRITICAL, True),
+            ("Close local access window", "local_access_windows", "Founder Admin", "Closing records manual tunnel stopped confirmation, post-window backup, and incident review.", "", "python manage.py close_local_access_window --confirm-tunnel-stopped --incidents-reviewed --format text", AcceptanceTestCase.Severity.CRITICAL, True),
+            ("Local access archive", "local_access_windows", "Founder Admin", "Protected evidence archive is generated without secrets, raw backups, databases, or protected media contents.", "", "python manage.py generate_local_access_window_archive --format text", AcceptanceTestCase.Severity.CRITICAL, True),
+            ("Member blocked from local access windows pages", "permissions", "Founder Member", "Founder Member cannot view Local Access Windows Center.", "/local-access-windows/", "", AcceptanceTestCase.Severity.CRITICAL, False),
+            ("Auditor read-only local access window access", "permissions", "Auditor", "Auditor can view but not mutate Local Access Window records.", "/local-access-windows/", "", AcceptanceTestCase.Severity.HIGH, False),
+        ],
+    ),
 ]
 
 
@@ -706,6 +723,16 @@ ROUTE_PERMISSION_MATRIX = [
     ("staging_activation_approvals", "/staging-activation/approvals/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
     ("staging_activation_reports", "/staging-activation/reports/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
     ("staging_activation_runbook", "/staging-activation/runbook/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
+    ("local_access_windows", "/local-access-windows/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
+    ("local_access_profiles", "/local-access-windows/profiles/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
+    ("local_access_window_list", "/local-access-windows/windows/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
+    ("local_access_allowed_users", "/local-access-windows/allowed-users/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
+    ("local_access_preflight", "/local-access-windows/preflight/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
+    ("local_access_backups", "/local-access-windows/backups/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
+    ("local_access_notifications", "/local-access-windows/notifications/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
+    ("local_access_incidents", "/local-access-windows/incidents/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
+    ("local_access_reports", "/local-access-windows/reports/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
+    ("local_access_runbook", "/local-access-windows/runbook/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
     ("phase1_deprecated", "/phase1/", {"Anonymous": [410], "Founder Admin": [410], "Treasurer": [410], "Secretary": [410], "Auditor": [410], "Founder Member": [410], "Applicant": [410]}),
 ]
 

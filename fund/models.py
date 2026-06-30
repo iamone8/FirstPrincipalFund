@@ -8234,6 +8234,510 @@ class StagingDeploymentRehearsalDecision(models.Model):
         return f"{self.get_decision_type_display()} - {subject}"
 
 
+class LocalHostingProfile(models.Model):
+    class AccessMethod(models.TextChoices):
+        CLOUDFLARE_TUNNEL_ACCESS = "cloudflare_tunnel_access", "Cloudflare Tunnel + Access"
+        LOCAL_ONLY = "local_only", "Local Only"
+
+    class DockerMode(models.TextChoices):
+        DOCKER_COMPOSE = "docker_compose", "Docker Compose"
+        LOCAL_DEVELOPMENT = "local_development", "Local Development"
+
+    class DatabaseMode(models.TextChoices):
+        POSTGRESQL_DOCKER = "postgresql_docker", "PostgreSQL Docker"
+        SQLITE_SMOKE = "sqlite_smoke", "SQLite Smoke"
+        OTHER = "other", "Other"
+
+    profile_reference = models.CharField(max_length=100, unique=True)
+    name = models.CharField(max_length=200, default="Local Cloudflare Access Window Profile")
+    hostname = models.CharField(max_length=255, default="portal.firstprincipalfund.co.uk")
+    local_service_url = models.URLField(max_length=500, default="http://localhost:8000")
+    tunnel_name = models.CharField(max_length=200, default="fpf-local-access-window")
+    access_application_name = models.CharField(max_length=255, default="First Principal Fund Portal")
+    access_method = models.CharField(max_length=60, choices=AccessMethod.choices, default=AccessMethod.CLOUDFLARE_TUNNEL_ACCESS)
+    reverse_proxy_mode = models.CharField(max_length=120, blank=True)
+    local_machine_label = models.CharField(max_length=160, blank=True)
+    operating_system_label = models.CharField(max_length=160, blank=True)
+    docker_mode = models.CharField(max_length=60, choices=DockerMode.choices, default=DockerMode.DOCKER_COMPOSE)
+    database_mode = models.CharField(max_length=60, choices=DatabaseMode.choices, default=DatabaseMode.POSTGRESQL_DOCKER)
+    protected_media_mode = models.CharField(max_length=160, default="protected_django_routes")
+    backup_mode = models.CharField(max_length=160, default="local_manual_backup")
+    is_active = models.BooleanField(default=True)
+    notes = models.TextField(blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="created_local_hosting_profiles", null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-is_active", "-created_at"]
+        indexes = [
+            models.Index(fields=["profile_reference"]),
+            models.Index(fields=["hostname", "is_active"]),
+        ]
+
+    def clean(self):
+        text = "\n".join(
+            [
+                self.hostname or "",
+                self.local_service_url or "",
+                self.tunnel_name or "",
+                self.access_application_name or "",
+                self.notes or "",
+            ]
+        ).lower()
+        if any(token in text for token in ["token=", "secret=", "password=", "private key", "cert.pem", "credentials-file"]):
+            raise ValidationError("Local hosting profiles must store labels and placeholders only, not Cloudflare secrets or credentials.")
+
+    def save(self, *args, **kwargs):
+        self.clean()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.profile_reference} - {self.name}"
+
+
+class CloudflareAccessEvidence(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        VERIFIED = "verified", "Verified"
+        NEEDS_REVIEW = "needs_review", "Needs Review"
+        EXPIRED = "expired", "Expired"
+        REJECTED = "rejected", "Rejected"
+
+    evidence_reference = models.CharField(max_length=100, unique=True)
+    profile = models.ForeignKey(LocalHostingProfile, on_delete=models.PROTECT, related_name="access_evidence")
+    application_name = models.CharField(max_length=255, default="First Principal Fund Portal")
+    application_domain = models.CharField(max_length=255, default="portal.firstprincipalfund.co.uk")
+    policy_name = models.CharField(max_length=255, default="Approved FPF Portal Users")
+    access_method = models.CharField(max_length=120, default="OTP")
+    approved_user_count = models.PositiveIntegerField(default=0)
+    exact_email_allowlist_confirmed = models.BooleanField(default=False)
+    wildcard_email_rule_confirmed_absent = models.BooleanField(default=True)
+    otp_required_confirmed = models.BooleanField(default=True)
+    session_duration = models.CharField(max_length=120, blank=True)
+    evidence_file = models.FileField(upload_to="protected/local_access_window_evidence/", null=True, blank=True)
+    evidence_notes = models.TextField(blank=True)
+    verified_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="verified_cloudflare_access_evidence", null=True, blank=True)
+    verified_at = models.DateTimeField(null=True, blank=True)
+    status = models.CharField(max_length=30, choices=Status.choices, default=Status.DRAFT)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["evidence_reference"]),
+            models.Index(fields=["profile", "status"]),
+        ]
+
+    def clean(self):
+        text = "\n".join([self.policy_name or "", self.evidence_notes or "", self.session_duration or ""]).lower()
+        if any(token in text for token in ["token=", "secret=", "password=", "private key", "cloudflared tunnel token"]):
+            raise ValidationError("Cloudflare Access evidence must not contain tokens, credentials, or secret material.")
+        if not self.wildcard_email_rule_confirmed_absent:
+            raise ValidationError({"wildcard_email_rule_confirmed_absent": "Wildcard email access must be absent."})
+
+    def save(self, *args, **kwargs):
+        self.clean()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.evidence_reference} - {self.get_status_display()}"
+
+
+class LocalAccessWindow(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        SCHEDULED = "scheduled", "Scheduled"
+        PREFLIGHT_FAILED = "preflight_failed", "Preflight Failed"
+        READY_TO_OPEN = "ready_to_open", "Ready To Open"
+        OPEN = "open", "Open"
+        CLOSING = "closing", "Closing"
+        CLOSED = "closed", "Closed"
+        FINALISED = "finalised", "Finalised"
+        CANCELLED = "cancelled", "Cancelled"
+
+    class Mode(models.TextChoices):
+        READ_ONLY = "read_only", "Read Only"
+        LIMITED_INTERACTIVE = "limited_interactive", "Limited Interactive"
+        ADMIN_MAINTENANCE = "admin_maintenance", "Admin Maintenance"
+
+    window_reference = models.CharField(max_length=100, unique=True)
+    title = models.CharField(max_length=240, default="Local Access Window")
+    profile = models.ForeignKey(LocalHostingProfile, on_delete=models.PROTECT, related_name="access_windows")
+    planned_start_at = models.DateTimeField()
+    planned_end_at = models.DateTimeField()
+    actual_opened_at = models.DateTimeField(null=True, blank=True)
+    actual_closed_at = models.DateTimeField(null=True, blank=True)
+    status = models.CharField(max_length=30, choices=Status.choices, default=Status.DRAFT)
+    mode = models.CharField(max_length=40, choices=Mode.choices, default=Mode.READ_ONLY)
+    external_users_allowed_during_window = models.BooleanField(default=False)
+    approved_user_count = models.PositiveIntegerField(default=0)
+    cloudflare_access_evidence = models.ForeignKey(CloudflareAccessEvidence, on_delete=models.PROTECT, related_name="access_windows", null=True, blank=True)
+    pre_window_backup_required = models.BooleanField(default=True)
+    post_window_backup_required = models.BooleanField(default=True)
+    emergency_shutdown_required = models.BooleanField(default=True)
+    tunnel_running_confirmed = models.BooleanField(default=False)
+    tunnel_stopped_confirmed = models.BooleanField(default=False)
+    incidents_reviewed = models.BooleanField(default=False)
+    notes = models.TextField(blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="created_local_access_windows", null=True, blank=True)
+    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="approved_local_access_windows", null=True, blank=True)
+    opened_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="opened_local_access_windows", null=True, blank=True)
+    closed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="closed_local_access_windows", null=True, blank=True)
+    finalised_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="finalised_local_access_windows", null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-planned_start_at", "-created_at"]
+        indexes = [
+            models.Index(fields=["window_reference"]),
+            models.Index(fields=["status", "planned_start_at"]),
+            models.Index(fields=["profile", "status"]),
+        ]
+
+    def clean(self):
+        if self.planned_start_at and self.planned_end_at and self.planned_end_at <= self.planned_start_at:
+            raise ValidationError({"planned_end_at": "Planned end must be after planned start."})
+        if self.external_users_allowed_during_window:
+            raise ValidationError({"external_users_allowed_during_window": "External users remain disabled by default in Milestone 31."})
+
+    def save(self, *args, **kwargs):
+        self.clean()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.window_reference} - {self.title}"
+
+
+class LocalAccessWindowAllowedUser(models.Model):
+    class Status(models.TextChoices):
+        PLANNED = "planned", "Planned"
+        APPROVED = "approved", "Approved"
+        REMOVED = "removed", "Removed"
+
+    allowed_reference = models.CharField(max_length=100, unique=True)
+    window = models.ForeignKey(LocalAccessWindow, on_delete=models.CASCADE, related_name="allowed_users")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="local_access_window_allowances", null=True, blank=True)
+    member = models.ForeignKey("accounts.MemberProfile", on_delete=models.SET_NULL, related_name="local_access_window_allowances", null=True, blank=True)
+    email = models.EmailField()
+    role = models.CharField(max_length=120, blank=True)
+    status = models.CharField(max_length=30, choices=Status.choices, default=Status.PLANNED)
+    can_access_member_portal = models.BooleanField(default=True)
+    can_submit_requests = models.BooleanField(default=False)
+    can_download_statements = models.BooleanField(default=False)
+    notes = models.TextField(blank=True)
+    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="approved_local_access_window_users", null=True, blank=True)
+    approved_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["email"]
+        constraints = [
+            models.UniqueConstraint(fields=["window", "email"], name="unique_local_access_window_email"),
+        ]
+        indexes = [
+            models.Index(fields=["allowed_reference"]),
+            models.Index(fields=["window", "status"]),
+        ]
+
+    def clean(self):
+        if not self.user and not self.member:
+            raise ValidationError("Allowed users must reference an existing internal user or member.")
+        if "*" in (self.email or ""):
+            raise ValidationError({"email": "Wildcard or pattern email access is not allowed."})
+
+    def save(self, *args, **kwargs):
+        self.clean()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.email} - {self.get_status_display()}"
+
+
+class LocalAccessWindowChecklistItem(models.Model):
+    class Phase(models.TextChoices):
+        PRE_WINDOW = "pre_window", "Pre Window"
+        OPENING = "opening", "Opening"
+        DURING_WINDOW = "during_window", "During Window"
+        CLOSING = "closing", "Closing"
+        POST_WINDOW = "post_window", "Post Window"
+
+    class Severity(models.TextChoices):
+        INFO = "info", "Info"
+        LOW = "low", "Low"
+        MEDIUM = "medium", "Medium"
+        HIGH = "high", "High"
+        CRITICAL = "critical", "Critical"
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        PASSED = "passed", "Passed"
+        FAILED = "failed", "Failed"
+        ACCEPTED_RISK = "accepted_risk", "Accepted Risk"
+        NOT_APPLICABLE = "not_applicable", "Not Applicable"
+
+    item_reference = models.CharField(max_length=120, unique=True)
+    window = models.ForeignKey(LocalAccessWindow, on_delete=models.CASCADE, related_name="checklist_items")
+    phase = models.CharField(max_length=30, choices=Phase.choices)
+    title = models.CharField(max_length=240)
+    description = models.TextField(blank=True)
+    severity = models.CharField(max_length=20, choices=Severity.choices, default=Severity.MEDIUM)
+    required = models.BooleanField(default=True)
+    status = models.CharField(max_length=30, choices=Status.choices, default=Status.PENDING)
+    evidence_notes = models.TextField(blank=True)
+    completed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="completed_local_access_checklist_items", null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["phase", "id"]
+        constraints = [
+            models.UniqueConstraint(fields=["window", "phase", "title"], name="unique_local_access_window_checklist_title"),
+        ]
+        indexes = [
+            models.Index(fields=["item_reference"]),
+            models.Index(fields=["window", "phase", "status"]),
+        ]
+
+    def __str__(self):
+        return f"{self.item_reference} - {self.title}"
+
+
+class LocalAccessWindowPreflightRun(models.Model):
+    class Status(models.TextChoices):
+        PASSED = "passed", "Passed"
+        WARNING = "warning", "Warning"
+        FAILED = "failed", "Failed"
+
+    run_reference = models.CharField(max_length=100, unique=True)
+    window = models.ForeignKey(LocalAccessWindow, on_delete=models.CASCADE, related_name="preflight_runs")
+    profile = models.ForeignKey(LocalHostingProfile, on_delete=models.PROTECT, related_name="preflight_runs")
+    status = models.CharField(max_length=30, choices=Status.choices, default=Status.FAILED)
+    critical_failures = models.PositiveIntegerField(default=0)
+    high_warnings = models.PositiveIntegerField(default=0)
+    checks_json = models.JSONField(default=dict, blank=True)
+    command_output = models.TextField(blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="created_local_access_preflights", null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["run_reference"]),
+            models.Index(fields=["window", "status"]),
+        ]
+
+    def __str__(self):
+        return f"{self.run_reference} - {self.get_status_display()}"
+
+
+class LocalAccessWindowBackupEvidence(models.Model):
+    class Phase(models.TextChoices):
+        PRE_WINDOW = "pre_window", "Pre Window"
+        POST_WINDOW = "post_window", "Post Window"
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        AVAILABLE = "available", "Available"
+        VERIFIED = "verified", "Verified"
+        ACCEPTED_RISK = "accepted_risk", "Accepted Risk"
+        MISSING = "missing", "Missing"
+
+    evidence_reference = models.CharField(max_length=100, unique=True)
+    window = models.ForeignKey(LocalAccessWindow, on_delete=models.CASCADE, related_name="backup_evidence")
+    phase = models.CharField(max_length=30, choices=Phase.choices)
+    backup_record = models.ForeignKey(BackupRecord, on_delete=models.SET_NULL, related_name="local_access_window_evidence", null=True, blank=True)
+    backup_file_reference = models.CharField(max_length=255, blank=True)
+    checksum = models.CharField(max_length=128, blank=True)
+    size_bytes = models.PositiveBigIntegerField(null=True, blank=True)
+    status = models.CharField(max_length=30, choices=Status.choices, default=Status.PENDING)
+    notes = models.TextField(blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="created_local_access_backup_evidence", null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["evidence_reference"]),
+            models.Index(fields=["window", "phase", "status"]),
+        ]
+
+    def clean(self):
+        text = "\n".join([self.backup_file_reference or "", self.notes or ""]).lower()
+        if any(token in text for token in [".env", "password=", "secret=", "token=", "private key"]):
+            raise ValidationError("Backup evidence must store safe references only, not secrets or raw backup contents.")
+
+    def save(self, *args, **kwargs):
+        self.clean()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.evidence_reference} - {self.get_phase_display()}"
+
+
+class LocalAccessWindowNotification(models.Model):
+    class NotificationType(models.TextChoices):
+        WINDOW_OPENING = "window_opening", "Window Opening"
+        WINDOW_OPEN = "window_open", "Window Open"
+        WINDOW_CLOSING = "window_closing", "Window Closing"
+        WINDOW_CLOSED = "window_closed", "Window Closed"
+        INCIDENT = "incident", "Incident"
+        CANCELLATION = "cancellation", "Cancellation"
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        READY = "ready", "Ready"
+        LOGGED_AS_SENT = "logged_as_sent", "Logged As Sent"
+        CANCELLED = "cancelled", "Cancelled"
+
+    notification_reference = models.CharField(max_length=100, unique=True)
+    window = models.ForeignKey(LocalAccessWindow, on_delete=models.CASCADE, related_name="notifications")
+    notification_type = models.CharField(max_length=40, choices=NotificationType.choices)
+    audience = models.CharField(max_length=200, default="Approved window users")
+    subject = models.CharField(max_length=255)
+    body = models.TextField()
+    status = models.CharField(max_length=30, choices=Status.choices, default=Status.DRAFT)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    sent_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="sent_local_access_window_notifications", null=True, blank=True)
+    notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["notification_reference"]),
+            models.Index(fields=["window", "notification_type", "status"]),
+        ]
+
+    def clean(self):
+        text = "\n".join([self.subject or "", self.body or "", self.notes or ""]).lower()
+        if any(token in text for token in ["password", "secret", "token=", "bank account", "sort code"]):
+            raise ValidationError("Local access notifications must not include secrets, full bank details, or sensitive member data.")
+
+    def save(self, *args, **kwargs):
+        self.clean()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.notification_reference} - {self.get_notification_type_display()}"
+
+
+class LocalAccessWindowIncident(models.Model):
+    class Severity(models.TextChoices):
+        LOW = "low", "Low"
+        MEDIUM = "medium", "Medium"
+        HIGH = "high", "High"
+        CRITICAL = "critical", "Critical"
+
+    class Status(models.TextChoices):
+        OPEN = "open", "Open"
+        MONITORING = "monitoring", "Monitoring"
+        RESOLVED = "resolved", "Resolved"
+        ACCEPTED_RISK = "accepted_risk", "Accepted Risk"
+
+    incident_reference = models.CharField(max_length=100, unique=True)
+    window = models.ForeignKey(LocalAccessWindow, on_delete=models.CASCADE, related_name="incidents")
+    severity = models.CharField(max_length=20, choices=Severity.choices, default=Severity.MEDIUM)
+    title = models.CharField(max_length=240)
+    description = models.TextField(blank=True)
+    status = models.CharField(max_length=30, choices=Status.choices, default=Status.OPEN)
+    impact_summary = models.TextField(blank=True)
+    action_taken = models.TextField(blank=True)
+    reported_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="reported_local_access_incidents", null=True, blank=True)
+    resolved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="resolved_local_access_incidents", null=True, blank=True)
+    reported_at = models.DateTimeField(default=timezone.now)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-reported_at"]
+        indexes = [
+            models.Index(fields=["incident_reference"]),
+            models.Index(fields=["window", "status", "severity"]),
+        ]
+
+    def __str__(self):
+        return f"{self.incident_reference} - {self.title}"
+
+
+class LocalAccessWindowDecision(models.Model):
+    class DecisionType(models.TextChoices):
+        SCHEDULE_WINDOW = "schedule_window", "Schedule Window"
+        APPROVE_WINDOW = "approve_window", "Approve Window"
+        OPEN_WINDOW = "open_window", "Open Window"
+        CLOSE_WINDOW = "close_window", "Close Window"
+        CANCEL_WINDOW = "cancel_window", "Cancel Window"
+        ACCEPT_RISK = "accept_risk", "Accept Risk"
+        FINALISE_WINDOW = "finalise_window", "Finalise Window"
+        EMERGENCY_SHUTDOWN = "emergency_shutdown", "Emergency Shutdown"
+        ARCHIVE_GENERATED = "archive_generated", "Archive Generated"
+        ARCHIVE_DOWNLOADED = "archive_downloaded", "Archive Downloaded"
+
+    decision_reference = models.CharField(max_length=100, unique=True)
+    window = models.ForeignKey(LocalAccessWindow, on_delete=models.CASCADE, related_name="decisions")
+    decision_type = models.CharField(max_length=50, choices=DecisionType.choices)
+    old_status = models.CharField(max_length=40, blank=True)
+    new_status = models.CharField(max_length=40, blank=True)
+    rationale = models.TextField(blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="local_access_window_decisions", null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["decision_reference"]),
+            models.Index(fields=["window", "decision_type"]),
+        ]
+
+    @classmethod
+    def from_db(cls, db, field_names, values):
+        instance = super().from_db(db, field_names, values)
+        instance._loaded_values = dict(zip(field_names, values))
+        return instance
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding and hasattr(self, "_loaded_values"):
+            raise ValidationError("Local access window decisions are immutable once created.")
+        super().save(*args, **kwargs)
+        self._loaded_values = {field.attname: getattr(self, field.attname) for field in self._meta.concrete_fields}
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Local access window decisions cannot be deleted.")
+
+    def __str__(self):
+        return f"{self.decision_reference} - {self.get_decision_type_display()}"
+
+
+class LocalAccessWindowEvidenceArchive(models.Model):
+    class Status(models.TextChoices):
+        GENERATED = "generated", "Generated"
+        SUPERSEDED = "superseded", "Superseded"
+        FAILED = "failed", "Failed"
+
+    archive_reference = models.CharField(max_length=100, unique=True)
+    window = models.ForeignKey(LocalAccessWindow, on_delete=models.PROTECT, related_name="evidence_archives")
+    archive_file = models.FileField(upload_to="protected/local_access_windows/", null=True, blank=True)
+    archive_filename = models.CharField(max_length=255, blank=True)
+    checksum = models.CharField(max_length=128, blank=True)
+    size_bytes = models.PositiveBigIntegerField(null=True, blank=True)
+    generated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="generated_local_access_window_archives", null=True, blank=True)
+    generated_at = models.DateTimeField(default=timezone.now)
+    status = models.CharField(max_length=30, choices=Status.choices, default=Status.GENERATED)
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-generated_at"]
+        indexes = [
+            models.Index(fields=["archive_reference"]),
+            models.Index(fields=["window", "status"]),
+        ]
+
+    def __str__(self):
+        return f"{self.archive_reference} - {self.archive_filename or 'archive'}"
+
+
 class Phase1ReadinessCheck(models.Model):
     class Category(models.TextChoices):
         SETUP = "setup", "Setup"

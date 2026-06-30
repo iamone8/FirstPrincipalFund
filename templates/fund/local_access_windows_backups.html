@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% if can_manage %}<div class="card mb-3"><div class="card-body"><h6 class="card-title">Record Backup Evidence</h6><form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary">Record</button></form></div></div>{% endif %}
+<div class="card"><div class="card-body"><h4 class="card-title">Backup Evidence</h4><div class="table-responsive"><table class="table table-hover">
+  <thead><tr><th>Reference</th><th>Window</th><th>Phase</th><th>Status</th><th>Safe Reference</th><th>Checksum</th></tr></thead>
+  <tbody>{% for item in backups %}<tr><td>{{ item.evidence_reference }}</td><td><a href="{% url 'local_access_window_detail' item.window.pk %}">{{ item.window.window_reference }}</a></td><td>{{ item.get_phase_display }}</td><td>{{ item.get_status_display }}</td><td>{{ item.backup_file_reference }}</td><td>{{ item.checksum|default:"-" }}</td></tr>{% empty %}<tr><td colspan="6" class="text-muted">No backup evidence recorded.</td></tr>{% endfor %}</tbody>
+</table></div></div></div>
+{% endblock %}

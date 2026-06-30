@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <h4 class="mb-0">Local Hosting Profiles</h4>
+  {% if can_manage %}<a href="{% url 'local_access_profile_new' %}" class="btn btn-primary btn-sm">New Profile</a>{% endif %}
+</div>
+<div class="card"><div class="card-body"><div class="table-responsive"><table class="table table-hover">
+  <thead><tr><th>Reference</th><th>Name</th><th>Hostname</th><th>Tunnel</th><th>Access App</th><th>Active</th></tr></thead>
+  <tbody>
+    {% for profile in profiles %}
+      <tr><td><a href="{% url 'local_access_profile_detail' profile.pk %}">{{ profile.profile_reference }}</a></td><td>{{ profile.name }}</td><td>{{ profile.hostname }}</td><td>{{ profile.tunnel_name }}</td><td>{{ profile.access_application_name }}</td><td>{{ profile.is_active|yesno:"Yes,No" }}</td></tr>
+    {% empty %}
+      <tr><td colspan="6" class="text-muted">No local hosting profiles exist.</td></tr>
+    {% endfor %}
+  </tbody>
+</table></div></div></div>
+{% endblock %}

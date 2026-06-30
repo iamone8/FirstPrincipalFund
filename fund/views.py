@@ -153,6 +153,15 @@ from .forms import (
     StagingReadinessReportForm,
     StagingServerProfileForm,
     StagingSmokeTestRunForm,
+    CloudflareAccessEvidenceForm,
+    LocalAccessWindowActionForm,
+    LocalAccessWindowForm,
+    LocalAccessWindowReportForm,
+    LocalAllowedUserForm,
+    LocalBackupEvidenceForm,
+    LocalHostingProfileForm,
+    LocalIncidentForm,
+    LocalNotificationForm,
     WithdrawalActionForm,
     WithdrawalExecutionActionForm,
     WithdrawalExecutionCreateForm,
@@ -293,6 +302,16 @@ from .models import (
     StagingReleaseArtifact,
     StagingServerProfile,
     StagingSmokeTestRun,
+    CloudflareAccessEvidence,
+    LocalAccessWindow,
+    LocalAccessWindowAllowedUser,
+    LocalAccessWindowBackupEvidence,
+    LocalAccessWindowDecision,
+    LocalAccessWindowEvidenceArchive,
+    LocalAccessWindowIncident,
+    LocalAccessWindowNotification,
+    LocalAccessWindowPreflightRun,
+    LocalHostingProfile,
     WithdrawalDecision,
     WithdrawalExecution,
     WithdrawalExecutionDecision,
@@ -574,6 +593,31 @@ from .staging_activation import (
     staging_activation_status_context,
     submit_staging_deployment_approval,
     update_staging_server_profile,
+)
+from .local_access_windows import (
+    add_allowed_user,
+    approve_local_access_window,
+    can_manage_local_access_windows,
+    can_view_local_access_windows,
+    cancel_local_access_window,
+    close_local_access_window,
+    create_backup_evidence,
+    create_cloudflare_access_evidence,
+    create_incident,
+    create_local_access_window,
+    create_local_hosting_profile,
+    create_notification,
+    export_local_access_window_report,
+    finalise_local_access_window,
+    generate_local_access_window_archive,
+    get_local_access_window_dashboard_summary,
+    local_access_window_status_context,
+    protected_local_access_window_archive_download,
+    require_local_access_window_manage,
+    require_local_access_window_view,
+    run_local_access_window_preflight,
+    seed_local_access_window_checklist,
+    update_local_hosting_profile,
 )
 from .services import (
     calculate_current_nav,
@@ -1691,6 +1735,38 @@ def dashboard(request):
                         latest_activation_approval.get_status_display() if latest_activation_approval else "Not recorded",
                         f"Critical failed: {activation_summary['failed_critical_steps']}",
                         "flag",
+                    ),
+                ]
+            )
+        if can_view_local_access_windows(request.user):
+            local_access_summary = get_local_access_window_dashboard_summary()
+            latest_local_window = local_access_summary["latest_window"]
+            latest_local_preflight = local_access_summary["latest_preflight"]
+            cards.extend(
+                [
+                    (
+                        "Local Access Window",
+                        latest_local_window.get_status_display() if latest_local_window else "Not scheduled",
+                        latest_local_window.window_reference if latest_local_window else "Create local access window",
+                        "globe",
+                    ),
+                    (
+                        "Cloudflare Access Evidence",
+                        local_access_summary["latest_access_evidence"].get_status_display() if local_access_summary["latest_access_evidence"] else "Not recorded",
+                        "External users disabled by default",
+                        "shield",
+                    ),
+                    (
+                        "Local Access Preflight",
+                        latest_local_preflight.get_status_display() if latest_local_preflight else "Not run",
+                        f"Critical blockers: {local_access_summary['critical_blockers']}",
+                        "activity",
+                    ),
+                    (
+                        "Local Access Archive",
+                        local_access_summary["latest_archive"].get_status_display() if local_access_summary["latest_archive"] else "Not generated",
+                        "Protected evidence archive",
+                        "archive",
                     ),
                 ]
             )
@@ -5752,6 +5828,327 @@ def staging_activation_runbook(request):
 
 
 @login_required
+def local_access_windows_dashboard(request):
+    require_local_access_window_view(request.user)
+    context = local_access_window_status_context()
+    return render(
+        request,
+        "fund/local_access_windows_dashboard.html",
+        {"page_title": "Local Access Windows", **context, "can_manage": can_manage_local_access_windows(request.user)},
+    )
+
+
+@login_required
+def local_access_profile_list(request):
+    require_local_access_window_view(request.user)
+    return render(
+        request,
+        "fund/local_access_windows_profiles.html",
+        {
+            "page_title": "Local Hosting Profiles",
+            "profiles": LocalHostingProfile.objects.select_related("created_by")[:200],
+            "can_manage": can_manage_local_access_windows(request.user),
+        },
+    )
+
+
+@login_required
+def local_access_profile_new(request):
+    require_local_access_window_manage(request.user)
+    form = LocalHostingProfileForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            profile = create_local_hosting_profile(request.user, form.cleaned_data)
+            messages.success(request, "Local hosting profile created.")
+            return redirect("local_access_profile_detail", pk=profile.pk)
+        except (ValidationError, PermissionDenied) as exc:
+            messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    return render(request, "fund/local_access_windows_form.html", {"page_title": "New Local Hosting Profile", "form": form})
+
+
+@login_required
+def local_access_profile_detail(request, pk):
+    require_local_access_window_view(request.user)
+    profile = get_object_or_404(LocalHostingProfile.objects.select_related("created_by"), pk=pk)
+    can_manage = can_manage_local_access_windows(request.user)
+    form = LocalHostingProfileForm(request.POST or None, instance=profile)
+    if request.method == "POST":
+        require_local_access_window_manage(request.user)
+        if form.is_valid():
+            try:
+                update_local_hosting_profile(profile, request.user, form.cleaned_data)
+                messages.success(request, "Local hosting profile updated.")
+                return redirect("local_access_profile_detail", pk=profile.pk)
+            except (ValidationError, PermissionDenied) as exc:
+                messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    return render(
+        request,
+        "fund/local_access_windows_profile_detail.html",
+        {"page_title": profile.name, "profile": profile, "form": form, "windows": profile.access_windows.all()[:50], "evidence": profile.access_evidence.all()[:50], "can_manage": can_manage},
+    )
+
+
+@login_required
+def local_access_window_list(request):
+    require_local_access_window_view(request.user)
+    return render(
+        request,
+        "fund/local_access_windows_window_list.html",
+        {
+            "page_title": "Access Windows",
+            "windows": LocalAccessWindow.objects.select_related("profile", "cloudflare_access_evidence", "created_by", "approved_by", "opened_by", "closed_by")[:200],
+            "can_manage": can_manage_local_access_windows(request.user),
+        },
+    )
+
+
+@login_required
+def local_access_window_new(request):
+    require_local_access_window_manage(request.user)
+    form = LocalAccessWindowForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            window = create_local_access_window(request.user, form.cleaned_data["profile"], form.cleaned_data)
+            messages.success(request, "Local access window scheduled.")
+            return redirect("local_access_window_detail", pk=window.pk)
+        except (ValidationError, PermissionDenied) as exc:
+            messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    return render(request, "fund/local_access_windows_form.html", {"page_title": "New Local Access Window", "form": form})
+
+
+@login_required
+def local_access_window_detail(request, pk):
+    require_local_access_window_view(request.user)
+    window = get_object_or_404(LocalAccessWindow.objects.select_related("profile", "cloudflare_access_evidence", "created_by", "approved_by", "opened_by", "closed_by", "finalised_by"), pk=pk)
+    return render(
+        request,
+        "fund/local_access_windows_window_detail.html",
+        {
+            "page_title": window.window_reference,
+            "window": window,
+            "allowed_users": window.allowed_users.select_related("user", "member__role")[:200],
+            "checklist": window.checklist_items.select_related("completed_by")[:300],
+            "preflights": window.preflight_runs.select_related("created_by")[:50],
+            "backups": window.backup_evidence.select_related("created_by", "backup_record")[:50],
+            "notifications": window.notifications.select_related("sent_by")[:50],
+            "incidents": window.incidents.select_related("reported_by", "resolved_by")[:50],
+            "archives": window.evidence_archives.select_related("generated_by")[:50],
+            "decisions": window.decisions.select_related("created_by")[:100],
+            "can_manage": can_manage_local_access_windows(request.user),
+        },
+    )
+
+
+def _local_access_window_action(request, pk, action):
+    require_local_access_window_manage(request.user)
+    window = get_object_or_404(LocalAccessWindow, pk=pk)
+    form = LocalAccessWindowActionForm(request.POST or None, action=action)
+    labels = {
+        "approve": ("Approve Local Access Window", "Approve"),
+        "preflight": ("Run Local Access Preflight", "Run preflight"),
+        "open": ("Open Local Access Window", "Open"),
+        "close": ("Close Local Access Window", "Close"),
+        "cancel": ("Cancel Local Access Window", "Cancel"),
+        "finalise": ("Finalise Local Access Window", "Finalise"),
+        "archive": ("Generate Local Access Evidence Archive", "Generate archive"),
+    }
+    if request.method == "POST" and form.is_valid():
+        try:
+            if action == "approve":
+                approve_local_access_window(window, request.user, reason=form.cleaned_data.get("reason", ""))
+            elif action == "preflight":
+                run_local_access_window_preflight(window, actor=request.user)
+            elif action == "open":
+                open_local_access_window(window, request.user, manual_tunnel_running_confirmed=form.cleaned_data.get("confirm_tunnel_running"), reason=form.cleaned_data.get("reason", ""))
+            elif action == "close":
+                close_local_access_window(
+                    window,
+                    request.user,
+                    manual_tunnel_stopped_confirmed=form.cleaned_data.get("confirm_tunnel_stopped"),
+                    incidents_reviewed=form.cleaned_data.get("incidents_reviewed"),
+                    reason=form.cleaned_data.get("reason", ""),
+                )
+            elif action == "cancel":
+                cancel_local_access_window(window, request.user, form.cleaned_data["reason"])
+            elif action == "finalise":
+                finalise_local_access_window(window, request.user, reason=form.cleaned_data.get("reason", ""))
+            elif action == "archive":
+                generate_local_access_window_archive(window, actor=request.user, notes=form.cleaned_data.get("reason", ""))
+            messages.success(request, "Local access window updated.")
+            return redirect("local_access_window_detail", pk=window.pk)
+        except (ValidationError, PermissionDenied) as exc:
+            messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    title, button = labels[action]
+    return render(request, "fund/local_access_windows_action.html", {"page_title": title, "object": window, "form": form, "button_label": button})
+
+
+@login_required
+def local_access_window_approve(request, pk):
+    return _local_access_window_action(request, pk, "approve")
+
+
+@login_required
+def local_access_window_preflight_run(request, pk):
+    return _local_access_window_action(request, pk, "preflight")
+
+
+@login_required
+def local_access_window_open(request, pk):
+    return _local_access_window_action(request, pk, "open")
+
+
+@login_required
+def local_access_window_close(request, pk):
+    return _local_access_window_action(request, pk, "close")
+
+
+@login_required
+def local_access_window_cancel(request, pk):
+    return _local_access_window_action(request, pk, "cancel")
+
+
+@login_required
+def local_access_window_finalise(request, pk):
+    return _local_access_window_action(request, pk, "finalise")
+
+
+@login_required
+def local_access_window_archive_generate(request, pk):
+    return _local_access_window_action(request, pk, "archive")
+
+
+@login_required
+def local_access_window_archive_download(request, pk):
+    require_local_access_window_view(request.user)
+    archive = get_object_or_404(LocalAccessWindowEvidenceArchive.objects.select_related("window"), pk=pk)
+    archive_file = protected_local_access_window_archive_download(archive, request.user)
+    return FileResponse(archive_file.open("rb"), as_attachment=True, filename=archive.archive_filename or archive_file.name.split("/")[-1])
+
+
+@login_required
+def local_access_allowed_user_list(request):
+    require_local_access_window_view(request.user)
+    form = LocalAllowedUserForm(request.POST or None)
+    if request.method == "POST":
+        require_local_access_window_manage(request.user)
+        if form.is_valid():
+            try:
+                add_allowed_user(request.user, form.cleaned_data["window"], data=form.cleaned_data)
+                messages.success(request, "Allowed user recorded.")
+                return redirect("local_access_allowed_user_list")
+            except (ValidationError, PermissionDenied) as exc:
+                messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    return render(
+        request,
+        "fund/local_access_windows_allowed_users.html",
+        {"page_title": "Allowed Users", "allowed_users": LocalAccessWindowAllowedUser.objects.select_related("window", "user", "member__role")[:300], "form": form, "can_manage": can_manage_local_access_windows(request.user)},
+    )
+
+
+@login_required
+def local_access_access_evidence_new(request):
+    require_local_access_window_manage(request.user)
+    form = CloudflareAccessEvidenceForm(request.POST or None, request.FILES or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            create_cloudflare_access_evidence(request.user, form.cleaned_data["profile"], form.cleaned_data)
+            messages.success(request, "Cloudflare Access evidence recorded.")
+            return redirect("local_access_allowed_user_list")
+        except (ValidationError, PermissionDenied) as exc:
+            messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    return render(request, "fund/local_access_windows_form.html", {"page_title": "New Cloudflare Access Evidence", "form": form})
+
+
+@login_required
+def local_access_preflight_list(request):
+    require_local_access_window_view(request.user)
+    return render(
+        request,
+        "fund/local_access_windows_preflight.html",
+        {"page_title": "Local Access Preflight", "preflights": LocalAccessWindowPreflightRun.objects.select_related("window", "profile", "created_by")[:200], "can_manage": can_manage_local_access_windows(request.user)},
+    )
+
+
+@login_required
+def local_access_backup_list(request):
+    require_local_access_window_view(request.user)
+    form = LocalBackupEvidenceForm(request.POST or None)
+    if request.method == "POST":
+        require_local_access_window_manage(request.user)
+        if form.is_valid():
+            try:
+                create_backup_evidence(request.user, form.cleaned_data["window"], form.cleaned_data["phase"], form.cleaned_data)
+                messages.success(request, "Backup evidence recorded.")
+                return redirect("local_access_backup_list")
+            except (ValidationError, PermissionDenied) as exc:
+                messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    return render(
+        request,
+        "fund/local_access_windows_backups.html",
+        {"page_title": "Backup Evidence", "backups": LocalAccessWindowBackupEvidence.objects.select_related("window", "backup_record", "created_by")[:200], "form": form, "can_manage": can_manage_local_access_windows(request.user)},
+    )
+
+
+@login_required
+def local_access_notification_list(request):
+    require_local_access_window_view(request.user)
+    form = LocalNotificationForm(request.POST or None)
+    if request.method == "POST":
+        require_local_access_window_manage(request.user)
+        if form.is_valid():
+            try:
+                create_notification(request.user, form.cleaned_data["window"], form.cleaned_data["notification_type"], form.cleaned_data)
+                messages.success(request, "Notification log/template recorded.")
+                return redirect("local_access_notification_list")
+            except (ValidationError, PermissionDenied) as exc:
+                messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    return render(
+        request,
+        "fund/local_access_windows_notifications.html",
+        {"page_title": "Notifications", "notifications": LocalAccessWindowNotification.objects.select_related("window", "sent_by")[:200], "form": form, "can_manage": can_manage_local_access_windows(request.user)},
+    )
+
+
+@login_required
+def local_access_incident_list(request):
+    require_local_access_window_view(request.user)
+    form = LocalIncidentForm(request.POST or None)
+    if request.method == "POST":
+        require_local_access_window_manage(request.user)
+        if form.is_valid():
+            try:
+                create_incident(request.user, form.cleaned_data["window"], form.cleaned_data)
+                messages.success(request, "Incident recorded.")
+                return redirect("local_access_incident_list")
+            except (ValidationError, PermissionDenied) as exc:
+                messages.error(request, exc.messages[0] if hasattr(exc, "messages") else str(exc))
+    return render(
+        request,
+        "fund/local_access_windows_incidents.html",
+        {"page_title": "Incidents", "incidents": LocalAccessWindowIncident.objects.select_related("window", "reported_by", "resolved_by")[:200], "form": form, "can_manage": can_manage_local_access_windows(request.user)},
+    )
+
+
+@login_required
+def local_access_reports(request):
+    require_local_access_window_view(request.user)
+    form = LocalAccessWindowReportForm(request.GET or None)
+    if form.is_valid() and request.GET.get("download"):
+        return export_local_access_window_report(request.user, filters=form.cleaned_data)
+    return render(request, "fund/local_access_windows_reports.html", {"page_title": "Local Access Window Reports", "form": form})
+
+
+@login_required
+def local_access_runbook(request):
+    require_local_access_window_view(request.user)
+    return render(
+        request,
+        "fund/local_access_windows_runbook.html",
+        {"page_title": "Local Access Window Runbook", "summary": get_local_access_window_dashboard_summary(), "can_manage": can_manage_local_access_windows(request.user)},
+    )
+
+
+@login_required
 def operations_runbooks(request):
     require_operations_view(request.user)
     runbooks = [
@@ -5768,6 +6165,7 @@ def operations_runbooks(request):
         ("Staging deployment dry-run checklist", "Validate GitHub source handoff, staging env templates, production settings import, collectstatic, migration plan, protected media, and evidence archive generation without deploying.", [("Staging Deployment", "staging_deployment_dashboard"), ("Staging Readiness", "staging_readiness_dashboard"), ("Staging Reports", "staging_reports")]),
         ("Critical readiness closure checklist", "Classify critical/high readiness blockers, close evidence-based items, accept only local-only risks with expiry, and record internal go/no-go without deploying.", [("Readiness Closure", "readiness_closure_dashboard"), ("Closure Plans", "readiness_closure_plan_list"), ("Readiness Go/No-Go", "readiness_go_no_go_list")]),
         ("Real staging VPS rehearsal checklist", "Create redacted staging server profiles, run plan-only/local rehearsals, remote preflight, smoke tests, backup drills, and protected activation archive generation without production deployment.", [("Staging Activation", "staging_activation_dashboard"), ("Server Profiles", "staging_server_profile_list"), ("Activation Approvals", "staging_approval_list")]),
+        ("Cloudflare local access window checklist", "Run locally, require Cloudflare Access evidence, approve a scheduled window, manually start/stop Cloudflare Tunnel, record backup evidence, and generate protected archive evidence.", [("Local Access Windows", "local_access_windows_dashboard"), ("Allowed Users", "local_access_allowed_user_list"), ("Runbook", "local_access_runbook")]),
     ]
     return render(request, "fund/operations_runbooks.html", {"page_title": "Operational Runbooks", "runbooks": runbooks})
 

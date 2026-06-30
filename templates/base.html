@@ -21,6 +21,11 @@
     <div class="page-wrapper">
       {% include "partials/navbar.html" %}
       <div class="page-content">
+        {% if portal_availability_banner %}
+          <div class="alert alert-{{ portal_availability_banner.level }} py-2 mb-3" role="status">
+            {{ portal_availability_banner.message }}
+          </div>
+        {% endif %}
         {% if messages %}
           <div class="mb-3">
             {% for message in messages %}

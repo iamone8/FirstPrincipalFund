@@ -1891,6 +1891,47 @@ Real `.env.staging`, SSH keys, passwords, tokens, SMTP passwords, database passw
 
 See `docs/real-staging-vps-deployment-rehearsal.md`.
 
+## Milestone 31: Cloudflare Tunnel Local Access Window Mode
+
+Milestone 31 pivots the immediate hosting path to local hosting with controlled online access windows through Cloudflare Tunnel and Cloudflare Access. It does not deploy a VPS, change DNS automatically, automate SSL, store Cloudflare tokens, start/stop tunnels, use router port forwarding, or enable always-online access.
+
+Key routes:
+
+```text
+/local-access-windows/
+/local-access-windows/profiles/
+/local-access-windows/windows/
+/local-access-windows/allowed-users/
+/local-access-windows/preflight/
+/local-access-windows/backups/
+/local-access-windows/notifications/
+/local-access-windows/incidents/
+/local-access-windows/reports/
+/local-access-windows/runbook/
+```
+
+Docker/PostgreSQL local-online commands:
+
+```powershell
+Copy-Item .env.local_online.example .env.local_online
+docker compose --env-file .env.local_online up -d
+docker compose exec web python manage.py migrate
+docker compose exec web python manage.py seed_milestone31_demo --generate-archive
+docker compose exec web python manage.py local_online_settings_check
+docker compose exec web python manage.py local_access_window_preflight
+docker compose exec web python manage.py local_access_window_status
+```
+
+Opening and closing windows records manual confirmations only:
+
+```powershell
+docker compose exec web python manage.py open_local_access_window --confirm-tunnel-running
+docker compose exec web python manage.py close_local_access_window --confirm-tunnel-stopped --incidents-reviewed
+docker compose exec web python manage.py generate_local_access_window_archive
+```
+
+The real `.env.local_online`, Cloudflare tokens, tunnel credentials, database files, protected media, backups, exports, and generated archives must stay out of Git. See `docs/cloudflare-tunnel-local-access-window-mode.md`.
+
 ## Recommended Phase 2 Options
 
 Recommended Phase 2 options:

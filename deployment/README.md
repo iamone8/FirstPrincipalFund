@@ -81,3 +81,26 @@ python manage.py create_staging_activation_approval --conditional
 ```
 
 `staging_remote_preflight --execute` records an explicit execute flag, but the app still does not run automated remote shell deployment commands. Store real `.env.staging`, SSH keys, passwords, tokens, SMTP secrets, and database passwords outside the repository and outside the database.
+
+## Milestone 31 Local Cloudflare Access Window Mode
+
+Milestone 31 defers real VPS work and adds local-online operation through Cloudflare Tunnel and Cloudflare Access. The app records profile, Cloudflare Access evidence, allowed users, preflight, backups, incidents, notifications, lifecycle decisions, and protected archives.
+
+Use:
+
+```powershell
+Copy-Item .env.local_online.example .env.local_online
+docker compose --env-file .env.local_online up -d
+docker compose exec web python manage.py local_online_settings_check
+docker compose exec web python manage.py local_access_window_preflight --fail-on-critical
+```
+
+Cloudflare Tunnel start/stop is manual and must be confirmed in the app:
+
+```powershell
+docker compose exec web python manage.py open_local_access_window --confirm-tunnel-running
+docker compose exec web python manage.py close_local_access_window --confirm-tunnel-stopped --incidents-reviewed
+docker compose exec web python manage.py generate_local_access_window_archive
+```
+
+Do not commit `.env.local_online`, Cloudflare API tokens, tunnel credentials, database files, backups, protected media, generated archives, or member-sensitive exports. Do not use router port forwarding. See `docs/cloudflare-tunnel-local-access-window-mode.md`.
