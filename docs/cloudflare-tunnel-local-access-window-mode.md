@@ -18,21 +18,42 @@ Router port forwarding is not allowed because it exposes the local network direc
 
 ## Local-Online Environment
 
-Copy the safe example and fill only local secrets on your machine:
+Keep Cloudflare Tunnel stopped during configuration validation. Copy the safe example only if there is no existing local-online env file, then supply local secrets privately:
 
 ```powershell
-Copy-Item .env.local_online.example .env.local_online
+if (-not (Test-Path .env.local_online)) { Copy-Item .env.local_online.example .env.local_online }
 ```
 
 The real `.env.local_online` is ignored by Git. Do not commit it.
 
-Start local-online Docker mode:
+Start local-online Docker mode with both Compose files in this order:
 
 ```powershell
-docker compose --env-file .env.local_online up -d
+docker compose --env-file .env.local_online -f docker-compose.yml -f docker-compose.local-online.yml up -d
+docker compose --env-file .env.local_online -f docker-compose.yml -f docker-compose.local-online.yml exec web python manage.py local_online_settings_check --format json
 ```
 
-Run migrations and seed:
+Compose `--env-file` supplies interpolation values; it does not automatically inject all variables into the container. The explicit override forwards DEBUG, hosts, CSRF origins, secure cookies, the proxy HTTPS header, 2FA policy, external-user policy, local-access-window settings, and storage paths. It normalizes the canonical and `DJANGO_` aliases according to the existing settings parser. The Django secret is required from the private environment, never copied into the override. Database configuration, volumes, email configuration, and other base service settings are inherited. There is no Redis service in this configuration.
+
+Inspect the JSON payload: `status` must be `passed`, with no critical failures or high warnings. Do not rely on exit code alone. Secure cookies require HTTPS for browser authentication; a plain-HTTP localhost login is not verification of the real Cloudflare HTTPS flow. The proxy header is appropriate only behind a trusted proxy; this repair is not authorization to expose `runserver` or the Docker ports publicly.
+
+This repair does not change static serving, run Cloudflare, open a window, or enable external users. Known Milestone 32 live-integration work remains: DEBUG=False external static serving, Cloudflare HTTPS login CSRF, Cloudflare One-Time PIN, Founder-only external Django login/TOTP, and tunnel shutdown/external unreachability.
+
+### Normal Development
+
+Normal development still uses the unchanged base Compose file. To switch back after using local-online mode, first ensure the tunnel is stopped, then:
+
+```powershell
+docker compose down
+docker compose up -d
+docker compose exec web python manage.py check
+```
+
+Do not use `down -v`: the database and protected storage volumes must be retained. Do not expose development mode through a tunnel. `exec` uses the already-running container's environment; it cannot switch modes. Recreate with the appropriate `up -d` command whenever changing modes or environment values.
+
+### Demo Data
+
+The base startup command already runs migrations. Seed only a dedicated disposable demo database, not the active operator database during a configuration repair:
 
 ```powershell
 docker compose exec web python manage.py migrate

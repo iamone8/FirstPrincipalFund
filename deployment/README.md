@@ -89,11 +89,16 @@ Milestone 31 defers real VPS work and adds local-online operation through Cloudf
 Use:
 
 ```powershell
-Copy-Item .env.local_online.example .env.local_online
-docker compose --env-file .env.local_online up -d
-docker compose exec web python manage.py local_online_settings_check
+if (-not (Test-Path .env.local_online)) { Copy-Item .env.local_online.example .env.local_online }
+# Fill local secrets privately; do not replace an existing env file.
+docker compose --env-file .env.local_online -f docker-compose.yml -f docker-compose.local-online.yml up -d
+docker compose --env-file .env.local_online -f docker-compose.yml -f docker-compose.local-online.yml exec web python manage.py local_online_settings_check --format json
 docker compose exec web python manage.py local_access_window_preflight --fail-on-critical
 ```
+
+`--env-file` only provides interpolation values. The explicit local-online override forwards them to Django, normalizes its existing aliases, and preserves the base database, volumes, and other service settings. A nonempty Django secret must be supplied privately. The real env file remains ignored. Normal development still uses `docker compose up -d`; after using the override, keep the tunnel stopped and run `docker compose down` followed by `docker compose up -d` to restore development configuration. Never add `-v` when preserving data.
+
+Keep the tunnel stopped for the baseline configuration repair. Inspect the check's JSON status and individual checks even if its process exits zero. This is not an external-access approval: DEBUG=False static serving and real Cloudflare HTTPS/OTP/Django TOTP/shutdown verification remain Milestone 32 integration work. No static-serving or Cloudflare changes are included here.
 
 Cloudflare Tunnel start/stop is manual and must be confirmed in the app:
 

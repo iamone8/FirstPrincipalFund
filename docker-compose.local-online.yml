@@ -1,0 +1,31 @@
+# Explicitly opt in with --env-file .env.local_online and both -f arguments.
+# --env-file supplies interpolation values; it does not inject them by itself.
+services:
+  web:
+    environment:
+      SECRET_KEY: ${SECRET_KEY:-${DJANGO_SECRET_KEY:?Set SECRET_KEY or DJANGO_SECRET_KEY in .env.local_online}}
+      DJANGO_SECRET_KEY: ${SECRET_KEY:-${DJANGO_SECRET_KEY:?Set SECRET_KEY or DJANGO_SECRET_KEY in .env.local_online}}
+      # Keep aliases consistent with the existing Django settings precedence.
+      DEBUG: ${DJANGO_DEBUG:-${DEBUG:-False}}
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-${DEBUG:-False}}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-${DJANGO_ALLOWED_HOSTS:-portal.firstprincipalfund.co.uk,localhost,127.0.0.1}}
+      DJANGO_ALLOWED_HOSTS: ${ALLOWED_HOSTS:-${DJANGO_ALLOWED_HOSTS:-portal.firstprincipalfund.co.uk,localhost,127.0.0.1}}
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-${DJANGO_CSRF_TRUSTED_ORIGINS:-https://portal.firstprincipalfund.co.uk}}
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-${DJANGO_CSRF_TRUSTED_ORIGINS:-https://portal.firstprincipalfund.co.uk}}
+      SESSION_COOKIE_SECURE: ${DJANGO_SESSION_COOKIE_SECURE:-${SESSION_COOKIE_SECURE:-True}}
+      DJANGO_SESSION_COOKIE_SECURE: ${DJANGO_SESSION_COOKIE_SECURE:-${SESSION_COOKIE_SECURE:-True}}
+      CSRF_COOKIE_SECURE: ${DJANGO_CSRF_COOKIE_SECURE:-${CSRF_COOKIE_SECURE:-True}}
+      DJANGO_CSRF_COOKIE_SECURE: ${DJANGO_CSRF_COOKIE_SECURE:-${CSRF_COOKIE_SECURE:-True}}
+      SECURE_PROXY_SSL_HEADER: ${SECURE_PROXY_SSL_HEADER:-HTTP_X_FORWARDED_PROTO:https}
+      DJANGO_SECURE_SSL_REDIRECT: ${DJANGO_SECURE_SSL_REDIRECT:-False}
+      SECURITY_DEVELOPMENT_2FA_BYPASS: ${SECURITY_DEVELOPMENT_2FA_BYPASS:-False}
+      EXTERNAL_USERS_ALLOWED: ${EXTERNAL_USERS_ALLOWED:-False}
+      LOCAL_ACCESS_WINDOW_MODE: ${LOCAL_ACCESS_WINDOW_MODE:-True}
+      LOCAL_ACCESS_WINDOW_HOSTNAME: ${LOCAL_ACCESS_WINDOW_HOSTNAME:-portal.firstprincipalfund.co.uk}
+      LOCAL_ACCESS_WINDOW_TUNNEL_NAME: ${LOCAL_ACCESS_WINDOW_TUNNEL_NAME:-fpf-local-access-window}
+      LOCAL_ACCESS_WINDOW_ACCESS_APP_NAME: ${LOCAL_ACCESS_WINDOW_ACCESS_APP_NAME:-First Principal Fund Portal}
+      LOCAL_ACCESS_WINDOW_LOCAL_SERVICE_URL: ${LOCAL_ACCESS_WINDOW_LOCAL_SERVICE_URL:-http://localhost:8000}
+      MEDIA_ROOT: ${MEDIA_ROOT:-/app/media}
+      PROTECTED_MEDIA_ROOT: ${PROTECTED_MEDIA_ROOT:-/app/media/protected}
+      BACKUP_ROOT: ${BACKUP_ROOT:-/app/backups}
+      STATIC_ROOT: ${STATIC_ROOT:-/app/staticfiles}

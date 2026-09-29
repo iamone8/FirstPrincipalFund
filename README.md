@@ -1910,17 +1910,22 @@ Key routes:
 /local-access-windows/runbook/
 ```
 
-Docker/PostgreSQL local-online commands:
+Normal development is unchanged: `docker compose up -d`. Local-online mode requires the explicit override below; `--env-file` alone only supplies Compose interpolation values, not every container environment variable.
+
+Docker/PostgreSQL local-online commands (keep the tunnel stopped during configuration checks):
 
 ```powershell
-Copy-Item .env.local_online.example .env.local_online
-docker compose --env-file .env.local_online up -d
-docker compose exec web python manage.py migrate
-docker compose exec web python manage.py seed_milestone31_demo --generate-archive
-docker compose exec web python manage.py local_online_settings_check
+if (-not (Test-Path .env.local_online)) { Copy-Item .env.local_online.example .env.local_online }
+# Supply local secrets privately before startup; never overwrite an existing env file.
+docker compose --env-file .env.local_online -f docker-compose.yml -f docker-compose.local-online.yml up -d
+docker compose --env-file .env.local_online -f docker-compose.yml -f docker-compose.local-online.yml exec web python manage.py local_online_settings_check --format json
 docker compose exec web python manage.py local_access_window_preflight
 docker compose exec web python manage.py local_access_window_status
 ```
+
+Inspect the settings-check payload, not only its exit code. This override forwards secure-cookie, CSRF, proxy, 2FA, access-window, and storage settings while inheriting the existing database and volumes. It does not start a tunnel, enable external users, or fix DEBUG=False static serving. Passing this gate is not approval for live access; the external static/login/Cloudflare/TOTP/shutdown checks remain Milestone 32 work.
+
+For a disposable demo database only, the existing `docker compose exec web python manage.py seed_milestone31_demo --generate-archive` command remains available. Do not reseed an operator's active database as part of this configuration repair. See the local-access runbook for switching back to development without deleting volumes.
 
 Opening and closing windows records manual confirmations only:
 
