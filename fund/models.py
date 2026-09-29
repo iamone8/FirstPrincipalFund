@@ -8363,6 +8363,7 @@ class LocalAccessWindow(models.Model):
         ADMIN_MAINTENANCE = "admin_maintenance", "Admin Maintenance"
 
     window_reference = models.CharField(max_length=100, unique=True)
+    founder_pilot = models.BooleanField(default=False, editable=False)
     title = models.CharField(max_length=240, default="Local Access Window")
     profile = models.ForeignKey(LocalHostingProfile, on_delete=models.PROTECT, related_name="access_windows")
     planned_start_at = models.DateTimeField()
@@ -8675,6 +8676,8 @@ class LocalAccessWindowDecision(models.Model):
         ARCHIVE_GENERATED = "archive_generated", "Archive Generated"
         ARCHIVE_DOWNLOADED = "archive_downloaded", "Archive Downloaded"
 
+        LIVE_VERIFICATION = "live_verification", "Live Verification"
+
     decision_reference = models.CharField(max_length=100, unique=True)
     window = models.ForeignKey(LocalAccessWindow, on_delete=models.CASCADE, related_name="decisions")
     decision_type = models.CharField(max_length=50, choices=DecisionType.choices)
@@ -8736,6 +8739,92 @@ class LocalAccessWindowEvidenceArchive(models.Model):
 
     def __str__(self):
         return f"{self.archive_reference} - {self.archive_filename or 'archive'}"
+
+
+class LiveEvidenceQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        raise ValidationError("Live verification evidence is append-only.")
+
+    def delete(self):
+        raise ValidationError("Live verification evidence cannot be deleted.")
+
+    def bulk_update(self, objs, fields, batch_size=None):
+        raise ValidationError("Live verification evidence is append-only.")
+
+    def bulk_create(self, objs, **kwargs):
+        if kwargs.get("update_conflicts"):
+            raise ValidationError("Live verification evidence cannot be overwritten.")
+        return super().bulk_create(objs, **kwargs)
+
+
+class LiveEvidenceRecord(models.Model):
+    objects = LiveEvidenceQuerySet.as_manager()
+
+    class Meta:
+        abstract = True
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding or (self.pk and type(self).objects.filter(pk=self.pk).exists()):
+            raise ValidationError("Live verification evidence is immutable.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Live verification evidence cannot be deleted.")
+
+
+class LiveAccessVerificationRun(models.Model):
+    objects = LiveEvidenceQuerySet.as_manager()
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending operator verification"
+        PASSED = "passed", "Passed"
+        FAILED = "failed", "Failed"
+
+    reference = models.CharField(max_length=100, unique=True)
+    window = models.OneToOneField(LocalAccessWindow, on_delete=models.PROTECT, related_name="live_verification")
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="live_verifications")
+    created_at = models.DateTimeField(auto_now_add=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    completion_snapshot = models.JSONField(default=dict)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def save(self, *args, **kwargs):
+        if self.pk and type(self).objects.filter(pk=self.pk).exclude(status=self.Status.PENDING).exists():
+            raise ValidationError("Completed verification runs are immutable; use a new pilot window.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Verification runs cannot be deleted.")
+
+    def __str__(self):
+        return self.reference
+
+
+class LiveAccessVerificationCheck(LiveEvidenceRecord):
+    run = models.ForeignKey(LiveAccessVerificationRun, on_delete=models.PROTECT, related_name="checks")
+    code = models.CharField(max_length=60)
+    passed = models.BooleanField()
+    attestation = models.CharField(max_length=500)
+    recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="live_access_checks")
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["recorded_at"]
+
+
+class FounderPilotSignoff(LiveEvidenceRecord):
+    reference = models.CharField(max_length=100, unique=True)
+    run = models.OneToOneField(LiveAccessVerificationRun, on_delete=models.PROTECT, related_name="signoff")
+    archive = models.ForeignKey(LocalAccessWindowEvidenceArchive, on_delete=models.PROTECT, related_name="pilot_signoffs")
+    signed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="founder_pilot_signoffs")
+    signed_at = models.DateTimeField(auto_now_add=True)
+    summary = models.JSONField(default=dict)
+
+    def __str__(self):
+        return self.reference
 
 
 class Phase1ReadinessCheck(models.Model):

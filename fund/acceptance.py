@@ -724,6 +724,7 @@ ROUTE_PERMISSION_MATRIX = [
     ("staging_activation_reports", "/staging-activation/reports/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
     ("staging_activation_runbook", "/staging-activation/runbook/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
     ("local_access_windows", "/local-access-windows/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
+    ("live_access_verification", "/local-access-windows/live-verification/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
     ("local_access_profiles", "/local-access-windows/profiles/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
     ("local_access_window_list", "/local-access-windows/windows/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),
     ("local_access_allowed_users", "/local-access-windows/allowed-users/", {"Anonymous": [302], "Founder Admin": [200], "Treasurer": [200], "Secretary": [200], "Auditor": [200], "Founder Member": [403], "Applicant": [403]}),

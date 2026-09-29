@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap grid-margin">
+  <div><h4>Founder Pilot</h4><p class="text-muted mb-0">{{ window.window_reference }}</p></div>
+  <a class="btn btn-outline-primary" href="{% url 'local_access_window_detail' window.pk %}">Window records</a>
+</div>
+<dl class="row">
+  <dt class="col-sm-3">Window</dt><dd class="col-sm-9">{{ window.get_status_display }}</dd>
+  <dt class="col-sm-3">Founder</dt><dd class="col-sm-9">ryanzviuya@gmail.com</dd>
+  <dt class="col-sm-3">Verification</dt><dd class="col-sm-9">{% if run %}{{ run.get_status_display }}{% else %}Not started{% endif %}</dd>
+  <dt class="col-sm-3">Preflight</dt><dd class="col-sm-9">{% if preflight %}{{ preflight.get_status_display }}{% else %}Not run{% endif %}</dd>
+  <dt class="col-sm-3">Access evidence</dt><dd class="col-sm-9">{{ window.cloudflare_access_evidence.evidence_reference|default:"Missing" }}</dd>
+  <dt class="col-sm-3">Signoff</dt><dd class="col-sm-9">{{ run.signoff.reference|default:"Not signed off" }}</dd>
+</dl>
+{% if preflight %}<ul>{% for key in preflight.checks_json.live_pilot.failed_checks %}<li class="text-danger">{{ key }}</li>{% endfor %}</ul>{% endif %}
+{% if can_manage %}
+<form method="post" class="mb-4">
+  {% csrf_token %}{{ form.non_field_errors }}
+  <div class="row">{% for field in form %}<div class="col-md-6 mb-3">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}</div>
+  <button class="btn btn-primary" type="submit">Record Action</button>
+  <a class="btn btn-outline-secondary" href="{% url 'local_access_access_evidence_new' %}">Access evidence</a>
+  <a class="btn btn-outline-secondary" href="{% url 'local_access_backup_list' %}">Backup evidence</a>
+</form>
+{% endif %}
+<div class="table-responsive"><table class="table table-hover">
+  <thead><tr><th>Phase</th><th>Operator attestation</th><th>Result</th></tr></thead>
+  <tbody>{% for check in checks %}<tr><td>{{ check.phase }}</td><td class="text-wrap">{{ check.label }}</td><td>{{ check.result }}</td></tr>{% endfor %}</tbody>
+</table></div>
+<h5 class="mt-4">Protected Evidence Archives</h5>
+<ul>{% for archive in archives %}<li><a href="{% url 'local_access_window_archive_download' archive.pk %}">{{ archive.archive_reference }}</a></li>{% empty %}<li>No archive generated.</li>{% endfor %}</ul>
+{% endblock %}

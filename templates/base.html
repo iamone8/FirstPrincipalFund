@@ -17,9 +17,9 @@
 </head>
 <body data-theme="{{ ui_theme|default:'system' }}" class="fpf-theme-{{ ui_theme|default:'system' }}{% if ui_compact_density %} fpf-compact-density{% endif %}">
   <div class="main-wrapper">
-    {% include "partials/sidebar.html" %}
-    <div class="page-wrapper">
-      {% include "partials/navbar.html" %}
+    {% if request.user.is_authenticated %}{% include "partials/sidebar.html" %}{% endif %}
+    <div class="page-wrapper{% if not request.user.is_authenticated %} ml-0 w-100{% endif %}">
+      {% if request.user.is_authenticated %}{% include "partials/navbar.html" %}{% endif %}
       <div class="page-content">
         {% if portal_availability_banner %}
           <div class="alert alert-{{ portal_availability_banner.level }} py-2 mb-3" role="status">

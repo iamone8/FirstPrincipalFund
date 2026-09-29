@@ -37,7 +37,7 @@ Compose `--env-file` supplies interpolation values; it does not automatically in
 
 Inspect the JSON payload: `status` must be `passed`, with no critical failures or high warnings. Do not rely on exit code alone. Secure cookies require HTTPS for browser authentication; a plain-HTTP localhost login is not verification of the real Cloudflare HTTPS flow. The proxy header is appropriate only behind a trusted proxy; this repair is not authorization to expose `runserver` or the Docker ports publicly.
 
-This repair does not change static serving, run Cloudflare, open a window, or enable external users. Known Milestone 32 live-integration work remains: DEBUG=False external static serving, Cloudflare HTTPS login CSRF, Cloudflare One-Time PIN, Founder-only external Django login/TOTP, and tunnel shutdown/external unreachability.
+The pre-M32 baseline repair did not change static serving or approve live access. M32 now builds on that baseline with Gunicorn, collectstatic and WhiteNoise in this same override, plus localhost-only port bindings. Real external static serving, Cloudflare HTTPS login CSRF, One-Time PIN, Founder-only Django login/TOTP and shutdown/unreachability remain manual observations until the operator records them. Follow the [Founder-only live pilot runbook](founder-only-live-access-pilot.md), not demo seed flows, for M32.
 
 ### Normal Development
 

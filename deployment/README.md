@@ -98,7 +98,11 @@ docker compose exec web python manage.py local_access_window_preflight --fail-on
 
 `--env-file` only provides interpolation values. The explicit local-online override forwards them to Django, normalizes its existing aliases, and preserves the base database, volumes, and other service settings. A nonempty Django secret must be supplied privately. The real env file remains ignored. Normal development still uses `docker compose up -d`; after using the override, keep the tunnel stopped and run `docker compose down` followed by `docker compose up -d` to restore development configuration. Never add `-v` when preserving data.
 
-Keep the tunnel stopped for the baseline configuration repair. Inspect the check's JSON status and individual checks even if its process exits zero. This is not an external-access approval: DEBUG=False static serving and real Cloudflare HTTPS/OTP/Django TOTP/shutdown verification remain Milestone 32 integration work. No static-serving or Cloudflare changes are included here.
+Inspect the check's JSON status and individual checks even if its process exits zero. This is not an external-access approval. M32 now uses collectstatic, Gunicorn and WhiteNoise in the local-online override, with a dedicated static volume and localhost-only origin ports. Production/staging profiles remain unchanged. Real Cloudflare HTTPS/OTP/Django TOTP/shutdown verification is still operator-performed, never inferred from automated tests.
+
+M32 requires Compose 2.24.4+ for `!override` port replacement. Keep `STATIC_ROOT=/app/staticfiles` with the supplied static volume. Recreate the web service after code/static changes. Normal base Compose retains its existing development behavior; do not expose it through a tunnel.
+
+The [Founder-only live pilot runbook](../docs/founder-only-live-access-pilot.md) documents preparation, non-waivable backup/2FA/Access gates, exact commands and manual signoff. No Cloudflare setup or tunnel operation is automated. No VPS/production deployment or additional users are enabled.
 
 Cloudflare Tunnel start/stop is manual and must be confirmed in the app:
 

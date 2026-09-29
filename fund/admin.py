@@ -1278,23 +1278,42 @@ class LocalAccessWindowAdmin(admin.ModelAdmin):
     list_filter = ("status", "mode", "external_users_allowed_during_window")
     search_fields = ("window_reference", "title", "profile__profile_reference")
 
+    def has_change_permission(self, request, obj=None):
+        return not (obj and obj.founder_pilot) and super().has_change_permission(request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+class FounderPilotRelatedReadOnlyMixin:
+    def has_change_permission(self, request, obj=None):
+        return not (obj and obj.window.founder_pilot) and super().has_change_permission(request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        if db_field.name == "window":
+            kwargs["queryset"] = LocalAccessWindow.objects.filter(founder_pilot=False)
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)
+
 
 @admin.register(LocalAccessWindowAllowedUser)
-class LocalAccessWindowAllowedUserAdmin(admin.ModelAdmin):
+class LocalAccessWindowAllowedUserAdmin(FounderPilotRelatedReadOnlyMixin, admin.ModelAdmin):
     list_display = ("allowed_reference", "window", "email", "role", "status", "approved_at")
     list_filter = ("status", "can_access_member_portal", "can_submit_requests", "can_download_statements")
     search_fields = ("allowed_reference", "email", "role", "window__window_reference")
 
 
 @admin.register(LocalAccessWindowChecklistItem)
-class LocalAccessWindowChecklistItemAdmin(admin.ModelAdmin):
+class LocalAccessWindowChecklistItemAdmin(FounderPilotRelatedReadOnlyMixin, admin.ModelAdmin):
     list_display = ("item_reference", "window", "phase", "title", "severity", "required", "status")
     list_filter = ("phase", "severity", "required", "status")
     search_fields = ("item_reference", "title", "window__window_reference")
 
 
 @admin.register(LocalAccessWindowPreflightRun)
-class LocalAccessWindowPreflightRunAdmin(admin.ModelAdmin):
+class LocalAccessWindowPreflightRunAdmin(FounderPilotRelatedReadOnlyMixin, admin.ModelAdmin):
     list_display = ("run_reference", "window", "status", "critical_failures", "high_warnings", "created_at")
     list_filter = ("status",)
     search_fields = ("run_reference", "window__window_reference", "command_output")
@@ -1322,7 +1341,7 @@ class LocalAccessWindowIncidentAdmin(admin.ModelAdmin):
 
 
 @admin.register(LocalAccessWindowDecision)
-class LocalAccessWindowDecisionAdmin(admin.ModelAdmin):
+class LocalAccessWindowDecisionAdmin(FounderPilotRelatedReadOnlyMixin, admin.ModelAdmin):
     list_display = ("decision_reference", "window", "decision_type", "old_status", "new_status", "created_by", "created_at")
     list_filter = ("decision_type", "created_at")
     search_fields = ("decision_reference", "window__window_reference", "rationale")
@@ -1330,7 +1349,29 @@ class LocalAccessWindowDecisionAdmin(admin.ModelAdmin):
 
 
 @admin.register(LocalAccessWindowEvidenceArchive)
-class LocalAccessWindowEvidenceArchiveAdmin(admin.ModelAdmin):
+class LocalAccessWindowEvidenceArchiveAdmin(FounderPilotRelatedReadOnlyMixin, admin.ModelAdmin):
     list_display = ("archive_reference", "window", "archive_filename", "status", "size_bytes", "generated_at")
     list_filter = ("status", "generated_at")
     search_fields = ("archive_reference", "window__window_reference", "archive_filename", "checksum")
+
+
+from .models import FounderPilotSignoff, LiveAccessVerificationCheck, LiveAccessVerificationRun
+
+
+@admin.register(FounderPilotSignoff, LiveAccessVerificationCheck, LiveAccessVerificationRun)
+class LiveVerificationReadOnlyAdmin(admin.ModelAdmin):
+    def has_view_permission(self, request, obj=None):
+        from .local_access_windows import can_view_local_access_windows
+        return can_view_local_access_windows(request.user)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def get_readonly_fields(self, request, obj=None):
+        return tuple(field.name for field in self.model._meta.fields)

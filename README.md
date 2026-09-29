@@ -1923,7 +1923,7 @@ docker compose exec web python manage.py local_access_window_preflight
 docker compose exec web python manage.py local_access_window_status
 ```
 
-Inspect the settings-check payload, not only its exit code. This override forwards secure-cookie, CSRF, proxy, 2FA, access-window, and storage settings while inheriting the existing database and volumes. It does not start a tunnel, enable external users, or fix DEBUG=False static serving. Passing this gate is not approval for live access; the external static/login/Cloudflare/TOTP/shutdown checks remain Milestone 32 work.
+Inspect the settings-check payload, not only its exit code. This override forwards secure-cookie, CSRF, proxy, 2FA, access-window, and storage settings while inheriting the existing database and protected volumes. M32 now enables WhiteNoise, collects static files into a dedicated volume, runs Gunicorn and binds origin ports to localhost only. It never starts a tunnel or enables additional users. Passing this gate is not approval for live access; real Cloudflare/browser checks remain operator-performed.
 
 For a disposable demo database only, the existing `docker compose exec web python manage.py seed_milestone31_demo --generate-archive` command remains available. Do not reseed an operator's active database as part of this configuration repair. See the local-access runbook for switching back to development without deleting volumes.
 
@@ -1936,6 +1936,16 @@ docker compose exec web python manage.py generate_local_access_window_archive
 ```
 
 The real `.env.local_online`, Cloudflare tokens, tunnel credentials, database files, protected media, backups, exports, and generated archives must stay out of Git. See `docs/cloudflare-tunnel-local-access-window-mode.md`.
+
+## Milestone 32: Founder-Only Live Verification
+
+M32 adds a protected live-verification panel under `/local-access-windows/live-verification/`, with auditable operator checks, strict non-waivable opening/closure gates and immutable Founder pilot signoff. New windows permit only `ryanzviuya@gmail.com`; historical M31 failed windows are preserved. No credentials or raw evidence files are accepted in the new checklist.
+
+Migration: `fund.0031_founder_live_access_verification`. The local-online startup command above runs migrations and collectstatic before Gunicorn. Normal development remains unchanged. Django check and synthetic CSRF/TOTP/static tests are not manual Cloudflare evidence.
+
+Required commands: `live_access_verification_status`, `create_founder_pilot_window`, `run_live_access_preflight`, `create_live_access_verification`, `record_live_access_check`, `complete_live_access_verification`, `create_founder_pilot_signoff`. Supporting commands: `record_founder_pilot_backup` and `begin_founder_pilot_shutdown`.
+
+See [Founder-only pilot runbook](docs/founder-only-live-access-pilot.md) for exact commands, backup/evidence preparation, manual OTP/login/TOTP/shutdown checks and signoff. Do not mark the actual pilot passed until the operator has completed and recorded every required check. Milestone 33 is not included.
 
 ## Recommended Phase 2 Options
 

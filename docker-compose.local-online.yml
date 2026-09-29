@@ -1,8 +1,18 @@
 # Explicitly opt in with --env-file .env.local_online and both -f arguments.
 # --env-file supplies interpolation values; it does not inject them by itself.
 services:
+  db:
+    ports: !override
+      - "127.0.0.1:5432:5432"
   web:
+    command: sh -c "python manage.py migrate && python manage.py collectstatic --noinput && exec gunicorn first_principal_fund.wsgi:application --bind 0.0.0.0:8000 --workers 2 --timeout 60"
+    # cloudflared runs manually on the host; never expose the trusted proxy origin to the LAN.
+    ports: !override
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - local_online_static:/app/staticfiles
     environment:
+      DJANGO_USE_WHITENOISE: "True"
       SECRET_KEY: ${SECRET_KEY:-${DJANGO_SECRET_KEY:?Set SECRET_KEY or DJANGO_SECRET_KEY in .env.local_online}}
       DJANGO_SECRET_KEY: ${SECRET_KEY:-${DJANGO_SECRET_KEY:?Set SECRET_KEY or DJANGO_SECRET_KEY in .env.local_online}}
       # Keep aliases consistent with the existing Django settings precedence.
@@ -29,3 +39,6 @@ services:
       PROTECTED_MEDIA_ROOT: ${PROTECTED_MEDIA_ROOT:-/app/media/protected}
       BACKUP_ROOT: ${BACKUP_ROOT:-/app/backups}
       STATIC_ROOT: ${STATIC_ROOT:-/app/staticfiles}
+
+volumes:
+  local_online_static:

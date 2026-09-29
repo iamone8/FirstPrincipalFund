@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import views, live_access_views
 
 
 urlpatterns = [
@@ -560,6 +560,8 @@ urlpatterns = [
     path("staging-activation/reports/", views.staging_activation_reports, name="staging_activation_reports"),
     path("staging-activation/runbook/", views.staging_activation_runbook, name="staging_activation_runbook"),
     path("local-access-windows/", views.local_access_windows_dashboard, name="local_access_windows_dashboard"),
+    path("local-access-windows/live-verification/", live_access_views.verification_list, name="live_access_list"),
+    path("local-access-windows/live-verification/<int:pk>/", live_access_views.verification_detail, name="live_access_detail"),
     path("local-access-windows/profiles/", views.local_access_profile_list, name="local_access_profile_list"),
     path("local-access-windows/profiles/new/", views.local_access_profile_new, name="local_access_profile_new"),
     path("local-access-windows/profiles/<int:pk>/", views.local_access_profile_detail, name="local_access_profile_detail"),
