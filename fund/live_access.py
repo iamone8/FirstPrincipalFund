@@ -281,7 +281,10 @@ def record_live_access_check(run, actor, code, passed, confirmed_by_operator=Fal
         raise ValidationError("A pending run, known check and explicit operator confirmation are required.")
     phase, attestation = CHECKS[code]
     allowed = {"pre": {"scheduled", "draft", "preflight_failed", "ready_to_open"}, "live": {"open"}, "shutdown": {"open", "closing"}}
-    if window.status not in allowed[phase]:
+    # Operators may shut down first and report a failure later, never a late pass.
+    late_failure = (phase == "live" and passed is False and window.status in {"closing", "closed"}
+                    and window.actual_opened_at is not None)
+    if window.status not in allowed[phase] and not late_failure:
         raise ValidationError("This check cannot be recorded in the current window phase.")
     if phase != "shutdown" and run.checks.filter(code=code).exists():
         raise ValidationError("Check evidence is immutable. A failed attempt requires a new pilot, not overwritten evidence.")
@@ -292,7 +295,9 @@ def record_live_access_check(run, actor, code, passed, confirmed_by_operator=Fal
     if window.status == "open" and (code == "tunnel_stopped" or not passed):
         window.status = "closing"
         window.save(update_fields=["status", "updated_at"])
-    _event(window, actor, "operator live check recorded", {"code": code, "passed": passed})
+    _event(window, actor, "operator live check recorded", {
+        "code": code, "passed": passed, "reported_after_open_phase": late_failure,
+    })
     return check
 
 
@@ -319,7 +324,7 @@ def begin_pilot_shutdown(window, actor):
 
 
 @transaction.atomic
-def complete_live_access_verification(run, actor):
+def complete_live_access_verification(run, actor, *, failed_check=None, confirmed_by_operator=False):
     _manage(actor)
     run = LiveAccessVerificationRun.objects.select_for_update().select_related("window").get(pk=run.pk)
     if run.status != "pending":
@@ -327,13 +332,18 @@ def complete_live_access_verification(run, actor):
     if run.window.status not in {"closed", "finalised"}:
         raise ValidationError("Close the window with shutdown evidence before completing verification.")
     require_pilot_closure(run.window)
+    if failed_check is not None:
+        if failed_check not in CHECKS or CHECKS[failed_check][0] != "live":
+            raise ValidationError("Select the observed failed live check; unreached checks must remain unrecorded.")
+        record_live_access_check(run, actor, failed_check, False, confirmed_by_operator)
     results = dict(run.checks.order_by("recorded_at", "pk").values_list("code", "passed"))
     any_failed = run.checks.filter(passed=False).exists()
     if not any_failed and set(results) != set(CHECKS):
         raise ValidationError("All manual browser checks must be recorded; pending is not passed.")
     run.status = "passed" if not any_failed and set(results) == set(CHECKS) and all(results.values()) else "failed"
     run.completed_at = timezone.now()
-    run.completion_snapshot = {"checks": results, "operator_recorded": True, "window_closed": True}
+    run.completion_snapshot = {"checks": results, "operator_recorded": True, "window_closed": True,
+                               "pending_checks": [code for code in CHECKS if code not in results]}
     run.save(update_fields=["status", "completed_at", "completion_snapshot"])
     _event(run.window, actor, "live verification completed", {"status": run.status})
     return run

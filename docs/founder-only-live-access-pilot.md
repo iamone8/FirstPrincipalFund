@@ -66,6 +66,10 @@ Secure cookies mean plain HTTP localhost is not the live browser-login test.
   denied. The health endpoint and public static assets are not private evidence.
 - The exact application allowlist is a second gate, not a replacement for Cloudflare
   Access. This milestone does not independently validate Access JWT signatures.
+- During an open pilot, anonymous GET/HEAD `/` redirects to Django login, or to the
+  existing TOTP challenge for the approved pending session. This entry point never
+  renders the dashboard. Anonymous internal pages remain denied. Cloudflare headers
+  are not treated as Django identity; password, CSRF and TOTP checks still apply.
 
 Routes: `/local-access-windows/live-verification/` and
 `/local-access-windows/live-verification/<window-id>/`. Entry is available from the
@@ -208,6 +212,42 @@ docker compose exec web python manage.py create_founder_pilot_signoff --run <RUN
 All required checks must be operator-recorded and passed for successful completion.
 A failed pilot may be safely closed/completed/archived/finalised, but cannot receive
 a passing signoff. New attempts use new windows. No historical check is changed.
+
+### Failure Reported After Shutdown
+
+If a live failure was observed but the operator shut down and closed the window
+before recording it, use the explicit failed-completion action below. It requires
+a genuinely opened, now closed pilot, explicit operator confirmation, existing
+tunnel-stop/unreachability/incident evidence and a verified post-shutdown backup.
+It appends a failed observation with the current recording timestamp and an audit
+marker that it was reported after the open phase. It does not backdate evidence,
+change opening/closing timestamps, reopen the window or replace an existing check.
+
+For the first real failed pilot, the operator reported `styled_login` failed:
+
+```powershell
+docker compose exec web python manage.py complete_live_access_verification --run FPF-LIVE-20260929-FA69F74A --failed-check styled_login --confirmed-by-operator
+docker compose exec web python manage.py generate_local_access_window_archive --window FPF-LAW-WIN-20260929-CFB2D10C --actor-email ryanzviuya@gmail.com
+docker compose exec web python manage.py finalise_local_access_window --window FPF-LAW-WIN-20260929-CFB2D10C --actor-email ryanzviuya@gmail.com
+```
+
+This is a one-time recovery sequence, not a seed or retry command. Check current
+status first; completed verification is immutable and is not re-completed. If the
+failed check was already recorded, use `complete_live_access_verification --run
+<RUN>` without `--failed-check`. Only an unrecorded live failure may be appended
+after closure; late passes and replacement of previous observations are forbidden.
+
+The UI provides the same service through `complete_failed`, with the observed
+check and operator confirmation selected. It never uses the separate result field
+to turn this action into a pass. Unreached checks remain absent from observations,
+appear as `Not recorded` after completion, and are listed in the snapshot's
+`pending_checks`. The verification becomes `failed`, never `passed`.
+
+Generate a fresh current protected archive after failed completion. The previous
+archive record and bytes remain historical; storage gives the new archive a
+distinct filename. Finalisation still checks the new archive checksum and all
+shutdown gates. A failed run cannot receive a passing FounderPilotSignoff. A fresh
+pilot may be created afterward, but is never created or opened by recovery.
 
 The M31 protected download route serves the archive from
 `/app/media/protected/local_access_windows/`. For M32 it contains exactly

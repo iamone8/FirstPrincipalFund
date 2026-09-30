@@ -25,8 +25,11 @@ class LiveCommand(BaseCommand):
             parser.add_argument("--fail-on-error", action="store_true")
         if self.operation in {"record", "complete", "signoff"}:
             parser.add_argument("--run", required=True)
-        if self.operation in {"record", "signoff"}:
+        if self.operation in {"record", "signoff", "complete"}:
             parser.add_argument("--confirmed-by-operator", action="store_true")
+        if self.operation == "complete":
+            parser.add_argument("--failed-check", choices=[code for code, item in live.CHECKS.items() if item[0] == "live"],
+                                help="Append an operator-observed failure after closure and complete as failed; never marks unreached checks passed.")
         if self.operation == "record":
             parser.add_argument("--check", choices=list(live.CHECKS), required=True)
             parser.add_argument("--result", choices=["passed", "failed"], required=True)
@@ -91,7 +94,8 @@ class LiveCommand(BaseCommand):
                 check = live.record_live_access_check(run, actor, options["check"], options["result"] == "passed", options["confirmed_by_operator"])
                 payload = {"check": check.code, "passed": check.passed, "recorded_at": check.recorded_at}
             elif self.operation == "complete":
-                run = live.complete_live_access_verification(run, actor)
+                run = live.complete_live_access_verification(run, actor, failed_check=options["failed_check"],
+                                                           confirmed_by_operator=options["confirmed_by_operator"])
                 payload = {"reference": run.reference, "status": run.status}
             else:
                 signoff = live.create_founder_pilot_signoff(run, actor, options["confirmed_by_operator"])

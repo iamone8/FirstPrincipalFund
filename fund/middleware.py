@@ -1,6 +1,8 @@
 from django.conf import settings
 from django.db import DatabaseError
 from django.http import HttpResponse
+from django.shortcuts import redirect
+from django.urls import reverse
 from django.utils import timezone
 
 
@@ -35,6 +37,12 @@ class FounderPilotAccessMiddleware:
         pending_id = request.session.get("pending_2fa_user_id")
         if (user.is_authenticated and user.pk != allowed_id) or (pending_id and pending_id != allowed_id):
             return HttpResponse("Access denied.", status=403)
+        # Access returns visitors to the portal root before Django knows their identity.
+        # Redirect only this entry point; do not expose the root's dashboard target.
+        if not user.is_authenticated and request.path == reverse("home") and request.method in {"GET", "HEAD"}:
+            response = redirect("security_2fa_login" if pending_id else "login")
+            response["Cache-Control"] = "no-store, private"
+            return response
         if request.method == "POST" and request.path in {"/accounts/login/", "/admin/login/"}:
             if request.POST.get("username", "").strip().lower() != FOUNDER_EMAIL:
                 return HttpResponse("Access denied.", status=403)

@@ -14,6 +14,7 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.db import transaction
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -307,6 +308,9 @@ class Milestone32LivePilotTests(TestCase):
         response = client.post(login, data, HTTP_ORIGIN="https://" + live.HOSTNAME)
         self.assertRedirects(response, reverse("security_2fa_login"), fetch_redirect_response=False)
         self.assertTrue(client.cookies[settings.SESSION_COOKIE_NAME]["secure"])
+        self.assertNotIn("_auth_user_id", client.session)
+        self.assertEqual(client.get(reverse("dashboard")).status_code, 403)
+        self.assertRedirects(client.get(reverse("home")), reverse("security_2fa_login"), fetch_redirect_response=False)
         otp_url = reverse("security_2fa_login")
         client.get(otp_url)
         code = totp_code(self.founder.two_factor.secret)
@@ -317,6 +321,10 @@ class Milestone32LivePilotTests(TestCase):
         response = client.post(otp_url, otp_data, HTTP_ORIGIN="https://" + live.HOSTNAME)
         self.assertRedirects(response, reverse("dashboard"), fetch_redirect_response=False)
         self.assertEqual(client.get(reverse("dashboard")).status_code, 200)
+        client.post(reverse("logout"), {"csrfmiddlewaretoken": client.cookies[settings.CSRF_COOKIE_NAME].value},
+                    HTTP_ORIGIN="https://" + live.HOSTNAME)
+        self.assertNotIn("_auth_user_id", client.session)
+        self.assertEqual(client.get(reverse("dashboard")).status_code, 403)
         self.assertEqual(self.run.checks.count(), 2)  # Synthetic auth does not record manual observations.
 
     def test_public_hostname_denies_closed_windows_other_users_and_expired_windows(self):
@@ -379,3 +387,218 @@ class Milestone32LivePilotTests(TestCase):
             with self.assertRaises(RuntimeError):
                 self.record("access_policy")
         self.assertEqual(self.run.checks.count(), before)
+
+    def test_open_portal_root_redirects_anonymous_to_login_not_dashboard(self):
+        self.open()
+        public = Client(HTTP_HOST=live.HOSTNAME, HTTP_X_FORWARDED_PROTO="https")
+        response = public.get(reverse("home"), follow=True)
+        self.assertEqual(response.redirect_chain, [(reverse("login"), 302)])
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "csrfmiddlewaretoken")
+        self.assertEqual(public.post(reverse("home")).status_code, 403)
+
+    def test_closed_pilot_can_record_observed_live_failure_without_reopening(self):
+        self.open()
+        self.close(all_live_checks=False)
+        old_window = (self.window.actual_opened_at, self.window.actual_closed_at)
+        old_checks = list(self.run.checks.values())
+        failure = self.record("styled_login", False)
+        self.assertFalse(failure.passed)
+        self.assertEqual(old_checks, list(self.run.checks.exclude(pk=failure.pk).values()))
+        self.window.refresh_from_db()
+        self.assertEqual(self.window.status, "closed")
+        self.assertEqual(old_window, (self.window.actual_opened_at, self.window.actual_closed_at))
+        with self.assertRaises(ValidationError):
+            self.record("valid_totp", True)
+        with self.assertRaises(ValidationError):
+            self.record("styled_login", True)
+
+    def test_anonymous_auth_entry_does_not_expose_private_routes_or_trust_headers(self):
+        self.open()
+        public = Client(HTTP_HOST=live.HOSTNAME, HTTP_X_FORWARDED_PROTO="https",
+                        HTTP_CF_ACCESS_AUTHENTICATED_USER_EMAIL=live.FOUNDER_EMAIL,
+                        HTTP_CF_ACCESS_JWT_ASSERTION="untrusted-test-value")
+        for path in ("/dashboard/", "/my/statements/", "/member-accounts/", "/operations/",
+                     "/governance/", "/ledger/", "/search/", "/admin/", "/security/2fa/setup/",
+                     "/media/protected/private.pdf"):
+            with self.subTest(path=path):
+                self.assertEqual(public.get(path).status_code, 403)
+        self.assertEqual(public.get(reverse("login")).status_code, 200)
+        self.assertRedirects(public.get(reverse("security_2fa_login")), reverse("login"), fetch_redirect_response=False)
+        self.assertNotIn("_auth_user_id", public.session)
+
+    def test_member_applicant_and_other_founder_cannot_exploit_auth_routes(self):
+        self.open()
+        for role, status in (("Founder Member", "active"), ("Read-Only Member", "applicant"), ("Founder Admin", "active")):
+            with self.subTest(role=role, status=status):
+                self.member.profile.role = Role.objects.get(name=role)
+                self.member.profile.status = status
+                self.member.profile.save()
+                self.member.is_superuser = role == "Founder Admin"
+                self.member.save()
+                public = Client(HTTP_HOST=live.HOSTNAME, HTTP_X_FORWARDED_PROTO="https")
+                self.assertEqual(public.post(reverse("login"), {"username": self.member.email}).status_code, 403)
+                public.force_login(self.member)
+                session = public.session
+                session["otp_verified_user_id"] = self.member.pk
+                session.save()
+                for path in (reverse("home"), reverse("login"), reverse("security_2fa_login"), reverse("dashboard")):
+                    self.assertEqual(public.get(path).status_code, 403)
+
+    def test_other_pending_two_factor_identity_is_denied(self):
+        self.open()
+        public = Client(HTTP_HOST=live.HOSTNAME, HTTP_X_FORWARDED_PROTO="https")
+        session = public.session
+        session["pending_2fa_user_id"] = self.member.pk
+        session.save()
+        for path in (reverse("home"), reverse("login"), reverse("security_2fa_login"), reverse("dashboard")):
+            self.assertEqual(public.get(path).status_code, 403)
+
+    def test_authenticated_founder_still_requires_totp(self):
+        self.open()
+        public = Client(HTTP_HOST=live.HOSTNAME, HTTP_X_FORWARDED_PROTO="https")
+        public.force_login(self.founder)
+        self.assertRedirects(public.get(reverse("dashboard")), reverse("login"), fetch_redirect_response=False)
+        self.assertNotIn("otp_verified_user_id", public.session)
+
+    def test_no_open_window_closed_and_expired_deny_auth_entry_but_public_assets_work(self):
+        public = Client(HTTP_HOST=live.HOSTNAME, HTTP_X_FORWARDED_PROTO="https")
+        for path in (reverse("home"), reverse("login"), reverse("security_2fa_login")):
+            self.assertEqual(public.get(path).status_code, 503)
+        self.open()
+        for asset in live.STATIC_ASSETS:
+            response = public.get("/static/" + asset)
+            self.assertEqual(response.status_code, 200)
+            self.assertTrue(b"".join(response.streaming_content))
+        self.window.planned_end_at = timezone.now() - timedelta(seconds=1)
+        self.window.planned_start_at = timezone.now() - timedelta(hours=1)
+        self.window.save()
+        self.assertEqual(public.get(reverse("home")).status_code, 503)
+        self.close(all_live_checks=False)
+        self.assertEqual(public.get(reverse("login")).status_code, 503)
+        self.assertEqual(public.get(reverse("home")).status_code, 503)
+        self.assertEqual(public.get("/health/").status_code, 200)
+        response = public.get("/static/" + live.STATIC_ASSETS[0])
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(b"".join(response.streaming_content))
+
+    def test_failed_completion_command_archives_finalises_and_preserves_history(self):
+        self.open()
+        self.record("access_frontdoor")
+        self.close(all_live_checks=False)
+        timestamps = (self.window.actual_opened_at, self.window.actual_closed_at)
+        old_checks = list(self.run.checks.values())
+        old_decisions = list(self.window.decisions.values())
+        old_backups = list(self.window.backup_evidence.values())
+        old_archive = law.generate_local_access_window_archive(self.window, self.founder)
+        old_archive_bytes = Path(old_archive.archive_file.path).read_bytes()
+        call_command("complete_live_access_verification", run=self.run.reference, failed_check="styled_login",
+                     confirmed_by_operator=True, stdout=StringIO())
+        self.run.refresh_from_db()
+        self.assertEqual(self.run.status, "failed")
+        self.assertEqual(old_checks, list(self.run.checks.exclude(code="styled_login").values()))
+        self.assertFalse(self.run.completion_snapshot["checks"]["styled_login"])
+        self.assertIn("valid_totp", self.run.completion_snapshot["pending_checks"])
+        self.assertNotIn("valid_totp", self.run.completion_snapshot["checks"])
+        with self.assertRaises(ValidationError):
+            law.finalise_local_access_window(self.window, self.founder)
+        new_archive = law.generate_local_access_window_archive(self.window, self.founder)
+        self.assertNotEqual(old_archive.archive_file.name, new_archive.archive_file.name)
+        self.assertEqual(old_archive_bytes, Path(old_archive.archive_file.path).read_bytes())
+        with zipfile.ZipFile(new_archive.archive_file.path) as bundle:
+            self.assertEqual(json.loads(bundle.read("manifest.json"))["status"], "failed")
+            self.assertIn("valid_totp", json.loads(bundle.read("verification.json"))["completion"]["pending_checks"])
+        self.window = law.finalise_local_access_window(self.window, self.founder)
+        self.assertEqual(self.window.status, "finalised")
+        self.assertEqual(timestamps, (self.window.actual_opened_at, self.window.actual_closed_at))
+        self.assertEqual(old_backups, list(self.window.backup_evidence.values()))
+        self.assertEqual(old_decisions, list(self.window.decisions.filter(pk__in=[d["id"] for d in old_decisions]).values()))
+        with self.assertRaises(ValidationError):
+            live.create_founder_pilot_signoff(self.run, self.founder, True)
+        with self.assertRaises(ValidationError):
+            self.record("styled_login", True)
+        with self.assertRaises(ValidationError):
+            live.complete_live_access_verification(self.run, self.founder)
+        next_window = live.create_founder_pilot_window(self.founder, self.profile)
+        self.assertNotEqual(next_window.pk, self.window.pk)
+        self.assertEqual(next_window.allowed_users.count(), 1)
+        self.assertIsNone(next_window.actual_opened_at)
+
+    def test_failed_completion_requires_confirmation_authorisation_and_actual_closed_pilot(self):
+        with self.assertRaises(ValidationError):
+            self.record("styled_login", False)
+        self.open()
+        with self.assertRaises(ValidationError):
+            live.complete_live_access_verification(self.run, self.founder, failed_check="styled_login", confirmed_by_operator=True)
+        self.close(all_live_checks=False)
+        before = self.run.checks.count()
+        for options in ({"failed_check": "styled_login"},
+                        {"failed_check": "access_policy", "confirmed_by_operator": True}):
+            with self.assertRaises(ValidationError):
+                live.complete_live_access_verification(self.run, self.founder, **options)
+        for actor in (self.member, self.auditor):
+            with self.assertRaises(PermissionDenied):
+                live.complete_live_access_verification(self.run, actor, failed_check="styled_login", confirmed_by_operator=True)
+        with self.assertRaises(CommandError):
+            call_command("complete_live_access_verification", run=self.run.reference, failed_check="styled_login", stdout=StringIO())
+        self.assertEqual(self.run.checks.count(), before)
+
+    def test_failed_completion_rechecks_each_non_waivable_shutdown_prerequisite(self):
+        self.open()
+        codes = ("tunnel_stopped", "external_unreachable", "incidents_reviewed")
+        for missing in (*codes, "post_backup"):
+            with self.subTest(missing=missing), transaction.atomic():
+                # Simulate an inconsistent legacy closed row in the isolated test DB.
+                self.window.refresh_from_db()
+                if missing != "tunnel_stopped":
+                    for code in codes:
+                        if code != missing:
+                            self.record(code)
+                if missing != "post_backup":
+                    self.backup("post_window")
+                self.window.status = "closed"
+                self.window.save()
+                before = self.run.checks.count()
+                with self.assertRaises(ValidationError):
+                    live.complete_live_access_verification(self.run, self.founder, failed_check="styled_login", confirmed_by_operator=True)
+                self.run.refresh_from_db()
+                self.assertEqual(self.run.status, "pending")
+                self.assertEqual(self.run.checks.count(), before)
+                transaction.set_rollback(True)
+
+    def test_late_failure_cannot_replace_previous_pass_and_requires_live_attempt(self):
+        self.open()
+        self.record("styled_login", True)
+        self.close(all_live_checks=False)
+        with self.assertRaises(ValidationError):
+            live.complete_live_access_verification(self.run, self.founder, failed_check="styled_login", confirmed_by_operator=True)
+        self.assertTrue(self.run.checks.get(code="styled_login").passed)
+        self.window.actual_opened_at = None
+        self.window.save()
+        with self.assertRaises(ValidationError):
+            self.record("csrf_login", False)
+
+    def test_failed_completion_audit_failure_rolls_back_new_observation(self):
+        self.open()
+        self.close(all_live_checks=False)
+        before = list(self.run.checks.values())
+        with patch("fund.live_access._event", side_effect=RuntimeError("audit unavailable")):
+            with self.assertRaises(RuntimeError):
+                live.complete_live_access_verification(self.run, self.founder, failed_check="styled_login", confirmed_by_operator=True)
+        self.assertEqual(before, list(self.run.checks.values()))
+        self.run.refresh_from_db()
+        self.assertEqual(self.run.status, "pending")
+
+    def test_failed_completion_ui_uses_same_permissions_and_service(self):
+        self.open()
+        self.close(all_live_checks=False)
+        url = reverse("live_access_detail", args=[self.window.pk])
+        data = {"action": "complete_failed", "code": "styled_login", "confirmed_by_operator": "on"}
+        self.assertEqual(self.operator_client(self.member).post(url, data).status_code, 403)
+        with override_settings(SECURITY_DEVELOPMENT_2FA_BYPASS=True):
+            self.assertEqual(self.operator_client(self.auditor).post(url, data).status_code, 403)
+        response = self.operator_client().post(url, data)
+        self.assertRedirects(response, url, fetch_redirect_response=False)
+        self.run.refresh_from_db()
+        self.assertEqual(self.run.status, "failed")
+        self.assertContains(self.operator_client().get(url), "Not recorded")

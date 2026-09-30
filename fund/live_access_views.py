@@ -12,7 +12,7 @@ from .models import CloudflareAccessEvidence, LiveAccessVerificationRun, LocalAc
 class PilotActionForm(forms.Form):
     action = forms.ChoiceField(choices=[(key, key) for key in (
         "verification", "access_evidence", "preflight", "approve", "open", "shutdown", "close",
-        "complete", "archive", "finalise", "signoff", "check")])
+        "complete", "complete_failed", "archive", "finalise", "signoff", "check")])
     code = forms.ChoiceField(choices=[("", "Select check")] + [(key, value[1]) for key, value in live.CHECKS.items()], required=False)
     result = forms.ChoiceField(choices=[("passed", "Passed"), ("failed", "Failed")], required=False)
     confirmed_by_operator = forms.BooleanField(required=False)
@@ -53,7 +53,7 @@ def verification_detail(request, pk):
             data = form.cleaned_data
             action, confirmed = data["action"], data["confirmed_by_operator"]
             try:
-                if action in {"check", "complete", "signoff"} and run is None:
+                if action in {"check", "complete", "complete_failed", "signoff"} and run is None:
                     raise ValidationError("Create a verification run first.")
                 if action == "verification":
                     live.create_live_access_verification(window, request.user)
@@ -79,6 +79,9 @@ def verification_detail(request, pk):
                     live.record_live_access_check(run, request.user, data["code"], data["result"] == "passed", confirmed)
                 elif action == "complete":
                     live.complete_live_access_verification(run, request.user)
+                elif action == "complete_failed":
+                    live.complete_live_access_verification(run, request.user, failed_check=data["code"],
+                                                           confirmed_by_operator=confirmed)
                 elif action == "archive":
                     law.generate_local_access_window_archive(window, request.user)
                 elif action == "finalise":
@@ -93,7 +96,8 @@ def verification_detail(request, pk):
     return render(request, "fund/live_access_detail.html", {
         "page_title": "Founder Pilot", "window": window, "run": run, "form": form,
         "checks": [{"code": key, "phase": item[0], "label": item[1],
-                    "result": ("Passed" if recorded[key] else "Failed") if key in recorded else "Pending operator"}
+                    "result": ("Passed" if recorded[key] else "Failed") if key in recorded
+                    else ("Not recorded" if run and run.status != "pending" else "Pending operator")}
                    for key, item in live.CHECKS.items()],
         "preflight": window.preflight_runs.first(), "archives": window.evidence_archives.all(),
         "can_manage": law.can_manage_local_access_windows(request.user),
