@@ -74,6 +74,7 @@ ADMIN_EMAILS = env_list("ADMIN_EMAILS")
 ADMINS = [(email.split("@", 1)[0], email) for email in ADMIN_EMAILS]
 ADMIN_URL_PATH = os.getenv("ADMIN_URL_PATH", "admin/")
 APP_VERSION = os.getenv("APP_VERSION", "local")
+FEATURE_MINIMAL_DASHBOARD_V2 = env_bool("feature_minimal_dashboard_v2", False)
 
 INSTALLED_APPS = [
     "django.contrib.admin",

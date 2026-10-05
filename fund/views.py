@@ -1235,6 +1235,13 @@ def bank_mapping_session_key(import_batch):
 
 @login_required
 def dashboard(request):
+    if settings.FEATURE_MINIMAL_DASHBOARD_V2:
+        from .dashboard import minimal_dashboard_context
+
+        profile = user_profile(request.user)
+        if profile is None and not request.user.is_superuser:
+            raise PermissionDenied("A member profile is required to access the internal dashboard.")
+        return render(request, "fund/dashboard_v2.html", minimal_dashboard_context(request.user, profile))
     fund = Fund.objects.select_related("base_currency").first()
     profile = user_profile(request.user)
     if profile is None and not request.user.is_superuser:

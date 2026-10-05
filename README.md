@@ -1,5 +1,13 @@
 # First Principal Fund
 
+## Dashboard V2 Review Checkpoint
+
+The optional minimal dashboard is controlled by `feature_minimal_dashboard_v2`
+(default `False`). The original dashboard remains the default. See
+[Dashboard v2](docs/dashboard-minimal-v2.md) for data sources, permissions,
+isolated test commands, visual acceptance, and safe enable/rollback instructions.
+This presentation-only checkpoint does not implement Milestone 33 or open an access window.
+
 Milestone 1 through Milestone 29 foundation for a private founder-led savings club portal. The app now includes the Django/NobleUI shell, immutable ledger, member account, unit transaction, audit log primitives, monthly contribution scheduling workflows, bank CSV import/reconciliation foundation, monthly valuation/month-close foundation, member monthly statement/PDF workflow, withdrawal request logging/approval foundation, controlled withdrawal execution/unit redemption/payment evidence workflow, governance/document evidence foundation, invite-only member onboarding foundation, security hardening with real TOTP 2FA, backup/export/disaster-recovery readiness, final Phase 1 live-pilot readiness tooling, manual investment tracking foundation, investment risk controls, portfolio performance reporting, notification/email workflow foundation, manual/off-system loan module foundation, loan arrears/guarantor exposure/restructure/write-off control foundation, member distribution/profit allocation recording foundation, tax-supporting accountant/auditor/member export pack foundation, a read-only Data Quality and Integrity Center, an Integrity Remediation and Operational Sign-Off Center, the Phase 2 operational polish/acceptance testing layer, Milestone 25(a) UI/UX refinement, Milestone 25(b) local production simulation/sign-off pack, Milestone 26 production deployment hardening readiness, Milestone 27 local staging deployment dry run/GitHub source handoff readiness, Milestone 28 staging readiness blocker resolution/clean source handoff pack, and Milestone 29 critical readiness blocker closure with internal staging go/no-go approval.
 
 ## Milestone Scope

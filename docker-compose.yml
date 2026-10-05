@@ -22,6 +22,7 @@ services:
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-dev-only-change-me}
       DJANGO_DEBUG: ${DJANGO_DEBUG:-True}
       DJANGO_USE_WHITENOISE: ${DJANGO_USE_WHITENOISE:-False}
+      feature_minimal_dashboard_v2: ${feature_minimal_dashboard_v2:-False}
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-127.0.0.1,localhost,0.0.0.0,web}
       DATABASE_URL: postgresql://${POSTGRES_USER:-fpf_user}:${POSTGRES_PASSWORD:-fpf_password}@db:5432/${POSTGRES_DB:-first_principal_fund}
       POSTGRES_DB: ${POSTGRES_DB:-first_principal_fund}

@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% load static %}
+{% block vendor_css %}<link rel="stylesheet" href="{% static 'fund/css/dashboard-v2.css' %}">{% endblock %}
+{% block content %}
+<main class="fpf-dashboard-v2" aria-labelledby="dashboard-heading">
+  <header class="dv-header">
+    <h1 id="dashboard-heading">First Principal Fund Dashboard</h1>
+    <p>First Principal Fund operational portal.</p>
+    {% if not data_unavailable %}
+    <div class="dv-indicators">
+      {% if acknowledgements_url %}<a class="dv-indicator" href="{{ acknowledgements_url }}" aria-label="My acknowledgements: {{ pending_acknowledgements }} pending">My acknowledgements <strong>{{ pending_acknowledgements }} pending</strong></a>{% endif %}
+      <span class="dv-indicator">Roles <strong>{{ role_label }}</strong></span>
+      <span class="dv-indicator">Base currency <strong>{{ currency_code|default:"Not configured" }}</strong></span>
+    </div>
+    {% endif %}
+  </header>
+  {% if data_unavailable %}
+    <p class="dv-notice" role="status">Data temporarily unavailable</p>
+  {% elif no_fund %}
+    <p class="dv-notice">No fund configured.</p>
+  {% else %}
+  <div class="dv-primary-grid">
+    <section class="dv-panel dv-portfolio" aria-labelledby="portfolio-heading">
+      <div class="dv-panel-heading"><h2 id="portfolio-heading">{{ portfolio.title }}</h2><span class="dv-caption">{{ portfolio.basis }}{% if portfolio.value_date %} / {{ portfolio.value_date|date:"d M Y" }}{% endif %}</span></div>
+      <div class="dv-value">{{ portfolio.value_display }}</div>
+      {% if portfolio.movement.amount != None %}
+        <div class="dv-movement dv-{{ portfolio.movement.tone }}">
+          <strong>{{ portfolio.movement.label }} {% if portfolio.movement.percent != None %}{{ portfolio.movement.percent_display }}%{% else %}(percentage unavailable){% endif %}</strong>
+          <span>{{ portfolio.movement.amount_display }} over 1Y</span>
+        </div>
+        <p class="dv-caption">Closed values: {{ portfolio.movement.from_display }} to {{ portfolio.movement.to_display }}. Year ending {{ portfolio.movement.end|date:"M Y" }}. Includes cash flows; not a return.</p>
+      {% else %}
+        <p class="dv-caption dv-history-note">1Y movement unavailable: matching closed values one year apart are required.</p>
+      {% endif %}
+      {% if nav_chart_ready %}
+        <div id="dv-nav-chart" class="dv-nav-chart" aria-hidden="true"></div>
+      {% else %}
+        <div class="dv-chart-empty">{% if nav_rows %}One closed period available. A trend needs at least two.{% else %}No closed valuation history in the last 12 months.{% endif %}</div>
+      {% endif %}
+      <div class="dv-chart-footer">
+        <span class="dv-caption">Closed values / Last 12 calendar months</span>
+        {% if nav_rows %}
+        <details class="dv-data-table"><summary>Values by month</summary>
+          <table><caption class="sr-only">Portfolio closed values, {{ currency_code }}</caption><thead><tr><th scope="col">Month</th><th scope="col">Value</th></tr></thead>
+            <tbody>{% for row in nav_rows %}<tr tabindex="0"><th scope="row">{{ row.label }}</th><td>{{ row.display }}</td></tr>{% endfor %}</tbody>
+          </table>
+        </details>
+        {% endif %}
+      </div>
+    </section>
+    <section class="dv-panel dv-profit" aria-labelledby="profit-heading">
+      <div class="dv-panel-heading"><h2 id="profit-heading">Total Profits</h2><span class="dv-caption">{{ portfolio.profit_scope }}</span></div>
+      {% if portfolio.total_profit != None %}
+        <div class="dv-profit-body">
+          <span class="dv-profit-symbol dv-{{ portfolio.profit_tone }}" aria-hidden="true"><i data-feather="{% if portfolio.profit_tone == 'negative' %}trending-down{% elif portfolio.profit_tone == 'positive' %}trending-up{% else %}minus{% endif %}"></i></span>
+          <p class="dv-value dv-{{ portfolio.profit_tone }}">{{ portfolio.profit_display }}</p>
+          <p class="dv-result-label dv-{{ portfolio.profit_tone }}">{{ portfolio.profit_label }}</p>
+        </div>
+        <div class="dv-profit-basis"><p>Latest published period</p><strong>{{ portfolio.period.start_date|date:"d M Y" }} to {{ portfolio.period.end_date|date:"d M Y" }}</strong><p class="dv-caption">{% if portfolio.profit_estimated %}Your published estimated gain/loss.{% else %}Fund total return amount.{% endif %} Not a lifetime total.</p></div>
+      {% else %}
+        <div class="dv-profit-body"><p class="dv-empty-title">Not published</p><p class="dv-caption">No published performance result available.</p></div>
+      {% endif %}
+    </section>
+  </div>
+  <div class="dv-secondary-grid">
+    <section class="dv-panel" aria-labelledby="distribution-heading">
+      <div class="dv-panel-heading"><h2 id="distribution-heading">Portfolio Distribution</h2>{% if distribution.url %}<a class="dv-more" href="{{ distribution.url }}" aria-label="View all member accounts">View all</a>{% endif %}</div>
+      <p class="dv-caption">{% if distribution.date %}Closed allocation / {{ distribution.date|date:"M Y" }}{% else %}No closed allocation yet{% endif %}</p>
+      {% if distribution.can_view_participants and portfolio.participants %}
+        <ul class="dv-participants">
+        {% for participant in portfolio.participants %}
+          <li><span class="dv-avatar" aria-hidden="true">{{ participant.initials }}</span><div class="dv-person"><strong>{{ participant.name }}</strong><span class="dv-caption">{{ participant.percent_display }}{% if participant.share_percent != None %}% of units{% endif %}</span></div><strong class="dv-share-value">{{ participant.value_display }}</strong></li>
+        {% endfor %}
+        </ul>
+      {% else %}
+        <dl class="dv-aggregate"><dt>Fund closed value</dt><dd>{{ distribution.value }}</dd><dt>Total fund units</dt><dd>{{ distribution.units }}</dd></dl>
+        <p class="dv-caption">Aggregate fund allocation</p>
+      {% endif %}
+    </section>
+    <section class="dv-panel" aria-labelledby="investment-heading">
+      <div class="dv-panel-heading"><h2 id="investment-heading">Investment</h2>{% if investment.url %}<a class="dv-more" href="{{ investment.url }}" aria-label="View contribution history">View all</a>{% endif %}</div>
+      <p class="dv-caption">{{ investment.scope }} / Last 12 calendar months</p>
+      {% if investment.has_data %}
+        <p class="dv-small-value">{{ investment.latest.display }}</p><p class="dv-caption">{{ investment.latest.label }} to date</p>
+        <div id="dv-contribution-chart" class="dv-sparkline" aria-hidden="true"></div>
+        <ul class="dv-months">{% for row in investment.rows|slice:":3" %}<li><span>{{ row.label }}</span><strong>{{ row.display }}</strong></li>{% endfor %}</ul>
+        <details class="dv-data-table"><summary>All 12 months</summary><table><caption class="sr-only">Posted, unreversed contribution inflows</caption><thead><tr><th scope="col">Month</th><th scope="col">Amount</th></tr></thead><tbody>{% for row in investment.rows %}<tr tabindex="0"><th scope="row">{{ row.label }}</th><td>{{ row.display }}</td></tr>{% endfor %}</tbody></table></details>
+      {% else %}
+        <div class="dv-contribution-empty"><p class="dv-empty-title">No contributions yet</p><p class="dv-caption">No posted, unreversed contributions in this 12-month window.</p>{% if investment.record_url %}<a class="btn btn-outline-primary btn-sm" href="{{ investment.record_url }}">Record contribution</a>{% endif %}</div>
+      {% endif %}
+    </section>
+    <section class="dv-panel" aria-labelledby="insights-heading">
+      <div class="dv-panel-heading"><h2 id="insights-heading">Insights</h2><span class="dv-caption">Your portal</span></div>
+      <ul class="dv-insights">
+      {% for insight in insights %}
+        <li>{% if insight.url %}<a href="{{ insight.url }}">{% else %}<div>{% endif %}<span class="dv-insight-icon" aria-hidden="true"><i data-feather="{{ insight.icon }}"></i></span><span><strong>{{ insight.title }}</strong><span class="dv-caption">{{ insight.detail }}</span></span>{% if insight.url %}<i class="dv-arrow" data-feather="chevron-right" aria-hidden="true"></i></a>{% else %}</div>{% endif %}</li>
+      {% empty %}<li class="dv-caption">No updates available.</li>{% endfor %}
+      </ul>
+    </section>
+  </div>
+  {{ chart_data|json_script:"dv-chart-data" }}
+  {% endif %}
+</main>
+{% endblock %}
+{% block vendor_js %}<script src="{% static 'nobleui/vendors/apexcharts/apexcharts.min.js' %}"></script>{% endblock %}
+{% block page_js %}<script src="{% static 'fund/js/dashboard-v2.js' %}"></script>{% endblock %}
