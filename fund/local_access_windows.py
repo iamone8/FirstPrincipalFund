@@ -312,8 +312,8 @@ def seed_local_access_window_checklist(window, actor=None):
 def add_allowed_user(actor, window, user=None, email="", role="", data=None):
     require_local_access_window_manage(actor)
     window = LocalAccessWindow.objects.select_for_update().get(pk=window.pk)
-    if window.founder_pilot:
-        raise ValidationError("The Founder pilot allowlist is fixed to one application user.")
+    if window.founder_pilot or hasattr(window, "three_user_pilot"):
+        raise ValidationError("Live pilot allowlists are fixed to their explicitly designated application users.")
     data = data or {}
     user = user or data.get("user")
     email = email or data.get("email") or getattr(user, "email", "")
@@ -488,6 +488,9 @@ def _settings_check_item(payload):
 @transaction.atomic
 def run_local_access_window_preflight(window, actor=None):
     require_local_access_window_manage(actor)
+    if hasattr(window, "three_user_pilot"):
+        from .three_user_pilot import run_preflight
+        return run_preflight(window, actor)
     if window.founder_pilot:
         from .live_access import run_live_access_preflight
         return run_live_access_preflight(window, actor)
@@ -609,6 +612,9 @@ def _cloudflare_access_ok(window):
 def approve_local_access_window(window, actor, reason=""):
     require_local_access_window_manage(actor)
     window = LocalAccessWindow.objects.select_for_update().select_related("profile").get(pk=window.pk)
+    if hasattr(window, "three_user_pilot"):
+        from .three_user_pilot import require_ready
+        require_ready(window)
     if window.founder_pilot:
         from .live_access import require_pilot_ready
         require_pilot_ready(window)
@@ -631,8 +637,8 @@ def approve_local_access_window(window, actor, reason=""):
 @transaction.atomic
 def accept_window_risk(window, actor, checklist_title_contains, reason):
     require_local_access_window_manage(actor)
-    if window.founder_pilot:
-        raise ValidationError("Founder pilot checks are non-waivable; accepted risk is not supported.")
+    if window.founder_pilot or hasattr(window, "three_user_pilot"):
+        raise ValidationError("Live pilot checks are non-waivable; accepted risk is not supported.")
     if not (reason or "").strip():
         raise ValidationError("Accepted risk requires a reason.")
     item = window.checklist_items.filter(title__icontains=checklist_title_contains).first()
@@ -662,6 +668,11 @@ def open_local_access_window(window, actor, manual_tunnel_running_confirmed=Fals
     # Serialize opens on the hosting profile as well as the individual window.
     LocalHostingProfile.objects.select_for_update().get(pk=window.profile_id)
     window = LocalAccessWindow.objects.select_for_update().select_related("profile").get(pk=window.pk)
+    if hasattr(window, "three_user_pilot"):
+        from .three_user_pilot import require_ready
+        require_ready(window)
+        if timezone.now() < window.planned_start_at:
+            raise ValidationError("The planned pilot period has not started.")
     if window.founder_pilot:
         from .live_access import require_pilot_ready
         require_pilot_ready(window)
@@ -697,6 +708,9 @@ def open_local_access_window(window, actor, manual_tunnel_running_confirmed=Fals
 def close_local_access_window(window, actor, manual_tunnel_stopped_confirmed=False, incidents_reviewed=False, reason=""):
     require_local_access_window_manage(actor)
     window = LocalAccessWindow.objects.select_for_update().get(pk=window.pk)
+    if hasattr(window, "three_user_pilot"):
+        from .three_user_pilot import require_closure
+        require_closure(window)
     if window.founder_pilot:
         from .live_access import require_pilot_closure
         require_pilot_closure(window)
@@ -740,6 +754,10 @@ def cancel_local_access_window(window, actor, reason):
 def finalise_local_access_window(window, actor, reason=""):
     require_local_access_window_manage(actor)
     window = LocalAccessWindow.objects.select_for_update().get(pk=window.pk)
+    if hasattr(window, "three_user_pilot"):
+        from .three_user_pilot import require_archive, require_closure
+        require_closure(window)
+        require_archive(window)
     if window.founder_pilot:
         from .live_access import require_pilot_archive, require_pilot_closure
         require_pilot_closure(window)
@@ -767,6 +785,9 @@ def _csv_rows(headers, rows):
 
 
 def _archive_files(window):
+    if hasattr(window, "three_user_pilot"):
+        from .three_user_pilot import archive_files
+        return archive_files(window)
     if window.founder_pilot:
         from .live_access import pilot_archive_files
         return pilot_archive_files(window)

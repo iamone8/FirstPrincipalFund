@@ -890,7 +890,9 @@ def protected_staging_deployment_archive_download(archive_or_rehearsal, actor):
     rehearsal = archive_or_rehearsal
     if not rehearsal.evidence_archive:
         raise ValidationError("No staging activation evidence archive is attached.")
-    _decision(StagingDeploymentRehearsalDecision.DecisionType.EVIDENCE_ARCHIVE_DOWNLOADED, actor, profile=rehearsal.staging_server_profile, rehearsal=rehearsal, new_status=rehearsal.status)
+    from .pilot_read_only import is_external_read_only
+    if not is_external_read_only():
+        _decision(StagingDeploymentRehearsalDecision.DecisionType.EVIDENCE_ARCHIVE_DOWNLOADED, actor, profile=rehearsal.staging_server_profile, rehearsal=rehearsal, new_status=rehearsal.status)
     _audit("staging activation evidence archive downloaded", rehearsal, actor=actor)
     return rehearsal.evidence_archive
 

@@ -1279,7 +1279,7 @@ class LocalAccessWindowAdmin(admin.ModelAdmin):
     search_fields = ("window_reference", "title", "profile__profile_reference")
 
     def has_change_permission(self, request, obj=None):
-        return not (obj and obj.founder_pilot) and super().has_change_permission(request, obj)
+        return not (obj and (obj.founder_pilot or hasattr(obj, "three_user_pilot"))) and super().has_change_permission(request, obj)
 
     def has_delete_permission(self, request, obj=None):
         return False
@@ -1287,14 +1287,14 @@ class LocalAccessWindowAdmin(admin.ModelAdmin):
 
 class FounderPilotRelatedReadOnlyMixin:
     def has_change_permission(self, request, obj=None):
-        return not (obj and obj.window.founder_pilot) and super().has_change_permission(request, obj)
+        return not (obj and (obj.window.founder_pilot or hasattr(obj.window, "three_user_pilot"))) and super().has_change_permission(request, obj)
 
     def has_delete_permission(self, request, obj=None):
         return False
 
     def formfield_for_foreignkey(self, db_field, request, **kwargs):
         if db_field.name == "window":
-            kwargs["queryset"] = LocalAccessWindow.objects.filter(founder_pilot=False)
+            kwargs["queryset"] = LocalAccessWindow.objects.filter(founder_pilot=False, three_user_pilot__isnull=True)
         return super().formfield_for_foreignkey(db_field, request, **kwargs)
 
 
@@ -1320,7 +1320,7 @@ class LocalAccessWindowPreflightRunAdmin(FounderPilotRelatedReadOnlyMixin, admin
 
 
 @admin.register(LocalAccessWindowBackupEvidence)
-class LocalAccessWindowBackupEvidenceAdmin(admin.ModelAdmin):
+class LocalAccessWindowBackupEvidenceAdmin(FounderPilotRelatedReadOnlyMixin, admin.ModelAdmin):
     list_display = ("evidence_reference", "window", "phase", "status", "backup_file_reference", "created_at")
     list_filter = ("phase", "status")
     search_fields = ("evidence_reference", "window__window_reference", "backup_file_reference", "checksum")
@@ -1355,10 +1355,14 @@ class LocalAccessWindowEvidenceArchiveAdmin(FounderPilotRelatedReadOnlyMixin, ad
     search_fields = ("archive_reference", "window__window_reference", "archive_filename", "checksum")
 
 
-from .models import FounderPilotSignoff, LiveAccessVerificationCheck, LiveAccessVerificationRun
+from .models import (FounderPilotSignoff, LiveAccessVerificationCheck, LiveAccessVerificationRun,
+                     ThreeUserPilotRun, ThreeUserPilotParticipant, ThreeUserAccessReview,
+                     ThreeUserPilotCheck, ThreeUserPilotSignoff)
 
 
-@admin.register(FounderPilotSignoff, LiveAccessVerificationCheck, LiveAccessVerificationRun)
+@admin.register(FounderPilotSignoff, LiveAccessVerificationCheck, LiveAccessVerificationRun,
+                ThreeUserPilotRun, ThreeUserPilotParticipant, ThreeUserAccessReview,
+                ThreeUserPilotCheck, ThreeUserPilotSignoff)
 class LiveVerificationReadOnlyAdmin(admin.ModelAdmin):
     def has_view_permission(self, request, obj=None):
         from .local_access_windows import can_view_local_access_windows

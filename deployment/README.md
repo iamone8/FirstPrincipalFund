@@ -113,3 +113,15 @@ docker compose exec web python manage.py generate_local_access_window_archive
 ```
 
 Do not commit `.env.local_online`, Cloudflare API tokens, tunnel credentials, database files, backups, protected media, generated archives, or member-sensitive exports. Do not use router port forwarding. See `docs/cloudflare-tunnel-local-access-window-mode.md`.
+
+## M33 Three-User Read-Only Pilot
+
+The [M33 runbook](../docs/three-user-read-only-pilot.md) adds exactly three existing
+identities, current Access evidence, mandatory Dashboard V2
+(`feature_minimal_dashboard_v2=True` in the private persistent local-online file),
+external write freeze, per-user observations and immutable signoff. Recreate the
+web service with both local-online Compose files after reviewing migrations/code;
+an `exec -e` override does not change serving workers. Keep global external users
+and development 2FA bypass false. No Compose bindings, secrets or Cloudflare
+configuration are changed by this milestone. cloudflared service start/stop is
+manual, never performed by application code. No real pilot is created by tests.

@@ -1073,7 +1073,8 @@ def protected_staging_artifact_download(artifact, actor, request=None):
         raise PermissionDenied("You do not have permission to download staging artifacts.")
     if not artifact.file:
         raise ValidationError("No artifact file is attached.")
-    if artifact.status == StagingReleaseArtifact.Status.COMPLETED:
+    from .pilot_read_only import is_external_read_only
+    if artifact.status == StagingReleaseArtifact.Status.COMPLETED and not is_external_read_only():
         previous = artifact.status
         artifact.status = StagingReleaseArtifact.Status.DOWNLOADED
         artifact.downloaded_by = _actor(actor)

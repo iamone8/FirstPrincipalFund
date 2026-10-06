@@ -648,6 +648,10 @@ def get_notification_policy(fund=None):
         policy = NotificationPolicySetting.objects.filter(fund__isnull=True).first()
     if policy is not None:
         return policy
+    from .pilot_read_only import is_external_read_only
+    if is_external_read_only():
+        return NotificationPolicySetting(fund=fund, default_from_email=settings.DEFAULT_FROM_EMAIL,
+                                         development_email_mode=settings.DEBUG)
     return NotificationPolicySetting.objects.create(
         fund=fund,
         default_from_email=getattr(settings, "DEFAULT_FROM_EMAIL", "no-reply@firstprincipalfund.local"),
@@ -1379,7 +1383,8 @@ def _loan_has_recent_backup(fund):
 
 
 def get_active_loan_policy(fund):
-    policy, created = LoanPolicySetting.objects.get_or_create(fund=fund)
+    from .pilot_read_only import read_default_or_create
+    policy, created = read_default_or_create(LoanPolicySetting, fund=fund)
     if created:
         write_audit_log("loan policy created", policy)
     return policy
@@ -4619,7 +4624,8 @@ def get_member_statement_history(member, fund):
 
 
 def get_withdrawal_policy(fund):
-    policy, _ = WithdrawalPolicySetting.objects.get_or_create(fund=fund)
+    from .pilot_read_only import read_default_or_create
+    policy, _ = read_default_or_create(WithdrawalPolicySetting, fund=fund)
     return policy
 
 
@@ -6108,7 +6114,8 @@ def _safe_distribution_notification(event_type, related_object, actor, recipient
 
 
 def get_distribution_policy(fund):
-    policy, created = DistributionPolicySetting.objects.get_or_create(fund=fund)
+    from .pilot_read_only import read_default_or_create
+    policy, created = read_default_or_create(DistributionPolicySetting, fund=fund)
     if created:
         write_audit_log("distribution policy created", policy)
     return policy
@@ -7677,7 +7684,8 @@ def get_membership_policy(fund=None):
     fund = fund or Fund.objects.first()
     if fund is None:
         return None
-    policy, _ = MembershipPolicySetting.objects.get_or_create(fund=fund)
+    from .pilot_read_only import read_default_or_create
+    policy, _ = read_default_or_create(MembershipPolicySetting, fund=fund)
     return policy
 
 
@@ -8389,7 +8397,8 @@ def investment_file_hash(file_obj):
 
 
 def get_investment_policy(fund):
-    policy, _ = InvestmentPolicySetting.objects.get_or_create(fund=fund)
+    from .pilot_read_only import read_default_or_create
+    policy, _ = read_default_or_create(InvestmentPolicySetting, fund=fund)
     return policy
 
 
@@ -8469,6 +8478,9 @@ def get_active_investment_risk_policy(fund):
     policy = InvestmentRiskPolicy.objects.filter(fund=fund, status=InvestmentRiskPolicy.Status.ACTIVE).order_by("-effective_date", "-created_at").first()
     if policy is not None:
         return policy
+    from .pilot_read_only import is_external_read_only
+    if is_external_read_only():
+        return InvestmentRiskPolicy(fund=fund, status=InvestmentRiskPolicy.Status.ACTIVE, effective_date=timezone.localdate())
     policy = InvestmentRiskPolicy.objects.create(
         fund=fund,
         policy_reference=investment_reference("FPF-INV-RISK-POL"),

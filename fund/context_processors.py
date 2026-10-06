@@ -6,10 +6,14 @@ from .ui import build_sidebar_sections
 
 
 def current_fund(request):
-    context = {"current_fund": Fund.objects.select_related("base_currency").first()}
+    read_only = getattr(request, "external_pilot_read_only", False)
+    context = {"current_fund": Fund.objects.select_related("base_currency").first(), "external_pilot_read_only": read_only}
     user = getattr(request, "user", None)
     if getattr(user, "is_authenticated", False):
-        preference, _ = UserPreference.objects.get_or_create(user=user)
+        if read_only:
+            preference = UserPreference.objects.filter(user=user).first() or UserPreference(user=user)
+        else:
+            preference, _ = UserPreference.objects.get_or_create(user=user)
         context.update(
             {
                 "ui_theme": preference.theme,

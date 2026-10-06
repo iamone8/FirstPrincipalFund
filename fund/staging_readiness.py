@@ -834,7 +834,9 @@ def protected_staging_readiness_archive_download(pack, actor, request=None):
         raise PermissionDenied("You do not have permission to download staging readiness evidence archives.")
     if not pack.evidence_archive:
         raise ValidationError("No readiness evidence archive is attached.")
-    _decision(StagingReadinessDecision.DecisionType.EVIDENCE_ARCHIVE_DOWNLOADED, actor, readiness_pack=pack, new_status=pack.status)
+    from .pilot_read_only import is_external_read_only
+    if not is_external_read_only():
+        _decision(StagingReadinessDecision.DecisionType.EVIDENCE_ARCHIVE_DOWNLOADED, actor, readiness_pack=pack, new_status=pack.status)
     _audit("staging readiness evidence archive downloaded", pack, actor=actor, request=request)
     return pack.evidence_archive
 

@@ -267,7 +267,8 @@ def _safe_integrity_notification(event_type, recipient_user=None, actor=None, co
 
 
 def get_integrity_policy(fund=None):
-    policy, _ = IntegrityPolicySetting.objects.get_or_create(fund=fund)
+    from .pilot_read_only import read_default_or_create
+    policy, _ = read_default_or_create(IntegrityPolicySetting, fund=fund)
     return policy
 
 

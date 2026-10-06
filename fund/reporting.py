@@ -243,7 +243,8 @@ def _safe_notification(event_type, recipient, actor=None, context=None, related_
 
 
 def get_export_policy(fund):
-    policy, _ = ExportPolicySetting.objects.get_or_create(fund=fund)
+    from .pilot_read_only import read_default_or_create
+    policy, _ = read_default_or_create(ExportPolicySetting, fund=fund)
     return policy
 
 
@@ -323,7 +324,8 @@ def finalise_reporting_period(reporting_period, actor, reason):
 
 
 def create_year_end_checklist(reporting_period, actor=None):
-    checklist, created = YearEndChecklist.objects.get_or_create(
+    from .pilot_read_only import read_default_or_create
+    checklist, created = read_default_or_create(YearEndChecklist,
         reporting_period=reporting_period,
         defaults={"checklist_reference": make_reporting_reference("YEC")},
     )
@@ -1089,6 +1091,10 @@ def protected_export_pack_download(export_pack, actor):
     path = Path(export_pack.file or "")
     if not path.exists():
         raise ValidationError("Export pack file is missing.")
+    from .pilot_read_only import is_external_read_only
+    if is_external_read_only():
+        write_reporting_audit("export pack downloaded during read-only pilot", export_pack, actor=actor)
+        return path
     export_pack._allow_export_pack_update = True
     export_pack.status = ExportPack.Status.DOWNLOADED
     export_pack.downloaded_by = actor if getattr(actor, "is_authenticated", False) else export_pack.downloaded_by

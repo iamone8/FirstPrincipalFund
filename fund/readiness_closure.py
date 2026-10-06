@@ -879,7 +879,9 @@ def protected_blocker_closure_archive_download(plan, actor, request=None):
         raise PermissionDenied("You do not have permission to download this archive.")
     if not plan.evidence_archive:
         raise ValidationError("No closure evidence archive is attached.")
-    _decision(ReadinessClosureDecision.DecisionType.EVIDENCE_ARCHIVE_DOWNLOADED, actor, closure_plan=plan, new_status=plan.status)
+    from .pilot_read_only import is_external_read_only
+    if not is_external_read_only():
+        _decision(ReadinessClosureDecision.DecisionType.EVIDENCE_ARCHIVE_DOWNLOADED, actor, closure_plan=plan, new_status=plan.status)
     _audit("readiness closure evidence archive downloaded", plan, actor=actor, request=request)
     return plan.evidence_archive
 

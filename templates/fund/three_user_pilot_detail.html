@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap gap-2 mb-3"><h1 class="h4">{{ run.reference }}</h1><a href="{% url 'three_user_pilot_runbook' %}">Runbook</a></div>
+<dl class="row"><dt class="col-sm-3">Window</dt><dd class="col-sm-9"><a href="{% url 'local_access_window_detail' window.pk %}">{{ window.window_reference }}</a> / {{ window.get_status_display }}</dd>
+<dt class="col-sm-3">Verification</dt><dd class="col-sm-9">{{ run.get_status_display }}</dd>
+<dt class="col-sm-3">Dashboard V2</dt><dd class="col-sm-9">{{ dashboard_v2_enabled|yesno:'Enabled,Disabled' }}</dd>
+<dt class="col-sm-3">External mode</dt><dd class="col-sm-9">{{ run.read_only|yesno:'Read-only,Blocked' }}</dd>
+<dt class="col-sm-3">Access evidence</dt><dd class="col-sm-9">{{ access_ready|yesno:'Current,Missing or invalid' }}</dd>
+<dt class="col-sm-3">Latest preflight</dt><dd class="col-sm-9">{{ preflight.status|default:'Not run' }}</dd>
+<dt class="col-sm-3">Signoff</dt><dd class="col-sm-9">{{ run.signoff.reference|default:'Not signed off' }}</dd></dl>
+<h2 class="h5">Participants</h2><div class="table-responsive"><table class="table"><thead><tr><th>Designation</th><th>Application identity</th><th>Role at preparation</th><th>Active</th><th>TOTP ready</th><th>Inclusion</th><th>Passed</th></tr></thead><tbody>
+{% for item in participants %}<tr><td>{{ item.record.get_designation_display }}</td><td>{{ item.record.user.email }}</td><td>{{ item.record.role_at_creation }}</td><td>{{ item.record.user.is_active|yesno }}</td><td>{{ item.totp_ready|yesno }}</td><td>{{ item.record.inclusion_status }}</td><td>{{ item.passed }} / {{ item.required }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% if can_manage %}<h2 class="h5 mt-4">Operator action</h2><form method="post" class="mb-4">{% csrf_token %}{{ form.non_field_errors }}<div class="row">{% for field in form %}<div class="col-md-4 mb-3">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}</div><button type="submit" class="btn btn-primary">Record action</button></form>{% endif %}
+<h2 class="h5 mt-4">Observations</h2><div class="table-responsive"><table class="table"><thead><tr><th>Scope</th><th>Phase</th><th>Observation</th><th>Result</th></tr></thead><tbody>
+{% for check in checks %}<tr><td>{{ check.scope }}</td><td>{{ check.phase }}</td><td><code>{{ check.code }}</code><br>{{ check.label }}</td><td>{{ check.result }}</td></tr>{% endfor %}
+</tbody></table></div>
+<h2 class="h5 mt-4">Backups</h2><ul>{% for evidence in window.backup_evidence.all %}<li>{{ evidence.get_phase_display }} / {{ evidence.evidence_reference }} / {{ evidence.status }}</li>{% empty %}<li>No backup evidence.</li>{% endfor %}</ul>
+<h2 class="h5 mt-4">Protected archives</h2><ul>{% for archive in archives %}<li><a href="{% url 'local_access_window_archive_download' archive.pk %}">{{ archive.archive_reference }}</a></li>{% empty %}<li>No archive generated.</li>{% endfor %}</ul>
+{% endblock %}

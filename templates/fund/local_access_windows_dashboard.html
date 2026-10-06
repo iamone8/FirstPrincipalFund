@@ -8,6 +8,7 @@
   </div>
   <div>
     <a href="{% url 'live_access_list' %}" class="btn btn-outline-primary btn-sm">Founder Live Verification</a>
+    <a href="{% url 'three_user_pilot_list' %}" class="btn btn-outline-primary btn-sm">Three-User Pilots</a>
     <a href="{% url 'local_access_reports' %}" class="btn btn-outline-primary btn-sm">Reports</a>
     <a href="{% url 'local_access_runbook' %}" class="btn btn-outline-secondary btn-sm">Runbook</a>
     {% if can_manage %}<a href="{% url 'local_access_window_new' %}" class="btn btn-primary btn-sm">New Window</a>{% endif %}

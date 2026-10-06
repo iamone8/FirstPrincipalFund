@@ -1,5 +1,14 @@
 # First Principal Fund
 
+## M33 Three-User Read-Only Pilot
+
+M33 extends the existing Local Access Windows area with controlled three-user
+preparation, external read-only admission, per-user observations and protected
+signoff evidence. It does not create/open a real pilot or operate Cloudflare.
+See the [operator runbook](docs/three-user-read-only-pilot.md) and
+[validation report](docs/milestone33-validation-2026-10-05.md). Dashboard V2 must
+be enabled for M33; local legacy rollback remains available.
+
 ## Dashboard V2 Review Checkpoint
 
 The optional minimal dashboard is controlled by `feature_minimal_dashboard_v2`

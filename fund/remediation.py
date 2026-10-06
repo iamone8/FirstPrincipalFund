@@ -278,7 +278,8 @@ def _require_signoff(actor, plan):
 
 
 def get_remediation_policy(fund=None):
-    policy, _ = RemediationPolicySetting.objects.get_or_create(fund=fund)
+    from .pilot_read_only import read_default_or_create
+    policy, _ = read_default_or_create(RemediationPolicySetting, fund=fund)
     return policy
 
 

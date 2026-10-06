@@ -1241,7 +1241,10 @@ def dashboard(request):
         profile = user_profile(request.user)
         if profile is None and not request.user.is_superuser:
             raise PermissionDenied("A member profile is required to access the internal dashboard.")
-        return render(request, "fund/dashboard_v2.html", minimal_dashboard_context(request.user, profile))
+        context = minimal_dashboard_context(request.user, profile)
+        if getattr(request, "external_pilot_read_only", False) and "investment" in context:
+            context["investment"]["record_url"] = ""
+        return render(request, "fund/dashboard_v2.html", context)
     fund = Fund.objects.select_related("base_currency").first()
     profile = user_profile(request.user)
     if profile is None and not request.user.is_superuser:
@@ -2194,7 +2197,8 @@ def global_search(request):
 
 @login_required
 def user_settings(request):
-    preference, _ = UserPreference.objects.get_or_create(user=request.user)
+    from .pilot_read_only import read_default_or_create
+    preference, _ = read_default_or_create(UserPreference, user=request.user)
     form = UserPreferenceForm(request.POST or None, instance=preference)
     if request.method == "POST" and form.is_valid():
         form.save()
@@ -2432,6 +2436,8 @@ def my_member_account(request):
     profile = user_profile(request.user)
     if not profile:
         raise PermissionDenied("A member profile is required.")
+    if getattr(request, "external_pilot_read_only", False) and not MemberAccount.objects.filter(member=profile, fund=fund).exists():
+        return render(request, "fund/pilot_read_unavailable.html", {"page_title": "My Account", "unavailable_message": "Member account not yet prepared."})
     summary = get_member_account_summary(profile, fund)
     return redirect("member_account_detail", pk=summary["account"].pk)
 
@@ -2885,7 +2891,8 @@ def reporting_reports(request):
 def integrity_dashboard(request):
     require_integrity_view(request.user)
     fund = current_fund_or_404()
-    seed_integrity_check_definitions(actor=request.user if can_run_integrity(request.user) else None)
+    if not getattr(request, "external_pilot_read_only", False):
+        seed_integrity_check_definitions(actor=request.user if can_run_integrity(request.user) else None)
     summary = get_integrity_dashboard_summary(fund)
     issues = (
         IntegrityIssue.objects.filter(Q(fund=fund) | Q(fund__isnull=True))
@@ -2946,7 +2953,8 @@ def integrity_run_detail(request, pk):
 @login_required
 def integrity_check_list(request):
     require_integrity_view(request.user)
-    seed_integrity_check_definitions(actor=request.user if can_run_integrity(request.user) else None)
+    if not getattr(request, "external_pilot_read_only", False):
+        seed_integrity_check_definitions(actor=request.user if can_run_integrity(request.user) else None)
     checks = IntegrityCheckDefinition.objects.order_by("category", "check_code")
     return render(request, "fund/integrity_check_list.html", {"page_title": "Integrity Checks", "checks": checks, "can_toggle": can_toggle_integrity_check(request.user)})
 
@@ -7493,7 +7501,11 @@ def monthly_close_refresh(request, pk):
 def monthly_close_checklist(request, pk):
     require_month_close_view(request.user)
     valuation = get_object_or_404(MonthlyValuation.objects.select_related("fund"), pk=pk)
-    if can_prepare_month_close(request.user):
+    if getattr(request, "external_pilot_read_only", False):
+        checklist = MonthCloseChecklist.objects.filter(monthly_valuation=valuation).first()
+        if checklist is None:
+            return render(request, "fund/pilot_read_unavailable.html", {"page_title": "Month-Close Checklist", "unavailable_message": "Checklist not yet prepared."})
+    elif can_prepare_month_close(request.user):
         checklist = refresh_month_close_checklist(valuation, actor=request.user, request=request)
     else:
         checklist = get_object_or_404(MonthCloseChecklist, monthly_valuation=valuation)
@@ -7797,6 +7809,8 @@ def statement_detail(request, pk):
 
 def _serve_statement_pdf(request, statement, member_download=False):
     if not statement.pdf_file:
+        if getattr(request, "external_pilot_read_only", False):
+            raise PermissionDenied("PDF generation is unavailable during the read-only external pilot.")
         if can_manage_statements(request.user) and statement.status != MemberMonthlyStatement.Status.PUBLISHED:
             statement = save_statement_pdf(statement, actor=request.user, request=request)
         else:
@@ -11587,6 +11601,8 @@ def governance_scenario_resolve(request, pk):
 @login_required
 def governance_scenario_seed(request):
     require_governance_record_create(request.user)
+    if getattr(request, "external_pilot_read_only", False):
+        return redirect("governance_scenario_list")
     result = seed_scenario_templates(request.user)
     messages.success(request, f"Scenario templates ready: created {len(result['created'])}, existing {len(result['existing'])}.")
     return redirect("governance_scenario_list")
@@ -12531,6 +12547,8 @@ def loan_account_generate_schedule(request, pk):
     account = get_object_or_404(LoanAccount, pk=pk)
     if not can_post_loan_disbursements(request.user):
         raise PermissionDenied("You do not have permission to generate loan schedules.")
+    if getattr(request, "external_pilot_read_only", False):
+        return redirect("loan_account_detail", pk=account.pk)
     generate_loan_repayment_schedule(account, actor=request.user, request=request)
     messages.success(request, "Loan repayment schedule generated.")
     return redirect("loan_account_detail", pk=account.pk)

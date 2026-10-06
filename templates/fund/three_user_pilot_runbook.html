@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1 class="h4 mb-3">Three-User Pilot Runbook</h1>
+<ol><li>Prepare exactly three separate existing accounts locally: the legitimate Founder and two ordinary member-class isolation subjects. Confirm separate passwords and TOTP enrollments.</li>
+<li>Enable <code>feature_minimal_dashboard_v2=True</code> persistently in ignored local-online configuration. Keep external users globally disabled.</li>
+<li>Manually review Cloudflare Access: exact three identities, exact HTTPS hostname, OTP, documented session duration, no wildcard or bypass. Record current Access evidence.</li>
+<li>Use <code>create_three_user_pilot</code> with explicit identities. Record Access review, emergency plan and verified pre-window backup. Run M33 preflight, then approve locally.</li>
+<li>In elevated PowerShell inspect <code>Get-Service cloudflared</code>. Manually use <code>Start-Service cloudflared</code> only when authorized. Record opening with manual tunnel-running confirmation. The app never controls the service.</li>
+<li>Use fresh external browser sessions independently for Founder, User A and User B. Record actual perimeter, password/TOTP, Dashboard V2 scope, source/JSON, search, download, cross-user and read-only mutation observations. Not published profit is valid; unauthorized disclosure is a failure.</li>
+<li>Begin closing locally. Manually use <code>Stop-Service cloudflared</code>. A fresh external request must not reach Django; a cached page or closed-window page is not proof.</li>
+<li>Record tunnel stopped and external unreachable. Take, verify and link a new post-window backup. Resolve/review incidents, close, complete verification, generate protected archive and finalise.</li>
+<li>Sign off only after all observations pass. Failures are immutable; unperformed checks remain unperformed. A retry uses a new pilot.</li></ol>
+<p>Detailed commands and failure recovery: <code>docs/three-user-read-only-pilot.md</code>. Operational signoff is not legal/accounting assurance or permission for public launch.</p>
+<a href="{% url 'three_user_pilot_list' %}">Three-User Pilots</a>
+{% endblock %}

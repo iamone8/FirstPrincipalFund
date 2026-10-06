@@ -239,6 +239,9 @@ def get_production_simulation_policy(fund=None):
     policy = ProductionSimulationPolicy.objects.filter(fund=fund).first()
     if policy:
         return policy
+    from .pilot_read_only import is_external_read_only
+    if is_external_read_only():
+        return ProductionSimulationPolicy(fund=fund)
     return ProductionSimulationPolicy.objects.create(fund=fund)
 
 
@@ -1159,7 +1162,8 @@ def protected_simulation_archive_download(archive, actor, request=None):
         raise PermissionDenied("You do not have permission to download this archive.")
     if not archive.file:
         raise ValidationError("No archive file is attached.")
-    if archive.status == SimulationEvidenceArchive.Status.COMPLETED:
+    from .pilot_read_only import is_external_read_only
+    if archive.status == SimulationEvidenceArchive.Status.COMPLETED and not is_external_read_only():
         previous = archive.status
         archive.status = SimulationEvidenceArchive.Status.DOWNLOADED
         archive.downloaded_by = _actor(actor)

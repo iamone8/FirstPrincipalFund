@@ -36,6 +36,7 @@ from .models import (
     CloudflareAccessEvidence,
     LocalAccessWindow,
     LiveAccessVerificationRun,
+    ThreeUserPilotRun,
     LocalAccessWindowBackupEvidence,
     LocalAccessWindowDecision,
     LocalAccessWindowIncident,
@@ -418,6 +419,7 @@ def search_records(user, query, limit_per_group=5):
         _append(results, StagingDeploymentApproval.objects.all(), query, ["approval_reference", "title", "conditions", "blockers_summary", "accepted_risks_summary"], "Staging Activation", lambda obj: obj.title, lambda obj: obj.approval_reference, "staging_approval_detail", limit=limit_per_group)
 
     if can_view_local_access_windows(user):
+        _append(results, ThreeUserPilotRun.objects.select_related("window"), query, ["reference", "window__window_reference"], "Three-User Pilots", lambda obj: obj.reference, lambda obj: obj.get_status_display(), "three_user_pilot_detail", limit=limit_per_group)
         _append(results, LiveAccessVerificationRun.objects.select_related("window"), query, ["reference", "window__window_reference"], "Founder Live Verification", lambda obj: obj.reference, lambda obj: obj.get_status_display(), "live_access_detail", args_func=lambda obj: [obj.window_id], limit=limit_per_group)
         _append(results, LocalHostingProfile.objects.all(), query, ["profile_reference", "name", "hostname", "tunnel_name", "access_application_name", "notes"], "Local Access Windows", lambda obj: obj.name, lambda obj: obj.profile_reference, "local_access_profile_detail", limit=limit_per_group)
         _append(results, CloudflareAccessEvidence.objects.select_related("profile"), query, ["evidence_reference", "application_name", "application_domain", "policy_name", "evidence_notes"], "Local Access Windows", lambda obj: obj.application_name, lambda obj: obj.evidence_reference, "local_access_allowed_user_list", args_func=lambda obj: [], limit=limit_per_group)

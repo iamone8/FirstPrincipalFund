@@ -8827,6 +8827,112 @@ class FounderPilotSignoff(LiveEvidenceRecord):
         return self.reference
 
 
+class ThreeUserPilotRun(models.Model):
+    objects = LiveEvidenceQuerySet.as_manager()
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending operator verification"
+        PASSED = "passed", "Passed"
+        FAILED = "failed", "Failed"
+
+    reference = models.CharField(max_length=100, unique=True)
+    window = models.OneToOneField(LocalAccessWindow, on_delete=models.PROTECT, related_name="three_user_pilot")
+    read_only = models.BooleanField(default=True)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="three_user_pilots")
+    created_at = models.DateTimeField(auto_now_add=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    completion_snapshot = models.JSONField(default=dict)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def save(self, *args, **kwargs):
+        if self.pk and type(self).objects.filter(pk=self.pk).exclude(status=self.Status.PENDING).exists():
+            raise ValidationError("Completed M33 verification is immutable; use a new pilot.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("M33 verification cannot be deleted.")
+
+    def __str__(self):
+        return self.reference
+
+
+class ThreeUserPilotParticipant(LiveEvidenceRecord):
+    class Designation(models.TextChoices):
+        FOUNDER = "founder", "Founder"
+        USER_A = "user_a", "User A"
+        USER_B = "user_b", "User B"
+
+    run = models.ForeignKey(ThreeUserPilotRun, on_delete=models.PROTECT, related_name="participants")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="three_user_pilot_participations")
+    allowance = models.OneToOneField(LocalAccessWindowAllowedUser, on_delete=models.PROTECT, related_name="pilot_participant")
+    designation = models.CharField(max_length=12, choices=Designation.choices)
+    role_at_creation = models.CharField(max_length=120)
+    email_at_creation = models.EmailField()
+    active_at_creation = models.BooleanField()
+    totp_confirmed_at_creation = models.BooleanField()
+    inclusion_status = models.CharField(max_length=12, default="approved", editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["designation"]
+        constraints = [
+            models.UniqueConstraint(fields=["run", "user"], name="m33_unique_user"),
+            models.UniqueConstraint(fields=["run", "designation"], name="m33_unique_designation"),
+            models.UniqueConstraint(fields=["run", "email_at_creation"], name="m33_unique_email"),
+            models.CheckConstraint(condition=models.Q(designation__in=["founder", "user_a", "user_b"]), name="m33_designation_valid"),
+        ]
+
+
+class ThreeUserAccessReview(LiveEvidenceRecord):
+    run = models.ForeignKey(ThreeUserPilotRun, on_delete=models.PROTECT, related_name="access_reviews")
+    evidence = models.ForeignKey(CloudflareAccessEvidence, on_delete=models.PROTECT, related_name="three_user_reviews")
+    founder = models.ForeignKey(ThreeUserPilotParticipant, on_delete=models.PROTECT, related_name="founder_access_reviews")
+    user_a = models.ForeignKey(ThreeUserPilotParticipant, on_delete=models.PROTECT, related_name="user_a_access_reviews")
+    user_b = models.ForeignKey(ThreeUserPilotParticipant, on_delete=models.PROTECT, related_name="user_b_access_reviews")
+    no_bypass_confirmed = models.BooleanField(default=False)
+    separate_credentials_confirmed = models.BooleanField(default=False)
+    verified_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="three_user_access_reviews")
+    verified_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    evidence_snapshot = models.JSONField(default=dict)
+
+    class Meta:
+        ordering = ["-verified_at", "-pk"]
+
+
+class ThreeUserPilotCheck(LiveEvidenceRecord):
+    class Result(models.TextChoices):
+        PASSED = "passed", "Passed"
+        FAILED = "failed", "Failed"
+        NOT_PERFORMED = "not_performed", "Not performed because pilot failed"
+
+    run = models.ForeignKey(ThreeUserPilotRun, on_delete=models.PROTECT, related_name="checks")
+    participant = models.ForeignKey(ThreeUserPilotParticipant, on_delete=models.PROTECT, related_name="checks", null=True, blank=True)
+    scope = models.CharField(max_length=12, choices=[("shared", "Shared"), *ThreeUserPilotParticipant.Designation.choices])
+    code = models.CharField(max_length=60)
+    attempt = models.PositiveIntegerField(default=1)
+    result = models.CharField(max_length=20, choices=Result.choices)
+    attestation = models.CharField(max_length=500)
+    recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="three_user_checks")
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["recorded_at", "pk"]
+        constraints = [models.UniqueConstraint(fields=["run", "scope", "code", "attempt"], name="m33_unique_observation")]
+
+
+class ThreeUserPilotSignoff(LiveEvidenceRecord):
+    reference = models.CharField(max_length=100, unique=True)
+    run = models.OneToOneField(ThreeUserPilotRun, on_delete=models.PROTECT, related_name="signoff")
+    archive = models.ForeignKey(LocalAccessWindowEvidenceArchive, on_delete=models.PROTECT, related_name="three_user_signoffs")
+    signed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="three_user_pilot_signoffs")
+    signed_at = models.DateTimeField(auto_now_add=True)
+    summary = models.JSONField(default=dict)
+
+
 class Phase1ReadinessCheck(models.Model):
     class Category(models.TextChoices):
         SETUP = "setup", "Setup"
